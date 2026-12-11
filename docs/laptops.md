@@ -94,7 +94,7 @@ The Engram on SSD does **not** count against the resident budget, but the page c
 | Framework 13 AMD, quality-first | Unsloth UD‑IQ4_XS | IQ4_NL | 20.5 GB | 32.0 GB | Better KLD; may split to CPU if the iGPU can’t hold it. |
 | **Mac, safe** | **Unsloth UD‑IQ4_XS** | IQ4_NL | 20.5 GB | 32.0 GB | Leaves ~11 GB for macOS/context. |
 | Mac, max 4-bit | Unsloth UD‑Q4_K_XL | IQ4_NL | 24.7 GB | 36.2 GB | Best 4-bit GGUF; tight. |
-| Mac, MLX | oQ4e | 4-bit SSD offload | 20.9 GB | 32.8 GB | Slightly better than UD‑Q4_K_XL; Apple-only. |
+| Mac, MLX | oQ4e | 4-bit SSD offload | 22.4 GB | 35.2 GB | Slightly better than UD‑Q4_K_XL; Apple-only. |
 
 ### 64 GB
 
@@ -304,7 +304,7 @@ The model id is the `--alias` value (`qwen4-35b-a3b`).
 
 ### Pi (`pi_agent_rust`)
 
-`llamacpp` is a built-in local provider with no API key:
+`llamacpp` is a built-in local provider; use a dummy API key if your config requires one:
 
 ```bash
 pi --provider llamacpp --model qwen4-35b-a3b

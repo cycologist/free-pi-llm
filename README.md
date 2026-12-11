@@ -155,7 +155,7 @@ Full reasoning, sources, and the scoring rubric: **[docs/agents.md](docs/agents.
 | **Unsloth UD 3.1 GGUF** | llama.cpp, Metal, Vulkan, CUDA | 4.5–8.5 bpw dynamic | IQ4_NL / Q5_1 / Q8_0 / BF16, separate | 20.5–40.5 GB / 32–62 GB | KLD 0.0532 → 0.0171 | **Best overall** |
 | **GSQ‑RCO** | llama.cpp (recent), Metal, Vulkan | 2.75–3.50 bpw per-tensor search | Q8_0 or BF16, separate | 15.5 GB / 37.3 GB total | 95.3–100.2% of BF16 | **Best 32 GB AMD** |
 | **Strata packs** | Strata engine (Mac/NVIDIA/AMD dGPU) | QAT, 2.13–6.21 bpw experts | PLE Q4/Q8, separate | 23.0–49.8 GB resident incl. Engram | 89.3–97.6% top-1 | Mac/dGPU; not 780M iGPU |
-| **oQ (oMLX)** | MLX / Apple Silicon | 4.958–8.736 bpw mixed | 4/6/8-bit, SSD offload | 20.9–39.0 GB | oQ4e ≈ 4.96 bpw | **Best Mac max quality** |
+| **oQ (oMLX)** | MLX / Apple Silicon | 4.958–8.736 bpw mixed | 4/6/8-bit, SSD offload | 22.4–39.0 GB | oQ4e ≈ 4.96 bpw | **Best Mac max quality** |
 | **Unsloth MLX 4-bit** | MLX / Apple Silicon | ~4-bit dynamic | 4-bit | 34.0 GB | KLD 0.0432 | 64 GB Macs |
 | **LookAtMyQuant** | custom MLX/CUDA runtime | trellis/Lloyd–Max | 2.66-bit streamed | 14.7 GB | 88.59% suite | 32 GB Macs; custom runtime |
 | **Basalt NVFP4** | Basalt / Blackwell | NVFP4 experts, int8 dense | IQ4_NL, SSD | 34.4 GB | 93.67% top-1 | NVIDIA only |
@@ -194,7 +194,8 @@ Laptop-specific recommendations and estimated speeds: **[docs/laptops.md](docs/l
 │   ├── quantizations.md          # full encoding comparison
 │   ├── laptops.md                # 32/64 GB hardware guide
 │   ├── methodology.md            # scoring, sources, limitations
-│   └── current.md                # generated status page
+│   ├── current.md                # generated status page
+│   └── index.md                  # optional GitHub Pages landing page
 ├── scripts/
 │   ├── scrape.py                 # stdlib-only monthly scraper
 │   ├── render.py                 # Markdown renderer

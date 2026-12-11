@@ -41,8 +41,7 @@ If you want a web page:
 
 1. **Settings → Pages** → source **Deploy from a branch** → branch `main`,
    folder `/docs`.
-2. Add a `docs/index.md` (or rename `current.md` in a Pages build) if you
-   want the snapshot at the site root.
+2. `docs/index.md` is already a landing page; it links to `docs/current.md`.
 3. Keep `docs/current.md` as the machine-readable-in-git source of truth.
 
 GitHub renders `README.md` and every file in `docs/` without any build step,

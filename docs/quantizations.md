@@ -158,7 +158,7 @@ oQ is a sensitivity-driven mixed-precision MLX format with a **separate N-gram p
 
 | Variant | Effective bpw | Total | With SSD N-gram offload | Engram |
 |---|---:|---:|---:|---:|
-| **oQ4e** | 4.958 | 32.8 GB | **20.9 GB** | 12.8 GB |
+| **oQ4e** | 4.958 | 35.2 GB | **22.4 GB** | 12.8 GB |
 | **oQ6e** | 6.859 | 48.7 GB | **30.8 GB** | 17.9 GB |
 | **oQ8e** | 8.736 | 62.1 GB | **39.0 GB** | 23.0 GB |
 
@@ -171,7 +171,7 @@ oQ4e’s published comparison:
 
 So oQ4e is slightly better than the best 4-bit GGUF at a similar effective bit rate, and its SSD offload makes a 32 GB Mac viable. oQ6e/oQ8e are positioned above it; exact KLD/top‑1 values were not published in their cards at snapshot.
 
-**Caveats:** Apple-only, requires oMLX for SSD offload and MTP, and not usable from llama.cpp. The N-gram table stays in memory by default; enabling SSD N-gram Offload is what gets you to 20.9/30.8/39.0 GB.
+**Caveats:** Apple-only, requires oMLX for SSD offload and MTP, and not usable from llama.cpp. The N-gram table stays in memory by default; enabling SSD N-gram Offload is what gets you to 22.4/30.8/39.0 GB.
 
 ---
 
@@ -220,7 +220,7 @@ MTP weights matter: Qwen’s updated MTP head is in current builds; older MTP he
 | **Framework 13 AMD, quality-first** | **Unsloth UD‑IQ4_XS** + IQ4_NL Engram | 20.5 GB | 32.0 GB | Better KLD; may split to CPU if the iGPU can’t hold 20.5 GB. |
 | **Mac, safe** | **Unsloth UD‑IQ4_XS** | 20.5 GB | 32.0 GB | Leaves ~11 GB for macOS/context. |
 | **Mac, max 4-bit** | **Unsloth UD‑Q4_K_XL** | 24.7 GB | 36.2 GB | Best 4-bit GGUF; raise `iogpu.wired_limit_mb` or close apps. |
-| **Mac, MLX** | **oQ4e** with SSD N-gram offload | 20.9 GB | 32.8 GB | Slightly better than UD‑Q4_K_XL; Apple-only. |
+| **Mac, MLX** | **oQ4e** with SSD N-gram offload | 22.4 GB | 35.2 GB | Slightly better than UD‑Q4_K_XL; Apple-only. |
 
 ### 64 GB
 

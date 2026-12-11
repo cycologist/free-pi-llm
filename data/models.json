@@ -25,11 +25,23 @@
       "name": "Unsloth Dynamic v3.1 GGUF",
       "publisher": "Unsloth",
       "format": "GGUF",
-      "engines": ["llama.cpp", "llama-server", "LM Studio", "KoboldCpp", "Jan"],
-      "platforms": ["Apple Metal", "Linux/Windows Vulkan", "NVIDIA CUDA", "AMD ROCm", "CPU"],
+      "engines": [
+        "llama.cpp",
+        "llama-server",
+        "LM Studio",
+        "KoboldCpp",
+        "Jan"
+      ],
+      "platforms": [
+        "Apple Metal",
+        "Linux/Windows Vulkan",
+        "NVIDIA CUDA",
+        "AMD ROCm",
+        "CPU"
+      ],
       "method": "Per-tensor dynamic quantization with a separate Engram file and embedded MTP. The split shard is the Engram; it can be replaced by any Engram precision.",
-      "backbone_bpw": "4.5–8.5",
-      "engram": "IQ4_NL (11.52 GB) for IQ1–Q4; Q5_1 (15.36 GB) for Q5; Q8_0 (21.76 GB) for Q6/Q8; BF16 (40.96 GB) optional",
+      "backbone_bpw": "4.5\u20138.5",
+      "engram": "IQ4_NL (11.52 GB) for IQ1\u2013Q4; Q5_1 (15.36 GB) for Q5; Q8_0 (21.76 GB) for Q6/Q8; BF16 (40.96 GB) optional",
       "variants": [
         {
           "id": "UD-IQ4_XS",
@@ -44,7 +56,7 @@
           "resident_gb": 24.7,
           "download_gb": 36.2,
           "mean_kld": 0.0375,
-          "top1_pct": 93.20,
+          "top1_pct": 93.2,
           "accuracy_pct": 95.0
         },
         {
@@ -52,7 +64,7 @@
           "resident_gb": 27.8,
           "download_gb": 43.2,
           "mean_kld": 0.0278,
-          "top1_pct": 94.20,
+          "top1_pct": 94.2,
           "accuracy_pct": 95.0
         },
         {
@@ -111,8 +123,17 @@
       "name": "GSQ-RCO IQ3_XXS",
       "publisher": "ISTA-DASLab",
       "format": "GGUF",
-      "engines": ["llama.cpp (recent build)", "llama-server"],
-      "platforms": ["Apple Metal", "Linux/Windows Vulkan", "NVIDIA CUDA", "AMD ROCm", "CPU"],
+      "engines": [
+        "llama.cpp (recent build)",
+        "llama-server"
+      ],
+      "platforms": [
+        "Apple Metal",
+        "Linux/Windows Vulkan",
+        "NVIDIA CUDA",
+        "AMD ROCm",
+        "CPU"
+      ],
       "method": "Per-tensor mixed-precision search (global scale quantization with rate-constrained optimization), targeting an average 3.25 bits per weight. Separate Q8_0 or BF16 Engram, SSD-mappable.",
       "backbone_bpw": "3.25 average",
       "engram": "Q8_0 (21.76 GB) or BF16 (40.96 GB), separate file",
@@ -121,8 +142,8 @@
           "id": "IQ3_XXS",
           "backbone_gb": 14.03,
           "embedding_gb": 1.02,
-          "download_gb": 37.30,
-          "total_with_q8_engram_gb": 37.30,
+          "download_gb": 37.3,
+          "total_with_q8_engram_gb": 37.3,
           "quality_vs_bf16_pct": 100.2
         }
       ],
@@ -151,8 +172,17 @@
       "name": "Strata QAT packs",
       "publisher": "Strata Engine",
       "format": ".strata (proprietary container)",
-      "engines": ["Strata engine", "Strata desktop app", "OpenAI-compatible endpoint"],
-      "platforms": ["Apple Silicon Metal", "NVIDIA", "AMD RX 7000/9000 dGPU", "AMD Strix Halo"],
+      "engines": [
+        "Strata engine",
+        "Strata desktop app",
+        "OpenAI-compatible endpoint"
+      ],
+      "platforms": [
+        "Apple Silicon Metal",
+        "NVIDIA",
+        "AMD RX 7000/9000 dGPU",
+        "AMD Strix Halo"
+      ],
       "method": "Quantization-aware training with sensitivity-aware expert allocation and a separate PLE (Engram) shard. Compact 2.13 bpw experts, Balanced 4.85 bpw, Ultra 6.21 bpw.",
       "backbone_bpw": "2.13 / 4.85 / 6.21",
       "engram": "PLE Q4 (11.52 GB) or Q8 (21.76 GB), separate shard",
@@ -205,16 +235,21 @@
       "name": "oQ (oMLX mixed precision)",
       "publisher": "oMLX / mlx-community",
       "format": "MLX safetensors",
-      "engines": ["oMLX", "MLX"],
-      "platforms": ["Apple Silicon only"],
+      "engines": [
+        "oMLX",
+        "MLX"
+      ],
+      "platforms": [
+        "Apple Silicon only"
+      ],
       "method": "Sensitivity-driven mixed precision: per-layer and per-tensor bit allocation, with a separate N-gram (Engram) quantization policy. oQ4e/oQ6e/oQ8e target effective 4.958/6.859/8.736 bits per weight and support SSD N-gram offload.",
       "backbone_bpw": "4.958 / 6.859 / 8.736 effective",
-      "engram": "4-bit (10.1 GB), 6-bit (17.9 GB), 8-bit (23.0 GB); SSD offload supported",
+      "engram": "4-bit (12.8 GB), 6-bit (17.9 GB), 8-bit (23.0 GB); SSD offload supported",
       "variants": [
         {
           "id": "oQ4e",
-          "total_gb": 32.8,
-          "ssd_offload_gb": 20.9,
+          "total_gb": 35.2,
+          "ssd_offload_gb": 22.4,
           "top1_pct": 93.54,
           "mean_kld": 0.0337
         },
@@ -261,8 +296,14 @@
       "name": "Unsloth MLX 4-bit",
       "publisher": "Unsloth",
       "format": "MLX safetensors",
-      "engines": ["mlx_lm", "MLX", "LM Studio (MLX backend)"],
-      "platforms": ["Apple Silicon only"],
+      "engines": [
+        "mlx_lm",
+        "MLX",
+        "LM Studio (MLX backend)"
+      ],
+      "platforms": [
+        "Apple Silicon only"
+      ],
       "method": "Dynamic 4-bit MLX: routed experts and Engram in 4-bit, expert down projection in 5-bit, other layers 8-bit, MoE router BF16. Text only; no vision encoder and no MTP head.",
       "backbone_bpw": "~4.5",
       "engram": "4-bit, bundled",
@@ -271,7 +312,7 @@
           "id": "MLX-4bit",
           "size_gb": 34.0,
           "mean_kld": 0.0432,
-          "top1_pct": 92.80,
+          "top1_pct": 92.8,
           "ppl_vs_bf16_pct": 3.94
         }
       ],
@@ -299,10 +340,15 @@
       "id": "lookatmyquant",
       "name": "LookAtMyQuant 14.7 GB",
       "publisher": "shinmegamiboson",
-      "format": "Custom trellis/Lloyd–Max",
-      "engines": ["lamq runtime"],
-      "platforms": ["Apple Silicon", "NVIDIA"],
-      "method": "Trellis-coded quantization with Lloyd–Max codebooks, plus a 2.66-bit N-gram table streamed from SSD. Targets 2.66 average bits per weight.",
+      "format": "Custom trellis/Lloyd\u2013Max",
+      "engines": [
+        "lamq runtime"
+      ],
+      "platforms": [
+        "Apple Silicon",
+        "NVIDIA"
+      ],
+      "method": "Trellis-coded quantization with Lloyd\u2013Max codebooks, plus a 2.66-bit N-gram table streamed from SSD. Targets 2.66 average bits per weight.",
       "backbone_bpw": "2.66",
       "engram": "2.66-bit, 7.07 GB on disk, streamed",
       "variants": [
@@ -337,8 +383,12 @@
       "name": "Basalt NVFP4",
       "publisher": "Basalt",
       "format": "Basalt",
-      "engines": ["Basalt"],
-      "platforms": ["NVIDIA Blackwell (RTX 50, B200, GB200)"],
+      "engines": [
+        "Basalt"
+      ],
+      "platforms": [
+        "NVIDIA Blackwell (RTX 50, B200, GB200)"
+      ],
       "method": "NVFP4 routed experts, int8 dense layers, IQ4_NL Engram streamed from SSD. 34.4 GB.",
       "backbone_bpw": "4-bit NVFP4 experts + int8 dense",
       "engram": "IQ4_NL (11.52 GB) on SSD",
@@ -365,8 +415,15 @@
       "name": "BF16 / Q8_0 reference",
       "publisher": "Qwen / ggml-org",
       "format": "GGUF / safetensors",
-      "engines": ["llama.cpp", "MLX", "vLLM", "SGLang"],
-      "platforms": ["all"],
+      "engines": [
+        "llama.cpp",
+        "MLX",
+        "vLLM",
+        "SGLang"
+      ],
+      "platforms": [
+        "all"
+      ],
       "method": "Unquantized BF16 or near-lossless Q8_0.",
       "backbone_bpw": "16 / 8.5",
       "engram": "BF16 or Q8_0",
@@ -428,14 +485,14 @@
       "id": "mtp",
       "name": "Multi-Token Prediction (MTP)",
       "type": "model head",
-      "speedup": "1.2–1.4× decode",
+      "speedup": "1.2\u20131.4\u00d7 decode",
       "notes": "Embedded in Unsloth GGUFs, GSQ-RCO, oQ, and Strata packs. Use `--spec-type draft-mtp --spec-draft-n-max 2` in llama.cpp. MTP weights were refreshed with Qwen4; older MTP heads underperform."
     },
     {
       "id": "dflash2",
       "name": "DFlash 2",
       "type": "external drafter",
-      "speedup": "1.3–1.7× decode",
+      "speedup": "1.3\u20131.7\u00d7 decode",
       "notes": "Separate 0.55 GB drafter used by Strata and some MLX builds. Adds memory and complexity; useful when decode latency matters."
     },
     {
@@ -473,8 +530,8 @@
       "mac_mlx": {
         "encoding": "oq",
         "variant": "oQ4e",
-        "resident_gb": 20.9,
-        "download_gb": 32.8,
+        "resident_gb": 22.4,
+        "download_gb": 35.2,
         "why": "Best Apple-only quality per byte with SSD N-gram offload."
       }
     },
@@ -484,7 +541,7 @@
         "variant": "UD-Q6_K_XL",
         "resident_gb": 30.5,
         "download_gb": 52.2,
-        "why": "Q8 Engram bundled; KLD 0.0247; ample headroom for 32K–128K context."
+        "why": "Q8 Engram bundled; KLD 0.0247; ample headroom for 32K\u2013128K context."
       },
       "max_quality": {
         "encoding": "unsloth-ud31",
@@ -533,8 +590,8 @@
     {
       "id": "mac-m4-pro",
       "name": "Apple M4 Pro",
-      "cpu": "12–14 core CPU",
-      "gpu": "16–20 core GPU",
+      "cpu": "12\u201314 core CPU",
+      "gpu": "16\u201320 core GPU",
       "memory": "up to 64 GB unified",
       "bandwidth_gbps": 273,
       "runtime": "Metal or MLX",
@@ -543,8 +600,8 @@
     {
       "id": "mac-m4-max",
       "name": "Apple M4 Max",
-      "cpu": "14–16 core CPU",
-      "gpu": "32–40 core GPU",
+      "cpu": "14\u201316 core CPU",
+      "gpu": "32\u201340 core GPU",
       "memory": "up to 128 GB unified",
       "bandwidth_gbps": 546,
       "runtime": "Metal or MLX",
@@ -587,49 +644,49 @@
       {
         "device": "Framework 13 7840U 32 GB",
         "variant": "GSQ-RCO IQ3_XXS / UD-IQ4_XS",
-        "decode_tok_s": "10–18",
+        "decode_tok_s": "10\u201318",
         "confidence": "low"
       },
       {
         "device": "Framework 13 7840U 64 GB",
         "variant": "UD-Q6_K_XL",
-        "decode_tok_s": "8–14",
+        "decode_tok_s": "8\u201314",
         "confidence": "low"
       },
       {
         "device": "MacBook Air M4 32 GB",
         "variant": "UD-IQ4_XS",
-        "decode_tok_s": "16–22",
+        "decode_tok_s": "16\u201322",
         "confidence": "medium"
       },
       {
         "device": "MacBook Pro M4 Pro 64 GB",
         "variant": "UD-Q6_K_XL",
-        "decode_tok_s": "35–45",
+        "decode_tok_s": "35\u201345",
         "confidence": "medium"
       },
       {
         "device": "MacBook Pro M4 Max 64 GB",
         "variant": "UD-Q8_K_XL",
-        "decode_tok_s": "70–85",
+        "decode_tok_s": "70\u201385",
         "confidence": "medium"
       },
       {
         "device": "MacBook Pro M5 32 GB",
         "variant": "UD-IQ4_XS",
-        "decode_tok_s": "20–27",
+        "decode_tok_s": "20\u201327",
         "confidence": "medium"
       },
       {
         "device": "MacBook Pro M5 Pro 64 GB",
         "variant": "UD-Q6_K_XL",
-        "decode_tok_s": "40–50",
+        "decode_tok_s": "40\u201350",
         "confidence": "medium"
       },
       {
         "device": "MacBook Pro M5 Max 64 GB",
         "variant": "UD-Q8_K_XL",
-        "decode_tok_s": "85–95",
+        "decode_tok_s": "85\u201395",
         "confidence": "high"
       }
     ]
