@@ -12,8 +12,8 @@ Qwen4‑35B‑A3B is not a uniform 35B dense transformer. It has:
 |---|---:|---|---|
 | **Transformer backbone** | ~35B total, ~3B active | 40 layers, 256 experts, 8 active per token | GPU / unified memory |
 | **Engram** | **20.48B** params (160,003,584 × 128) | n-gram embedding lookup, read per token | SSD via mmap; optionally RAM |
-| **MTP head** | ~2B | multi-token prediction for speculative decode | GPU, small |
-| **Vision encoder** | ~0.8B | image input | GPU, optional |
+| **MTP head** | 0.49–1.72 GB (quant-dependent) | multi-token prediction for speculative decode | GPU, small |
+| **Vision encoder** | ~0.45B (0.9 GB BF16 projector) | image input | GPU, optional |
 
 This is why “4-bit” is ambiguous. A 4-bit transformer + 8-bit Engram is a different object from a 4-bit transformer + 4-bit Engram, even at similar average bit width. The best encodings quantize the **backbone**, the **Engram**, and the **MTP/vision heads** independently.
 
@@ -200,7 +200,7 @@ MTP and DFlash 2 are **decode accelerators**, not encodings. They change tokens/
 
 | Method | What it is | Speedup | Notes |
 |---|---|---|---|
-| **MTP** | 2B multi-token prediction head in the model | 1.2–1.4× | Use `--spec-type draft-mtp --spec-draft-n-max 2`. Embedded in Unsloth, GSQ‑RCO, oQ, Strata. |
+| **MTP** | 0.49–1.72 GB multi-token prediction head in the model | 1.2–1.4× | `--spec-type mtp:n_max=2` on current upstream; older builds use `--spec-type draft-mtp --spec-draft-n-max 2`. Embedded in Unsloth, GSQ‑RCO, oQ, Strata. |
 | **DFlash 2** | Separate 0.55 GB drafter | 1.3–1.7× | Used by Strata and some MLX builds; extra memory. |
 | **N-gram prompt lookup** | Classic prompt-lookup drafter | workload-dependent | Not the Qwen4 Engram. Helps repetitive code/editing, not novel prose. |
 

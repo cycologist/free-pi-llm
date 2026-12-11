@@ -29,7 +29,7 @@ This repository answers three questions:
 
 ### Model encodings
 
-Qwen4‑35B‑A3B is **35B total / 3B active**, plus a **20.48B‑parameter n‑gram embedding (“Engram”)** and a **2B MTP head**. The Engram is a lookup table, not a matrix multiply: it can live on SSD and be read per token. **Quantize the Engram separately from the transformer layers.**
+Qwen4‑35B‑A3B is **35B total / 3B active**, plus a **20.48B‑parameter n‑gram embedding (“Engram”)** and a **0.5–1.7 GB MTP head** (precision follows the quant). The Engram is a lookup table, not a matrix multiply: it can live on SSD and be read per token. **Quantize the Engram separately from the transformer layers.**
 
 | Memory | Best default | Resident weights | Download | Notes |
 |---|---|---:|---:|---|
