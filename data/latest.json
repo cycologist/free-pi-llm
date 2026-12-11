@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-11T13:55:09Z",
+  "generated_at": "2026-12-11T13:56:01Z",
   "snapshot": "2026-12",
-  "started_at": "2026-12-11T13:54:49Z",
+  "started_at": "2026-12-11T13:55:42Z",
   "sources": {
     "github_api": "https://api.github.com",
     "huggingface_api": "https://huggingface.co/api",
@@ -42,7 +42,7 @@
       ],
       "live": {
         "repo": "earendil-works/pi",
-        "fetched_at": "2026-12-11T13:54:49Z",
+        "fetched_at": "2026-12-11T13:55:42Z",
         "full_name": "earendil-works/pi",
         "description": "AI agent toolkit: unified LLM API, agent loop, TUI, coding agent CLI",
         "language": "TypeScript",
@@ -204,7 +204,7 @@
       ],
       "live": {
         "repo": "Dicklesworthstone/pi_agent_rust",
-        "fetched_at": "2026-12-11T13:54:51Z",
+        "fetched_at": "2026-12-11T13:55:43Z",
         "full_name": "Dicklesworthstone/pi_agent_rust",
         "description": "High-performance AI coding agent CLI written in Rust with zero unsafe code",
         "language": "Rust",
@@ -687,13 +687,13 @@
       ],
       "live": {
         "repo": "can1357/oh-my-pi",
-        "fetched_at": "2026-12-11T13:54:52Z",
+        "fetched_at": "2026-12-11T13:55:44Z",
         "full_name": "can1357/oh-my-pi",
         "description": "\u2325 Coding agent with the IDE wired in. Built by Stencil Labs.",
         "language": "TypeScript",
         "stars": 40981,
         "forks": 4835,
-        "open_issues": 1463,
+        "open_issues": 1462,
         "pushed_at": "2026-12-11T13:27:06Z",
         "created_at": "2025-12-31T14:01:28Z",
         "archived": false,
@@ -1031,7 +1031,7 @@
       ],
       "live": {
         "repo": "vastsa/PI-Desktop",
-        "fetched_at": "2026-12-11T13:54:53Z",
+        "fetched_at": "2026-12-11T13:55:46Z",
         "full_name": "vastsa/PI-Desktop",
         "description": "Local-first AI coding agent desktop: Electron + Rust host core + pi Agent Harness + user-installable plugins",
         "language": "TypeScript",
@@ -1254,7 +1254,7 @@
       ],
       "live": {
         "repo": "123123213weqw/pi-rs",
-        "fetched_at": "2026-12-11T13:54:54Z",
+        "fetched_at": "2026-12-11T13:55:47Z",
         "full_name": "123123213weqw/pi-rs",
         "description": "Behavioral clone of the pi coding agent in Rust: 85/85 behavior atoms identical, arena 102/104 parity, 2.5MB binary, ~19x less memory",
         "language": "Rust",
@@ -1381,7 +1381,7 @@
       ],
       "live": {
         "repo": "cnmoro/rupi",
-        "fetched_at": "2026-12-11T13:54:55Z",
+        "fetched_at": "2026-12-11T13:55:48Z",
         "full_name": "cnmoro/rupi",
         "description": "Extremely minimal rust clone of pi-coding-agent, 24~ mb binaries.",
         "language": "Rust",
@@ -1530,13 +1530,13 @@
       ],
       "live": {
         "repo": "anomalyco/opencode",
-        "fetched_at": "2026-12-11T13:54:57Z",
+        "fetched_at": "2026-12-11T13:55:49Z",
         "full_name": "anomalyco/opencode",
         "description": "The open source coding agent.",
         "language": "TypeScript",
-        "stars": 232441,
+        "stars": 232442,
         "forks": 31860,
-        "open_issues": 4303,
+        "open_issues": 4302,
         "pushed_at": "2026-12-11T13:47:08Z",
         "created_at": "2025-04-30T20:08:00Z",
         "archived": false,
@@ -1759,7 +1759,7 @@
       ],
       "live": {
         "repo": "Eternal130/OpenCode-Rust",
-        "fetched_at": "2026-12-11T13:54:58Z",
+        "fetched_at": "2026-12-11T13:55:50Z",
         "full_name": "Eternal130/OpenCode-Rust",
         "description": "Full Rust rewrite of opencode v2 (CLI, server, TUI, plugin runtime) \u2014 ported from v2.0.24 with verified parity",
         "language": "Rust",
@@ -2045,7 +2045,7 @@
       ],
       "live": {
         "repo": "vakandi/opencode-rust",
-        "fetched_at": "2026-12-11T13:54:59Z",
+        "fetched_at": "2026-12-11T13:55:52Z",
         "full_name": "vakandi/opencode-rust",
         "description": "The open source AI coding agent, in Rust. CLI, TUI and HTTP server for local AI agents \u2014 no Docker required.",
         "language": "Rust",
@@ -2142,7 +2142,7 @@
       ],
       "live": {
         "repo": "ChrisFeldmeier/OpenCodeRust",
-        "fetched_at": "2026-12-11T13:55:00Z",
+        "fetched_at": "2026-12-11T13:55:53Z",
         "full_name": "ChrisFeldmeier/OpenCodeRust",
         "description": "\u2752 OpenCode in 100% Rust - handling massiv LLM workload",
         "language": "Rust",
@@ -2236,7 +2236,7 @@
       ],
       "live": {
         "repo": "anomalyco/opencode-rune",
-        "fetched_at": "2026-12-11T13:55:01Z",
+        "fetched_at": "2026-12-11T13:55:54Z",
         "full_name": "anomalyco/opencode-rune",
         "description": "OpenCode (Rune) desktop client and embeddable Rune session crates",
         "language": "Rust",
@@ -2395,7 +2395,7 @@
       ],
       "live": {
         "repo": "CompactAIOfficial/OpencodeSwarms",
-        "fetched_at": "2026-12-11T13:55:03Z",
+        "fetched_at": "2026-12-11T13:55:55Z",
         "full_name": "CompactAIOfficial/OpencodeSwarms",
         "description": "Ever felt like Opencode wasnt keeping up? Well, I VIBECODED this clone of it.  It adds all of your agent swarm needs.",
         "language": "TypeScript",
@@ -2465,7 +2465,7 @@
       ],
       "live": {
         "repo": "Hona/dotnet-opencode",
-        "fetched_at": "2026-12-11T13:55:04Z",
+        "fetched_at": "2026-12-11T13:55:56Z",
         "full_name": "Hona/dotnet-opencode",
         "description": "A 1:1 OpenCode V2 port in C# and .NET 11, currently in development.",
         "language": "C#",
@@ -2581,7 +2581,7 @@
       ],
       "live": {
         "repo": "opencode-ai/opencode",
-        "fetched_at": "2026-12-11T13:55:05Z",
+        "fetched_at": "2026-12-11T13:55:57Z",
         "full_name": "opencode-ai/opencode",
         "description": "A powerful AI coding agent. Built for the terminal.",
         "language": "Go",
@@ -2831,7 +2831,7 @@
         "live": [
           {
             "repo": "unsloth/Qwen4-35B-A3B-GGUF",
-            "fetched_at": "2026-12-11T13:55:06Z",
+            "fetched_at": "2026-12-11T13:55:58Z",
             "downloads": 24144575,
             "likes": 3333,
             "last_modified": "2026-12-09T11:43:14.000Z",
@@ -3383,9 +3383,9 @@
         "live": [
           {
             "repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
-            "fetched_at": "2026-12-11T13:55:06Z",
+            "fetched_at": "2026-12-11T13:55:59Z",
             "downloads": 2793716,
-            "likes": 1600,
+            "likes": 1601,
             "last_modified": "2026-12-08T09:39:40.000Z",
             "created_at": "2026-12-05T18:27:15.000Z",
             "pipeline_tag": "image-text-to-text",
@@ -3569,7 +3569,7 @@
         "live": [
           {
             "repo": "strata-engine/Qwen4-35B-A3B-Strata",
-            "fetched_at": "2026-12-11T13:55:06Z",
+            "fetched_at": "2026-12-11T13:55:59Z",
             "downloads": 1458348,
             "likes": 865,
             "last_modified": "2026-12-10T09:05:17.000Z",
@@ -3786,7 +3786,7 @@
         "live": [
           {
             "repo": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
-            "fetched_at": "2026-12-11T13:55:06Z",
+            "fetched_at": "2026-12-11T13:55:59Z",
             "downloads": 103303,
             "likes": 430,
             "last_modified": "2026-12-07T13:53:38.000Z",
@@ -3867,7 +3867,7 @@
           },
           {
             "repo": "mlx-community/Qwen4-35B-A3B-oQ6e-mtp",
-            "fetched_at": "2026-12-11T13:55:07Z",
+            "fetched_at": "2026-12-11T13:55:59Z",
             "downloads": 31417,
             "likes": 43,
             "last_modified": "2026-12-07T13:55:20.000Z",
@@ -3966,7 +3966,7 @@
           },
           {
             "repo": "mlx-community/Qwen4-35B-A3B-oQ8e-mtp",
-            "fetched_at": "2026-12-11T13:55:07Z",
+            "fetched_at": "2026-12-11T13:56:00Z",
             "downloads": 25009,
             "likes": 50,
             "last_modified": "2026-12-07T13:56:16.000Z",
@@ -4130,7 +4130,7 @@
         "live": [
           {
             "repo": "unsloth/Qwen4-35B-A3B-MLX-4bit",
-            "fetched_at": "2026-12-11T13:55:07Z",
+            "fetched_at": "2026-12-11T13:56:00Z",
             "downloads": 92638,
             "likes": 198,
             "last_modified": "2026-12-07T13:16:22.000Z",
@@ -4266,7 +4266,7 @@
         "live": [
           {
             "repo": "shinmegamiboson/Qwen4-35B-A3B-LookAtMyQuant-14.7GB",
-            "fetched_at": "2026-12-11T13:55:08Z",
+            "fetched_at": "2026-12-11T13:56:00Z",
             "downloads": 48274,
             "likes": 138,
             "last_modified": "2026-12-05T15:13:56.000Z",
@@ -4622,7 +4622,7 @@
         "live": [
           {
             "repo": "jesdga/Qwen4-35B-A3B-Basalt",
-            "fetched_at": "2026-12-11T13:55:08Z",
+            "fetched_at": "2026-12-11T13:56:00Z",
             "downloads": 3333707,
             "likes": 617,
             "last_modified": "2026-12-09T03:27:27.000Z",
@@ -4722,7 +4722,7 @@
         "live": [
           {
             "repo": "Qwen/Qwen4-35B-A3B",
-            "fetched_at": "2026-12-11T13:55:08Z",
+            "fetched_at": "2026-12-11T13:56:01Z",
             "downloads": 244580,
             "likes": 8289,
             "last_modified": "2026-12-08T06:25:25.000Z",
@@ -5178,7 +5178,7 @@
           },
           {
             "repo": "ggml-org/Qwen4-35B-A3B-GGUF",
-            "fetched_at": "2026-12-11T13:55:08Z",
+            "fetched_at": "2026-12-11T13:56:01Z",
             "downloads": 1450196,
             "likes": 128,
             "last_modified": "2026-12-07T18:28:59.000Z",
@@ -5587,7 +5587,7 @@
     "live_by_target": {
       "unsloth-qwen4-gguf": {
         "repo": "unsloth/Qwen4-35B-A3B-GGUF",
-        "fetched_at": "2026-12-11T13:55:06Z",
+        "fetched_at": "2026-12-11T13:55:58Z",
         "downloads": 24144575,
         "likes": 3333,
         "last_modified": "2026-12-09T11:43:14.000Z",
@@ -6088,9 +6088,9 @@
       },
       "gsq-rco-qwen4": {
         "repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
-        "fetched_at": "2026-12-11T13:55:06Z",
+        "fetched_at": "2026-12-11T13:55:59Z",
         "downloads": 2793716,
-        "likes": 1600,
+        "likes": 1601,
         "last_modified": "2026-12-08T09:39:40.000Z",
         "created_at": "2026-12-05T18:27:15.000Z",
         "pipeline_tag": "image-text-to-text",
@@ -6209,7 +6209,7 @@
       },
       "strata-qwen4": {
         "repo": "strata-engine/Qwen4-35B-A3B-Strata",
-        "fetched_at": "2026-12-11T13:55:06Z",
+        "fetched_at": "2026-12-11T13:55:59Z",
         "downloads": 1458348,
         "likes": 865,
         "last_modified": "2026-12-10T09:05:17.000Z",
@@ -6363,7 +6363,7 @@
       },
       "oq4e": {
         "repo": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
-        "fetched_at": "2026-12-11T13:55:06Z",
+        "fetched_at": "2026-12-11T13:55:59Z",
         "downloads": 103303,
         "likes": 430,
         "last_modified": "2026-12-07T13:53:38.000Z",
@@ -6444,7 +6444,7 @@
       },
       "oq6e": {
         "repo": "mlx-community/Qwen4-35B-A3B-oQ6e-mtp",
-        "fetched_at": "2026-12-11T13:55:07Z",
+        "fetched_at": "2026-12-11T13:55:59Z",
         "downloads": 31417,
         "likes": 43,
         "last_modified": "2026-12-07T13:55:20.000Z",
@@ -6543,7 +6543,7 @@
       },
       "oq8e": {
         "repo": "mlx-community/Qwen4-35B-A3B-oQ8e-mtp",
-        "fetched_at": "2026-12-11T13:55:07Z",
+        "fetched_at": "2026-12-11T13:56:00Z",
         "downloads": 25009,
         "likes": 50,
         "last_modified": "2026-12-07T13:56:16.000Z",
@@ -6660,7 +6660,7 @@
       },
       "unsloth-mlx-4bit": {
         "repo": "unsloth/Qwen4-35B-A3B-MLX-4bit",
-        "fetched_at": "2026-12-11T13:55:07Z",
+        "fetched_at": "2026-12-11T13:56:00Z",
         "downloads": 92638,
         "likes": 198,
         "last_modified": "2026-12-07T13:16:22.000Z",
@@ -6752,7 +6752,7 @@
       },
       "lookatmyquant": {
         "repo": "shinmegamiboson/Qwen4-35B-A3B-LookAtMyQuant-14.7GB",
-        "fetched_at": "2026-12-11T13:55:08Z",
+        "fetched_at": "2026-12-11T13:56:00Z",
         "downloads": 48274,
         "likes": 138,
         "last_modified": "2026-12-05T15:13:56.000Z",
@@ -7074,7 +7074,7 @@
       },
       "basalt": {
         "repo": "jesdga/Qwen4-35B-A3B-Basalt",
-        "fetched_at": "2026-12-11T13:55:08Z",
+        "fetched_at": "2026-12-11T13:56:00Z",
         "downloads": 3333707,
         "likes": 617,
         "last_modified": "2026-12-09T03:27:27.000Z",
@@ -7133,7 +7133,7 @@
       },
       "qwen4-base": {
         "repo": "Qwen/Qwen4-35B-A3B",
-        "fetched_at": "2026-12-11T13:55:08Z",
+        "fetched_at": "2026-12-11T13:56:01Z",
         "downloads": 244580,
         "likes": 8289,
         "last_modified": "2026-12-08T06:25:25.000Z",
@@ -7589,7 +7589,7 @@
       },
       "ggml-org-qwen4": {
         "repo": "ggml-org/Qwen4-35B-A3B-GGUF",
-        "fetched_at": "2026-12-11T13:55:08Z",
+        "fetched_at": "2026-12-11T13:56:01Z",
         "downloads": 1450196,
         "likes": 128,
         "last_modified": "2026-12-07T18:28:59.000Z",
