@@ -49,7 +49,7 @@ Qwen4‑35B‑A3B is **35B total / 3B active**, plus a **20.48B‑parameter n‑
 ## Install (user-facing)
 
 ```bash
-git clone https://github.com/<you>/free-pi-llm.git
+git clone https://github.com/cycologist/free-pi-llm.git
 cd free-pi-llm
 
 # Show the plan without changing anything

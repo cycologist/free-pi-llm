@@ -5,13 +5,12 @@ The repo is ready to push. Nothing here needs a server.
 ## 1. Create the GitHub repository
 
 ```bash
-git remote add origin git@github.com:<you>/free-pi-llm.git
+git remote add origin git@github.com:cycologist/free-pi-llm.git
 git branch -M main
 git push -u origin main
 ```
 
-Then replace `<you>` in `README.md` (the clone URL) and in
-`.github/workflows/monthly.yml` if you used a different repository name.
+The live repository is <https://github.com/cycologist/free-pi-llm>. If you rename it, update the clone URL in `README.md` and the workflow references.
 
 ## 2. Enable the monthly refresh
 
