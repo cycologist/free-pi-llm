@@ -1,13 +1,12 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-11T13:24:24Z",
+  "generated_at": "2026-12-11T13:55:09Z",
   "snapshot": "2026-12",
-  "started_at": "2026-12-11T13:24:13Z",
+  "started_at": "2026-12-11T13:54:49Z",
   "sources": {
     "github_api": "https://api.github.com",
     "huggingface_api": "https://huggingface.co/api",
-    "targets": "config/targets.json",
-    "note": "A few GitHub fields were filled from a same-day cache after the unauthenticated API rate limit. The monthly Action uses GITHUB_TOKEN."
+    "targets": "config/targets.json"
   },
   "agents": [
     {
@@ -43,14 +42,14 @@
       ],
       "live": {
         "repo": "earendil-works/pi",
-        "fetched_at": "2026-12-11T13:23:41Z",
+        "fetched_at": "2026-12-11T13:54:49Z",
         "full_name": "earendil-works/pi",
         "description": "AI agent toolkit: unified LLM API, agent loop, TUI, coding agent CLI",
         "language": "TypeScript",
-        "stars": 126729,
-        "forks": 16425,
+        "stars": 126737,
+        "forks": 16427,
         "open_issues": 326,
-        "pushed_at": "2026-12-11T13:12:15Z",
+        "pushed_at": "2026-12-11T13:50:54Z",
         "created_at": "2025-08-09T14:03:50Z",
         "archived": false,
         "default_branch": "main",
@@ -205,11 +204,11 @@
       ],
       "live": {
         "repo": "Dicklesworthstone/pi_agent_rust",
-        "fetched_at": "2026-12-11T13:23:42Z",
+        "fetched_at": "2026-12-11T13:54:51Z",
         "full_name": "Dicklesworthstone/pi_agent_rust",
         "description": "High-performance AI coding agent CLI written in Rust with zero unsafe code",
         "language": "Rust",
-        "stars": 2093,
+        "stars": 2095,
         "forks": 243,
         "open_issues": 6,
         "pushed_at": "2026-12-11T01:25:27Z",
@@ -688,14 +687,14 @@
       ],
       "live": {
         "repo": "can1357/oh-my-pi",
-        "fetched_at": "2026-12-11T13:23:44Z",
+        "fetched_at": "2026-12-11T13:54:52Z",
         "full_name": "can1357/oh-my-pi",
         "description": "\u2325 Coding agent with the IDE wired in. Built by Stencil Labs.",
         "language": "TypeScript",
         "stars": 40981,
         "forks": 4835,
-        "open_issues": 1472,
-        "pushed_at": "2026-12-11T13:16:52Z",
+        "open_issues": 1463,
+        "pushed_at": "2026-12-11T13:27:06Z",
         "created_at": "2025-12-31T14:01:28Z",
         "archived": false,
         "default_branch": "main",
@@ -1032,13 +1031,13 @@
       ],
       "live": {
         "repo": "vastsa/PI-Desktop",
-        "fetched_at": "2026-12-11T13:23:45Z",
+        "fetched_at": "2026-12-11T13:54:53Z",
         "full_name": "vastsa/PI-Desktop",
         "description": "Local-first AI coding agent desktop: Electron + Rust host core + pi Agent Harness + user-installable plugins",
         "language": "TypeScript",
         "stars": 8541,
         "forks": 864,
-        "open_issues": 295,
+        "open_issues": 297,
         "pushed_at": "2026-12-10T12:10:36Z",
         "created_at": "2023-03-22T14:23:39Z",
         "archived": false,
@@ -1255,7 +1254,7 @@
       ],
       "live": {
         "repo": "123123213weqw/pi-rs",
-        "fetched_at": "2026-12-11T13:23:46Z",
+        "fetched_at": "2026-12-11T13:54:54Z",
         "full_name": "123123213weqw/pi-rs",
         "description": "Behavioral clone of the pi coding agent in Rust: 85/85 behavior atoms identical, arena 102/104 parity, 2.5MB binary, ~19x less memory",
         "language": "Rust",
@@ -1382,52 +1381,52 @@
       ],
       "live": {
         "repo": "cnmoro/rupi",
-        "fetched_at": "2026-12-11T13:23:47Z",
+        "fetched_at": "2026-12-11T13:54:55Z",
         "full_name": "cnmoro/rupi",
         "description": "Extremely minimal rust clone of pi-coding-agent, 24~ mb binaries.",
         "language": "Rust",
         "stars": 3,
         "forks": 1,
         "open_issues": 0,
-        "pushed_at": "2026-12-10T23:16:58Z",
+        "pushed_at": "2026-12-11T13:34:20Z",
         "created_at": "2026-05-07T00:16:38Z",
         "archived": false,
         "default_branch": "main",
         "license": null,
         "topics": [],
         "latest_release": {
-          "tag": "v0.16.1",
-          "name": "v0.16.1",
-          "published_at": "2026-12-10T23:22:45Z",
+          "tag": "v0.17.0",
+          "name": "v0.17.0",
+          "published_at": "2026-12-11T13:40:05Z",
           "prerelease": false,
           "assets": [
             {
               "name": "rupi-linux-arm64",
-              "size": 25022368
+              "size": 26530008
             },
             {
               "name": "rupi-linux-arm64-old",
-              "size": 24911688
+              "size": 26374280
             },
             {
               "name": "rupi-linux-x86-64",
-              "size": 26095808
+              "size": 27550240
             },
             {
               "name": "rupi-linux-x86-64-old",
-              "size": 25989320
+              "size": 27456040
             },
             {
               "name": "rupi-macos-arm64",
-              "size": 24391872
+              "size": 25845024
             },
             {
               "name": "rupi-macos-x86-64",
-              "size": 24931272
+              "size": 26385480
             },
             {
               "name": "rupi-windows-x86-64.exe",
-              "size": 27132928
+              "size": 28574208
             }
           ]
         },
@@ -1531,14 +1530,14 @@
       ],
       "live": {
         "repo": "anomalyco/opencode",
-        "fetched_at": "2026-12-11T13:23:48Z",
+        "fetched_at": "2026-12-11T13:54:57Z",
         "full_name": "anomalyco/opencode",
         "description": "The open source coding agent.",
         "language": "TypeScript",
-        "stars": 232432,
-        "forks": 31859,
-        "open_issues": 4306,
-        "pushed_at": "2026-12-11T13:10:56Z",
+        "stars": 232441,
+        "forks": 31860,
+        "open_issues": 4303,
+        "pushed_at": "2026-12-11T13:47:08Z",
         "created_at": "2025-04-30T20:08:00Z",
         "archived": false,
         "default_branch": "dev",
@@ -1760,7 +1759,7 @@
       ],
       "live": {
         "repo": "Eternal130/OpenCode-Rust",
-        "fetched_at": "2026-12-11T13:23:49Z",
+        "fetched_at": "2026-12-11T13:54:58Z",
         "full_name": "Eternal130/OpenCode-Rust",
         "description": "Full Rust rewrite of opencode v2 (CLI, server, TUI, plugin runtime) \u2014 ported from v2.0.24 with verified parity",
         "language": "Rust",
@@ -2046,7 +2045,7 @@
       ],
       "live": {
         "repo": "vakandi/opencode-rust",
-        "fetched_at": "2026-12-11T13:23:51Z",
+        "fetched_at": "2026-12-11T13:54:59Z",
         "full_name": "vakandi/opencode-rust",
         "description": "The open source AI coding agent, in Rust. CLI, TUI and HTTP server for local AI agents \u2014 no Docker required.",
         "language": "Rust",
@@ -2143,20 +2142,64 @@
       ],
       "live": {
         "repo": "ChrisFeldmeier/OpenCodeRust",
-        "fetched_at": "2026-12-11T13:23:52Z",
-        "id": "opencode-rust-chris",
-        "family": "opencode",
-        "role": "candidate",
+        "fetched_at": "2026-12-11T13:55:00Z",
         "full_name": "ChrisFeldmeier/OpenCodeRust",
         "description": "\u2752 OpenCode in 100% Rust - handling massiv LLM workload",
         "language": "Rust",
         "stars": 76,
         "forks": 20,
+        "open_issues": 2,
         "pushed_at": "2026-02-26T19:03:47Z",
+        "created_at": "2026-02-26T18:54:41Z",
         "archived": false,
         "default_branch": "main",
         "license": "MIT",
-        "cached": true
+        "topics": [],
+        "latest_release": null,
+        "readme_path": "README.md",
+        "readme_sha256": "b12ee9a728f9591302a7d88800dff27cf7b96c8c9a0f5027530ec86f8bcc83fa",
+        "readme_bytes": 4353,
+        "readme_head": "# OpenCodeRust **A Rust implementation of OpenCode** OpenCodeRust is the Rust implementation and evolution of OpenCode. It provides a full CLI/TUI/Server workflow for local AI coding agents, session management, tool invocation, MCP/LSP integration, and plugin extensions. ## Current status - Project name: `OpenCodeRust` - Executable: `opencode` (kept for backward compatibility) ## Feature overview - **Interaction modes:** TUI (default), CLI single run, HTTP server, Web/ACP mode - **Sessions:** Create, continue, fork sessions; import/export - **Tool system:** Built-in read/write/edit, shell, patch, and related tools - **Model support:** Multiple providers, agent mode switching - **Extensibility:** Plugin bridge (including TS plugins), MCP, LSP - **Terminal:** Improved layout, collapsible sidebar, syntax highlighting, path completion ## Quick start ### 1. Requirements - Rust stable - Cargo - Git (recommended) ### 2. Build ```bash cargo build -p opencode-cli ``` ### 3. Use this project's binary To avoid running another OpenCode (e.g. npm/global) on your PATH when using OpenCodeRust, run from the **repo root**: - **`./target/debug/opencode`** after `cargo build -p opencode",
+        "evidence_snippets": {
+          "extension": [
+            {
+              "line": 5,
+              "text": "OpenCodeRust is the Rust implementation and evolution of OpenCode. It provides a full CLI/TUI/Server workflow for local AI coding agents, session management, tool invocation, MCP/LSP integration, and plugin extensions."
+            }
+          ],
+          "plugin": [
+            {
+              "line": 5,
+              "text": "OpenCodeRust is the Rust implementation and evolution of OpenCode. It provides a full CLI/TUI/Server workflow for local AI coding agents, session management, tool invocation, MCP/LSP integration, and plugin extensions."
+            },
+            {
+              "line": 18,
+              "text": "- **Extensibility:** Plugin bridge (including TS plugins), MCP, LSP"
+            }
+          ],
+          "compatible": [],
+          "compatibility": [
+            {
+              "line": 10,
+              "text": "- Executable: `opencode` (kept for backward compatibility)"
+            },
+            {
+              "line": 170,
+              "text": "- The executable name remains `opencode` for backward compatibility. OpenCodeRust is the project name."
+            }
+          ],
+          "unmodified": [],
+          "parity": [],
+          "corpus": [],
+          "pass": [],
+          "V1": [],
+          "V2": [],
+          "ABI": []
+        },
+        "claims": [],
+        "id": "opencode-rust-chris",
+        "family": "opencode",
+        "role": "candidate"
       }
     },
     {
@@ -2193,20 +2236,129 @@
       ],
       "live": {
         "repo": "anomalyco/opencode-rune",
-        "fetched_at": "2026-12-11T13:23:52Z",
-        "id": "opencode-rune",
-        "family": "opencode",
-        "role": "client",
+        "fetched_at": "2026-12-11T13:55:01Z",
         "full_name": "anomalyco/opencode-rune",
         "description": "OpenCode (Rune) desktop client and embeddable Rune session crates",
         "language": "Rust",
         "stars": 2708,
         "forks": 160,
-        "pushed_at": "2026-12-11T13:10:53Z",
+        "open_issues": 85,
+        "pushed_at": "2026-12-11T13:54:38Z",
+        "created_at": "2026-11-04T17:45:01Z",
         "archived": false,
         "default_branch": "dev",
         "license": "MIT",
-        "cached": true
+        "topics": [],
+        "latest_release": {
+          "tag": "v0.0.0-dev-589",
+          "name": "OpenCode (Rune) 0.0.0-dev-589",
+          "published_at": "2026-12-11T13:32:40Z",
+          "prerelease": false,
+          "assets": [
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-589-linux-arm64.AppImage",
+              "size": 204818952
+            },
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-589-linux-arm64.deb",
+              "size": 162992444
+            },
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-589-linux-arm64.rpm",
+              "size": 178613956
+            },
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-589-linux-x64.AppImage",
+              "size": 211360248
+            },
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-589-linux-x64.deb",
+              "size": 174662960
+            },
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-589-linux-x64.rpm",
+              "size": 184489727
+            },
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-589-macos-arm64.dmg",
+              "size": 204265191
+            },
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-589-macos-arm64.tar.zst",
+              "size": 163416220
+            },
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-589-macos-arm64.zip",
+              "size": 204099161
+            },
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-589-macos-x64.dmg",
+              "size": 215127340
+            },
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-589-macos-x64.tar.zst",
+              "size": 173525228
+            },
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-589-macos-x64.zip",
+              "size": 214469882
+            },
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-589-windows-arm64-setup.exe",
+              "size": 175824344
+            },
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-589-windows-arm64.tar.zst",
+              "size": 174882916
+            },
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-589-windows-arm64.zip",
+              "size": 218277954
+            },
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-589-windows-x64-setup.exe",
+              "size": 185975768
+            },
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-589-windows-x64.tar.zst",
+              "size": 184953390
+            },
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-589-windows-x64.zip",
+              "size": 229469937
+            }
+          ]
+        },
+        "readme_path": "README.md",
+        "readme_sha256": "a7c183320024de9ed1610b8b69ca285cb9d51b399a94aa00bd15c585344131d5",
+        "readme_bytes": 10161,
+        "readme_head": "<p align=\"center\"> <a href=\"https://opencode.ai\"> <picture> <source srcset=\"https://opencode.ai/brand/files/opencode-wordmark-transparent-dark.svg\" media=\"(prefers-color-scheme: dark)\"> <source srcset=\"https://opencode.ai/brand/files/opencode-wordmark-transparent-light.svg\" media=\"(prefers-color-scheme: light)\"> <img src=\"https://opencode.ai/brand/files/opencode-wordmark-transparent-light.svg\" alt=\"OpenCode\" height=\"44\"> </picture> </a> </p> <h3 align=\"center\">OpenCode (Rune)</h3> <p align=\"center\"> OpenCode Desktop, rewritten from scratch in Rust on <a href=\"https://github.com/anomalyco/rune\">Rune</a>.<br> 10\u2013100\u00d7 faster and lighter. Native on macOS, Windows, and Linux \u2014 and the same app in the browser over WebGPU. </p> <p align=\"center\"> <a href=\"https://opencode.ai\"><picture><source srcset=\"https://opencode.ai/brand/badges/opencode-built-with-a-dark-20.svg\" media=\"(prefers-color-scheme: dark)\"><source srcset=\"https://opencode.ai/brand/badges/opencode-built-with-a-light-20.svg\" media=\"(prefers-color-scheme: light)\"><img src=\"https://opencode.ai/brand/badges/opencode-built-with-a-light-20.svg\" alt=\"Built with OpenCode\" height=\"20\"></picture><",
+        "evidence_snippets": {
+          "extension": [],
+          "plugin": [
+            {
+              "line": 59,
+              "text": "- **0 ms UI iteration.** Built-in Psychoscript JS plugins (`plugins/*`) reload live in place with `--plugin-hot` without touching `rustc`."
+            },
+            {
+              "line": 69,
+              "text": "For fast local iteration (skips debuginfo, Office fonts, and standalone story modules, and enables Psychoscript JS `--plugin-hot` live reload):"
+            }
+          ],
+          "compatible": [],
+          "compatibility": [],
+          "unmodified": [],
+          "parity": [],
+          "corpus": [],
+          "pass": [],
+          "V1": [],
+          "V2": [],
+          "ABI": []
+        },
+        "claims": [],
+        "id": "opencode-rune",
+        "family": "opencode",
+        "role": "client"
       }
     },
     {
@@ -2243,20 +2395,41 @@
       ],
       "live": {
         "repo": "CompactAIOfficial/OpencodeSwarms",
-        "fetched_at": "2026-12-11T13:23:53Z",
-        "id": "opencode-swarms",
-        "family": "opencode",
-        "role": "candidate",
+        "fetched_at": "2026-12-11T13:55:03Z",
         "full_name": "CompactAIOfficial/OpencodeSwarms",
         "description": "Ever felt like Opencode wasnt keeping up? Well, I VIBECODED this clone of it.  It adds all of your agent swarm needs.",
         "language": "TypeScript",
         "stars": 9,
         "forks": 1,
+        "open_issues": 0,
         "pushed_at": "2026-02-14T22:16:30Z",
+        "created_at": "2026-02-14T21:56:22Z",
         "archived": false,
         "default_branch": "main",
         "license": "MIT",
-        "cached": true
+        "topics": [],
+        "latest_release": null,
+        "readme_path": "README.md",
+        "readme_sha256": "97c139d80cca0515400ba8f5e2083c966ee488ad32e3efcbff592a64f9c7c671",
+        "readme_bytes": 2079,
+        "readme_head": "# OpenCode Fork - Agent Swarm Edition > **WARNING**: This was 100% vibecoded in a single day. It's here for fun, not production use. A fork of [OpenCode](https://github.com/anomalyco/opencode) with experimental agent management and swarm orchestration features. ## What is OpenCode? OpenCode is an AI-powered terminal coding assistant. It's a CLI tool that helps you write, refactor, and understand code using various LLM providers. Think of it as your AI pair programmer that lives in your terminal. ## What's Different in This Fork? ### Agent Swarm The swarm feature enables parallel task execution by spawning multiple specialized agents that work simultaneously. **Built-in Swarm Agents:** | Agent | Description | |-------|-------------| | `swarm_manager` | Orchestrates a swarm of up to 100 specialized agents for parallel task execution | | `swarm_worker` | Worker agent that executes assigned subtasks | | `swarm_specialist` | Specialist agent with deep domain expertise (read-only) | **How It Works:** 1. The `swarm_manager` receives a task and breaks it into independent subtasks 2. It spawns multiple agents in parallel using the `swarm` tool 3. All agents execute simultaneous",
+        "evidence_snippets": {
+          "extension": [],
+          "plugin": [],
+          "compatible": [],
+          "compatibility": [],
+          "unmodified": [],
+          "parity": [],
+          "corpus": [],
+          "pass": [],
+          "V1": [],
+          "V2": [],
+          "ABI": []
+        },
+        "claims": [],
+        "id": "opencode-swarms",
+        "family": "opencode",
+        "role": "candidate"
       }
     },
     {
@@ -2292,20 +2465,87 @@
       ],
       "live": {
         "repo": "Hona/dotnet-opencode",
-        "fetched_at": "2026-12-11T13:23:53Z",
-        "id": "dotnet-opencode",
-        "family": "opencode",
-        "role": "candidate",
+        "fetched_at": "2026-12-11T13:55:04Z",
         "full_name": "Hona/dotnet-opencode",
         "description": "A 1:1 OpenCode V2 port in C# and .NET 11, currently in development.",
         "language": "C#",
         "stars": 82,
         "forks": 5,
+        "open_issues": 4,
         "pushed_at": "2026-09-05T08:37:30Z",
+        "created_at": "2026-09-05T01:13:50Z",
         "archived": false,
         "default_branch": "main",
         "license": null,
-        "cached": true
+        "topics": [],
+        "latest_release": null,
+        "readme_path": "README.md",
+        "readme_sha256": "1e7b15b2dfa4835fb94868191f08c1a4daf596bc84b14c37b69217c28126bd6f",
+        "readme_bytes": 9419,
+        "readme_head": "# dotnet-opencode **A 1:1 port of OpenCode V2 to C# and .NET 11.** **Command:** `dotnet opencode` \u00b7 **.NET tool package:** `dotnet-opencode` - Preserve the upstream behavior, protocol, IDs, and storage contracts. - Build the implementation with the .NET ecosystem\u2014not a launcher around the upstream server. - Render the terminal application with **Razor and Blazor over native OpenTUI**. > **In development:** 1:1 is the compatibility target, not a claim that every feature or client combination is complete. Runtime and visual parity, including official desktop interoperability, are not yet established. ## The .NET stack - **.NET 11 process APIs** \u2014 owned process handles, detached service startup, explicit handle inheritance, and process capture. [Details](docs/dotnet-11.md) - **Vogen** \u2014 25 strongly typed scalar wrappers, generated validation, and analyzers; existing ID generation and scalar wire formats stay intact. [Migration](docs/vogen-migration.md) - **System.IO.Pipelines** \u2014 buffered SSE, WebSocket messages, daemon frames, and bounded stream ingestion through an application-neutral transport library. [Inventory](docs/pipelines-migration.md) - **TimeProvider** \u2014 host-owned U",
+        "evidence_snippets": {
+          "extension": [],
+          "plugin": [
+            {
+              "line": 113,
+              "text": "- External JS/TS plugin compatibility and remaining provider/language edge cases are still under development."
+            }
+          ],
+          "compatible": [
+            {
+              "line": 30,
+              "text": "- **Meziantou.Analyzer** \u2014 enabled across owned source. The completed modernization checkpoint builds and packs without warning or error diagnostics, with source-compatible exceptions documented. [Analyzer review](docs/analyzer-migration..."
+            },
+            {
+              "line": 106,
+              "text": "- Local startup requires an exact build/version/timestamp match and replaces only an older verified local server. It never falls back to an incompatible server. [Negotiation policy](docs/dotnet-local.md)"
+            }
+          ],
+          "compatibility": [
+            {
+              "line": 11,
+              "text": "> **In development:** 1:1 is the compatibility target, not a claim that every feature or client combination is complete. Runtime and visual parity, including official desktop interoperability, are not yet established."
+            },
+            {
+              "line": 21,
+              "text": "- **System.Text.Json source generation** \u2014 typed protocol serialization, custom compatibility codecs, and schema metadata."
+            }
+          ],
+          "unmodified": [],
+          "parity": [
+            {
+              "line": 11,
+              "text": "> **In development:** 1:1 is the compatibility target, not a claim that every feature or client combination is complete. Runtime and visual parity, including official desktop interoperability, are not yet established."
+            },
+            {
+              "line": 29,
+              "text": "- **EF Core 11 + SQLite** \u2014 persistence mappings and queries preserve the source-owned schema/migration runner, immediate transactions, and named SQLite-specific operations. The source migration and owned analyzer review are complete; ru..."
+            }
+          ],
+          "corpus": [],
+          "pass": [],
+          "V1": [],
+          "V2": [
+            {
+              "line": 3,
+              "text": "**A 1:1 port of OpenCode V2 to C# and .NET 11.**"
+            },
+            {
+              "line": 44,
+              "text": "Desktop[\"Official OpenCode desktop\"] -. \"Matching V2 API: compatibility target\" .-> Server"
+            }
+          ],
+          "ABI": [
+            {
+              "line": 11,
+              "text": "> **In development:** 1:1 is the compatibility target, not a claim that every feature or client combination is complete. Runtime and visual parity, including official desktop interoperability, are not yet established."
+            }
+          ]
+        },
+        "claims": [],
+        "id": "dotnet-opencode",
+        "family": "opencode",
+        "role": "candidate"
       }
     },
     {
@@ -2341,20 +2581,131 @@
       ],
       "live": {
         "repo": "opencode-ai/opencode",
-        "fetched_at": "2026-12-11T13:23:54Z",
-        "id": "opencode-go",
-        "family": "opencode",
-        "role": "archived",
+        "fetched_at": "2026-12-11T13:55:05Z",
         "full_name": "opencode-ai/opencode",
         "description": "A powerful AI coding agent. Built for the terminal.",
         "language": "Go",
         "stars": 13968,
         "forks": 2369,
+        "open_issues": 157,
         "pushed_at": "2025-09-18T02:54:28Z",
+        "created_at": "2025-03-16T23:38:55Z",
         "archived": true,
         "default_branch": "main",
         "license": "MIT",
-        "cached": true
+        "topics": [
+          "ai",
+          "claude",
+          "code",
+          "llm",
+          "openai"
+        ],
+        "latest_release": {
+          "tag": "v0.0.55",
+          "name": "v0.0.55",
+          "published_at": "2025-06-27T06:51:34Z",
+          "prerelease": false,
+          "assets": [
+            {
+              "name": "checksums.txt",
+              "size": 738
+            },
+            {
+              "name": "opencode-linux-amd64.deb",
+              "size": 14398206
+            },
+            {
+              "name": "opencode-linux-amd64.rpm",
+              "size": 14978088
+            },
+            {
+              "name": "opencode-linux-arm64.deb",
+              "size": 13328116
+            },
+            {
+              "name": "opencode-linux-arm64.rpm",
+              "size": 13833039
+            },
+            {
+              "name": "opencode-linux-arm64.tar.gz",
+              "size": 13290165
+            },
+            {
+              "name": "opencode-linux-x86_64.tar.gz",
+              "size": 14351840
+            },
+            {
+              "name": "opencode-mac-arm64.tar.gz",
+              "size": 13958459
+            },
+            {
+              "name": "opencode-mac-x86_64.tar.gz",
+              "size": 14686127
+            }
+          ]
+        },
+        "readme_path": "README.md",
+        "readme_sha256": "719f545372b02ea4aa973c5e97b9d2347655b5ac733cbd505c47fd2fdf2a19b8",
+        "readme_bytes": 24456,
+        "readme_head": "# Archived: Project has Moved This repository is no longer maintained and has been archived for provenance. The project has continued under the name [Crush][crush], developed by the original author and the Charm team. Please follow [Crush][crush] for ongoing development. [crush]: https://github.com/charmbracelet/crush # \u232c OpenCode <p align=\"center\"><img src=\"https://github.com/user-attachments/assets/9ae61ef6-70e5-4876-bc45-5bcb4e52c714\" width=\"800\"></p> > **\u26a0\ufe0f Early Development Notice:** This project is in early development and is not yet ready for production use. Features may change, break, or be incomplete. Use at your own risk. A powerful terminal-based AI assistant for developers, providing intelligent coding assistance directly in your terminal. ## Overview OpenCode is a Go-based CLI application that brings AI assistance to your terminal. It provides a TUI (Terminal User Interface) for interacting with various AI models to help with coding tasks, debugging, and more. <p>For a quick video overview, check out <a href=\"https://www.youtube.com/watch?v=P8luPmEa1QI\"><img width=\"25\" src=\"https://upload.wikimedia.org/wikipedia/commons/0/09/YouTube_full-color_icon_%282017%",
+        "evidence_snippets": {
+          "extension": [
+            {
+              "line": 471,
+              "text": "Each `.md` file in these directories becomes a custom command. The file name (without extension) becomes the command ID."
+            },
+            {
+              "line": 616,
+              "text": "- VSCode Github Copilot chat extension"
+            }
+          ],
+          "plugin": [
+            {
+              "line": 618,
+              "text": "- Neovim Github Copilot plugin (`copilot.vim` or `copilot.lua`)"
+            },
+            {
+              "line": 621,
+              "text": "If using one of the above plugins or cli tools, make sure you use the authenticate"
+            }
+          ],
+          "compatible": [],
+          "compatibility": [],
+          "unmodified": [],
+          "parity": [],
+          "corpus": [],
+          "pass": [
+            {
+              "line": 138,
+              "text": "This is useful if you want to use a different shell than your default system shell, or if you need to pass specific arguments to the shell."
+            },
+            {
+              "line": 294,
+              "text": "You can run OpenCode in non-interactive mode by passing a prompt directly as a command-line argument. This is useful for scripting, automation, or when you want a quick answer without launching the full TUI."
+            }
+          ],
+          "V1": [
+            {
+              "line": 639,
+              "text": "LOCAL_ENDPOINT=http://localhost:1235/v1"
+            }
+          ],
+          "V2": [],
+          "ABI": [
+            {
+              "line": 35,
+              "text": "- **Vim-like Editor**: Integrated editor with text input capabilities"
+            },
+            {
+              "line": 499,
+              "text": "- Ability to use the same argument multiple times"
+            }
+          ]
+        },
+        "claims": [],
+        "id": "opencode-go",
+        "family": "opencode",
+        "role": "archived"
       }
     }
   ],
@@ -2476,6 +2827,509 @@
         "caveats": [
           "Download size includes the Engram shard. Resident size is weights with the Engram on SSD, before KV cache and runtime buffers.",
           "Small quants (IQ1_S, IQ1_M, IQ2_XXS) can loop; Unsloth recommends min_p=0.01 and presence_penalty=1.5."
+        ],
+        "live": [
+          {
+            "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+            "fetched_at": "2026-12-11T13:55:06Z",
+            "downloads": 24144575,
+            "likes": 3333,
+            "last_modified": "2026-12-09T11:43:14.000Z",
+            "created_at": "2026-12-03T04:11:31.000Z",
+            "pipeline_tag": "image-text-to-text",
+            "tags": [
+              "gguf",
+              "unsloth",
+              "qwen",
+              "qwen4_moe",
+              "image-text-to-text",
+              "base_model:Qwen/Qwen4-35B-A3B",
+              "base_model:quantized:Qwen/Qwen4-35B-A3B",
+              "license:apache-2.0",
+              "endpoints_compatible",
+              "region:us",
+              "conversational"
+            ],
+            "private": false,
+            "gated": false,
+            "file_count": 71,
+            "total_gb": 1001.663,
+            "files": [
+              {
+                "name": "engram/Qwen4-35B-A3B-engram-BF16.gguf_file",
+                "size": 40960917696,
+                "size_gb": 40.961,
+                "kind": "engram"
+              },
+              {
+                "name": "engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file",
+                "size": 21760487616,
+                "size_gb": 21.76,
+                "kind": "engram"
+              },
+              {
+                "name": "engram/Qwen4-35B-A3B-engram-Q5_1.gguf_file",
+                "size": 15360344256,
+                "size_gb": 15.36,
+                "kind": "engram"
+              },
+              {
+                "name": "engram/Qwen4-35B-A3B-engram-IQ4_NL.gguf_file",
+                "size": 11520258240,
+                "size_gb": 11.52,
+                "kind": "engram"
+              },
+              {
+                "name": "imatrix_unsloth.gguf_file",
+                "size": 389173984,
+                "size_gb": 0.389,
+                "kind": "metadata"
+              },
+              {
+                "name": "MTP/mtp-Qwen4-35B-A3B-BF16.gguf",
+                "size": 3763559936,
+                "size_gb": 3.764,
+                "kind": "mtp"
+              },
+              {
+                "name": "MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf",
+                "size": 2006805984,
+                "size_gb": 2.007,
+                "kind": "mtp"
+              },
+              {
+                "name": "MTP/mtp-Qwen4-35B-A3B-Q6_K.gguf",
+                "size": 1799311328,
+                "size_gb": 1.799,
+                "kind": "mtp"
+              },
+              {
+                "name": "MTP/mtp-Qwen4-35B-A3B-Q5_K.gguf",
+                "size": 1685523936,
+                "size_gb": 1.686,
+                "kind": "mtp"
+              },
+              {
+                "name": "MTP/mtp-Qwen4-35B-A3B-Q4_K.gguf",
+                "size": 1578429920,
+                "size_gb": 1.578,
+                "kind": "mtp"
+              },
+              {
+                "name": "MTP/dflash-Qwen4-35B-A3B-Q8_0.gguf",
+                "size": 431124544,
+                "size_gb": 0.431,
+                "kind": "mtp"
+              },
+              {
+                "name": "MTP/dflash-Qwen4-35B-A3B-Q4_K_M.gguf",
+                "size": 240357440,
+                "size_gb": 0.24,
+                "kind": "mtp"
+              },
+              {
+                "name": "mmproj-F32.gguf",
+                "size": 1786304768,
+                "size_gb": 1.786,
+                "kind": "vision"
+              },
+              {
+                "name": "mmproj-BF16.gguf",
+                "size": 902822144,
+                "size_gb": 0.903,
+                "kind": "vision"
+              },
+              {
+                "name": "mmproj-F16.gguf",
+                "size": 899283200,
+                "size_gb": 0.899,
+                "kind": "vision"
+              },
+              {
+                "name": "BF16/Qwen4-35B-A3B-BF16-00003-of-00003.gguf",
+                "size": 40960917696,
+                "size_gb": 40.961,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf",
+                "size": 40530169952,
+                "size_gb": 40.53,
+                "kind": "weights"
+              },
+              {
+                "name": "Q8_0/Qwen4-35B-A3B-Q8_0-00001-of-00002.gguf",
+                "size": 38232743776,
+                "size_gb": 38.233,
+                "kind": "weights"
+              },
+              {
+                "name": "BF16/Qwen4-35B-A3B-BF16-00001-of-00003.gguf",
+                "size": 36113704416,
+                "size_gb": 36.114,
+                "kind": "weights"
+              },
+              {
+                "name": "BF16/Qwen4-35B-A3B-BF16-00002-of-00003.gguf",
+                "size": 35736365888,
+                "size_gb": 35.736,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf",
+                "size": 30450999392,
+                "size_gb": 30.451,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q6_K/Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf",
+                "size": 29186981984,
+                "size_gb": 29.187,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q5_K_XL/Qwen4-35B-A3B-UD-Q5_K_XL-00001-of-00002.gguf",
+                "size": 27838636640,
+                "size_gb": 27.839,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q5_K_M/Qwen4-35B-A3B-UD-Q5_K_M-00001-of-00002.gguf",
+                "size": 27017822816,
+                "size_gb": 27.018,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q5_K_S/Qwen4-35B-A3B-UD-Q5_K_S-00001-of-00002.gguf",
+                "size": 25898205792,
+                "size_gb": 25.898,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+                "size": 24719106144,
+                "size_gb": 24.719,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+                "size": 23664328800,
+                "size_gb": 23.664,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q4_K_S/Qwen4-35B-A3B-UD-Q4_K_S-00001-of-00002.gguf",
+                "size": 22655508576,
+                "size_gb": 22.656,
+                "kind": "weights"
+              },
+              {
+                "name": "Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf",
+                "size": 21760487616,
+                "size_gb": 21.76,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q6_K/Qwen4-35B-A3B-UD-Q6_K-00002-of-00002.gguf",
+                "size": 21760487616,
+                "size_gb": 21.76,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00002-of-00002.gguf",
+                "size": 21760487616,
+                "size_gb": 21.76,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf",
+                "size": 21760487616,
+                "size_gb": 21.76,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ4_NL/Qwen4-35B-A3B-UD-IQ4_NL-00001-of-00002.gguf",
+                "size": 21581766752,
+                "size_gb": 21.582,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+                "size": 20516282464,
+                "size_gb": 20.516,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q3_K_XL/Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf",
+                "size": 19360743520,
+                "size_gb": 19.361,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ3_S/Qwen4-35B-A3B-UD-IQ3_S-00001-of-00002.gguf",
+                "size": 18288935008,
+                "size_gb": 18.289,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+                "size": 17214963808,
+                "size_gb": 17.215,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q2_K_XL/Qwen4-35B-A3B-UD-Q2_K_XL-00001-of-00002.gguf",
+                "size": 16161538144,
+                "size_gb": 16.162,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q5_K_M/Qwen4-35B-A3B-UD-Q5_K_M-00002-of-00002.gguf",
+                "size": 15360344256,
+                "size_gb": 15.36,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q5_K_S/Qwen4-35B-A3B-UD-Q5_K_S-00002-of-00002.gguf",
+                "size": 15360344256,
+                "size_gb": 15.36,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q5_K_XL/Qwen4-35B-A3B-UD-Q5_K_XL-00002-of-00002.gguf",
+                "size": 15360344256,
+                "size_gb": 15.36,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ2_M/Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf",
+                "size": 15092736096,
+                "size_gb": 15.093,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ2_S/Qwen4-35B-A3B-UD-IQ2_S-00001-of-00002.gguf",
+                "size": 14020075616,
+                "size_gb": 14.02,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ2_XS/Qwen4-35B-A3B-UD-IQ2_XS-00001-of-00002.gguf",
+                "size": 12954108000,
+                "size_gb": 12.954,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+                "size": 11876524128,
+                "size_gb": 11.877,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ1_M/Qwen4-35B-A3B-UD-IQ1_M-00002-of-00002.gguf",
+                "size": 11520258240,
+                "size_gb": 11.52,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00002-of-00002.gguf",
+                "size": 11520258240,
+                "size_gb": 11.52,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ2_M/Qwen4-35B-A3B-UD-IQ2_M-00002-of-00002.gguf",
+                "size": 11520258240,
+                "size_gb": 11.52,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ2_S/Qwen4-35B-A3B-UD-IQ2_S-00002-of-00002.gguf",
+                "size": 11520258240,
+                "size_gb": 11.52,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ2_XS/Qwen4-35B-A3B-UD-IQ2_XS-00002-of-00002.gguf",
+                "size": 11520258240,
+                "size_gb": 11.52,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00002-of-00002.gguf",
+                "size": 11520258240,
+                "size_gb": 11.52,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ3_S/Qwen4-35B-A3B-UD-IQ3_S-00002-of-00002.gguf",
+                "size": 11520258240,
+                "size_gb": 11.52,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf",
+                "size": 11520258240,
+                "size_gb": 11.52,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ4_NL/Qwen4-35B-A3B-UD-IQ4_NL-00002-of-00002.gguf",
+                "size": 11520258240,
+                "size_gb": 11.52,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
+                "size": 11520258240,
+                "size_gb": 11.52,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q2_K_XL/Qwen4-35B-A3B-UD-Q2_K_XL-00002-of-00002.gguf",
+                "size": 11520258240,
+                "size_gb": 11.52,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q3_K_XL/Qwen4-35B-A3B-UD-Q3_K_XL-00002-of-00002.gguf",
+                "size": 11520258240,
+                "size_gb": 11.52,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+                "size": 11520258240,
+                "size_gb": 11.52,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q4_K_S/Qwen4-35B-A3B-UD-Q4_K_S-00002-of-00002.gguf",
+                "size": 11520258240,
+                "size_gb": 11.52,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+                "size": 11520258240,
+                "size_gb": 11.52,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ1_M/Qwen4-35B-A3B-UD-IQ1_M-00001-of-00002.gguf",
+                "size": 10825818208,
+                "size_gb": 10.826,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf",
+                "size": 9752076384,
+                "size_gb": 9.752,
+                "kind": "weights"
+              }
+            ],
+            "watched": [
+              {
+                "name": "engram/Qwen4-35B-A3B-engram-BF16.gguf_file",
+                "size": 40960917696,
+                "size_gb": 40.961,
+                "kind": "engram"
+              },
+              {
+                "name": "engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file",
+                "size": 21760487616,
+                "size_gb": 21.76,
+                "kind": "engram"
+              },
+              {
+                "name": "engram/Qwen4-35B-A3B-engram-Q5_1.gguf_file",
+                "size": 15360344256,
+                "size_gb": 15.36,
+                "kind": "engram"
+              },
+              {
+                "name": "engram/Qwen4-35B-A3B-engram-IQ4_NL.gguf_file",
+                "size": 11520258240,
+                "size_gb": 11.52,
+                "kind": "engram"
+              },
+              {
+                "name": "engram/README.md",
+                "size": 5020,
+                "size_gb": 0.0,
+                "kind": "engram"
+              },
+              {
+                "name": "engram/set_split.py",
+                "size": 350,
+                "size_gb": 0.0,
+                "kind": "engram"
+              },
+              {
+                "name": "UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf",
+                "size": 40530169952,
+                "size_gb": 40.53,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf",
+                "size": 30450999392,
+                "size_gb": 30.451,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q5_K_XL/Qwen4-35B-A3B-UD-Q5_K_XL-00001-of-00002.gguf",
+                "size": 27838636640,
+                "size_gb": 27.839,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+                "size": 24719106144,
+                "size_gb": 24.719,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00002-of-00002.gguf",
+                "size": 21760487616,
+                "size_gb": 21.76,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf",
+                "size": 21760487616,
+                "size_gb": 21.76,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+                "size": 20516282464,
+                "size_gb": 20.516,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q5_K_XL/Qwen4-35B-A3B-UD-Q5_K_XL-00002-of-00002.gguf",
+                "size": 15360344256,
+                "size_gb": 15.36,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
+                "size": 11520258240,
+                "size_gb": 11.52,
+                "kind": "weights"
+              },
+              {
+                "name": "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+                "size": 11520258240,
+                "size_gb": 11.52,
+                "kind": "weights"
+              }
+            ],
+            "id": "unsloth-qwen4-gguf",
+            "role": "gguf",
+            "curated_id": "unsloth-ud31"
+          }
         ]
       },
       {
@@ -2525,6 +3379,129 @@
           "Requires a recent llama.cpp with GSQ/RCO tensor support; older builds fail to load.",
           "The Engram is a separate download; the installer links it as the second shard or passes `--ple`.",
           "Benchmark parity does not guarantee lower perplexity on every workload."
+        ],
+        "live": [
+          {
+            "repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+            "fetched_at": "2026-12-11T13:55:06Z",
+            "downloads": 2793716,
+            "likes": 1600,
+            "last_modified": "2026-12-08T09:39:40.000Z",
+            "created_at": "2026-12-05T18:27:15.000Z",
+            "pipeline_tag": "image-text-to-text",
+            "tags": [
+              "gguf",
+              "gsq",
+              "rco",
+              "quantization",
+              "mixed-precision",
+              "ist-daslab",
+              "moe",
+              "qwen4",
+              "image-text-to-text",
+              "arxiv:2604.18556",
+              "arxiv:2605.00649",
+              "base_model:Qwen/Qwen4-35B-A3B",
+              "base_model:quantized:Qwen/Qwen4-35B-A3B",
+              "license:apache-2.0",
+              "region:us"
+            ],
+            "private": false,
+            "gated": false,
+            "file_count": 19,
+            "total_gb": 124.116,
+            "files": [
+              {
+                "name": "ngram/Qwen4-35B-A3B-ngram-BF16.gguf",
+                "size": 40960917696,
+                "size_gb": 40.961,
+                "kind": "engram"
+              },
+              {
+                "name": "ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf",
+                "size": 21760487616,
+                "size_gb": 21.76,
+                "kind": "engram"
+              },
+              {
+                "name": "mtp-patch/mtp-patch-20261207.bin",
+                "size": 486792192,
+                "size_gb": 0.487,
+                "kind": "mtp"
+              },
+              {
+                "name": "assets/banner.png",
+                "size": 1936534,
+                "size_gb": 0.002,
+                "kind": "other"
+              },
+              {
+                "name": "assets/banner.webp",
+                "size": 1120570,
+                "size_gb": 0.001,
+                "kind": "other"
+              },
+              {
+                "name": "mmproj-Qwen4-35B-A3B-BF16.gguf",
+                "size": 902822048,
+                "size_gb": 0.903,
+                "kind": "vision"
+              },
+              {
+                "name": "Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+                "size": 16613949728,
+                "size_gb": 16.614,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+                "size": 15537914144,
+                "size_gb": 15.538,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-GSQ-RCO-Q2_K_XL-00001-of-00002.gguf",
+                "size": 14462927136,
+                "size_gb": 14.463,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf",
+                "size": 13386391840,
+                "size_gb": 13.386,
+                "kind": "weights"
+              }
+            ],
+            "watched": [
+              {
+                "name": "ngram/Qwen4-35B-A3B-ngram-BF16.gguf",
+                "size": 40960917696,
+                "size_gb": 40.961,
+                "kind": "engram"
+              },
+              {
+                "name": "ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf",
+                "size": 21760487616,
+                "size_gb": 21.76,
+                "kind": "engram"
+              },
+              {
+                "name": "tensor-allocation/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS.rco-allocation.txt",
+                "size": 30231,
+                "size_gb": 0.0,
+                "kind": "metadata"
+              },
+              {
+                "name": "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+                "size": 15537914144,
+                "size_gb": 15.538,
+                "kind": "weights"
+              }
+            ],
+            "id": "gsq-rco-qwen4",
+            "role": "gguf",
+            "curated_id": "gsq-rco-iq3xxs"
+          }
         ]
       },
       {
@@ -2588,6 +3565,162 @@
           "Not loadable by llama.cpp or MLX; requires the Strata engine.",
           "The engine is MIT, but model-pack terms are on Hugging Face; check before redistribution.",
           "AMD support targets RX 7000/9000 and Strix Halo, not the 780M iGPU."
+        ],
+        "live": [
+          {
+            "repo": "strata-engine/Qwen4-35B-A3B-Strata",
+            "fetched_at": "2026-12-11T13:55:06Z",
+            "downloads": 1458348,
+            "likes": 865,
+            "last_modified": "2026-12-10T09:05:17.000Z",
+            "created_at": "2026-12-04T05:44:10.000Z",
+            "pipeline_tag": "text-generation",
+            "tags": [
+              "gguf",
+              "strata",
+              "qwen",
+              "qwen4",
+              "moe",
+              "quantization",
+              "mtp",
+              "text-generation",
+              "base_model:Qwen/Qwen4-35B-A3B",
+              "base_model:quantized:Qwen/Qwen4-35B-A3B",
+              "license:apache-2.0",
+              "region:us"
+            ],
+            "private": false,
+            "gated": false,
+            "file_count": 26,
+            "total_gb": 137.426,
+            "files": [
+              {
+                "name": "Qwen4-35B-A3B-MTP-ptq-e45bb9529f2e.strata",
+                "size": 375226368,
+                "size_gb": 0.375,
+                "kind": "mtp"
+              },
+              {
+                "name": "Qwen4-35B-A3B-MTP.strata",
+                "size": 375226368,
+                "size_gb": 0.375,
+                "kind": "mtp"
+              },
+              {
+                "name": "tokenizer/tokenizer.json",
+                "size": 13305274,
+                "size_gb": 0.013,
+                "kind": "other"
+              },
+              {
+                "name": "tokenizer/tiktoken.model",
+                "size": 4827458,
+                "size_gb": 0.005,
+                "kind": "other"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Vision.strata",
+                "size": 893190144,
+                "size_gb": 0.893,
+                "kind": "vision"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Ultra.strata",
+                "size": 28078309376,
+                "size_gb": 28.078,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Balanced-v3.strata",
+                "size": 24869666816,
+                "size_gb": 24.87,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Balanced.strata",
+                "size": 22636199936,
+                "size_gb": 22.636,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-PLE-Q8_0.gguf",
+                "size": 21760423792,
+                "size_gb": 21.76,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Compact-v3.strata",
+                "size": 15262613504,
+                "size_gb": 15.263,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-PLE-Q4.gguf",
+                "size": 11520226288,
+                "size_gb": 11.52,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Compact.strata",
+                "size": 11489329152,
+                "size_gb": 11.489,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Loop.safetensors",
+                "size": 147355424,
+                "size_gb": 0.147,
+                "kind": "weights"
+              }
+            ],
+            "watched": [
+              {
+                "name": "Qwen4-35B-A3B-Ultra.strata",
+                "size": 28078309376,
+                "size_gb": 28.078,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Balanced-v3.strata",
+                "size": 24869666816,
+                "size_gb": 24.87,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Balanced.strata",
+                "size": 22636199936,
+                "size_gb": 22.636,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-PLE-Q8_0.gguf",
+                "size": 21760423792,
+                "size_gb": 21.76,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Compact-v3.strata",
+                "size": 15262613504,
+                "size_gb": 15.263,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-PLE-Q4.gguf",
+                "size": 11520226288,
+                "size_gb": 11.52,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Compact.strata",
+                "size": 11489329152,
+                "size_gb": 11.489,
+                "kind": "weights"
+              }
+            ],
+            "id": "strata-qwen4",
+            "role": "strata",
+            "curated_id": "strata"
+          }
         ]
       },
       {
@@ -2649,6 +3782,305 @@
           "Apple Silicon only.",
           "The N-gram table stays in memory by default; enable SSD N-gram Offload in oMLX to reach the lower resident figure.",
           "Not usable from llama.cpp or a generic OpenAI server unless oMLX exposes one."
+        ],
+        "live": [
+          {
+            "repo": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
+            "fetched_at": "2026-12-11T13:55:06Z",
+            "downloads": 103303,
+            "likes": 430,
+            "last_modified": "2026-12-07T13:53:38.000Z",
+            "created_at": "2026-12-04T02:10:30.000Z",
+            "pipeline_tag": "image-text-to-text",
+            "tags": [
+              "mlx",
+              "safetensors",
+              "qwen4_moe",
+              "oq",
+              "quantized",
+              "mtp",
+              "image-text-to-text",
+              "base_model:Qwen/Qwen4-35B-A3B",
+              "base_model:quantized:Qwen/Qwen4-35B-A3B",
+              "license:apache-2.0",
+              "4-bit",
+              "region:us"
+            ],
+            "private": false,
+            "gated": false,
+            "file_count": 22,
+            "total_gb": 35.221,
+            "files": [
+              {
+                "name": "tiktoken.model",
+                "size": 4827458,
+                "size_gb": 0.005,
+                "kind": "other"
+              },
+              {
+                "name": "model-00006-of-00007.safetensors",
+                "size": 5133842480,
+                "size_gb": 5.134,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00005-of-00007.safetensors",
+                "size": 5133842457,
+                "size_gb": 5.134,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00004-of-00007.safetensors",
+                "size": 5101663561,
+                "size_gb": 5.102,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00003-of-00007.safetensors",
+                "size": 5014005763,
+                "size_gb": 5.014,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00002-of-00007.safetensors",
+                "size": 5000135846,
+                "size_gb": 5.0,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00001-of-00007.safetensors",
+                "size": 5000135784,
+                "size_gb": 5.0,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00007-of-00007.safetensors",
+                "size": 4831851600,
+                "size_gb": 4.832,
+                "kind": "weights"
+              }
+            ],
+            "watched": [],
+            "id": "oq4e",
+            "role": "mlx",
+            "curated_id": "oq"
+          },
+          {
+            "repo": "mlx-community/Qwen4-35B-A3B-oQ6e-mtp",
+            "fetched_at": "2026-12-11T13:55:07Z",
+            "downloads": 31417,
+            "likes": 43,
+            "last_modified": "2026-12-07T13:55:20.000Z",
+            "created_at": "2026-12-04T02:10:40.000Z",
+            "pipeline_tag": "image-text-to-text",
+            "tags": [
+              "mlx",
+              "safetensors",
+              "qwen4_moe",
+              "oq",
+              "quantized",
+              "mtp",
+              "image-text-to-text",
+              "base_model:Qwen/Qwen4-35B-A3B",
+              "base_model:quantized:Qwen/Qwen4-35B-A3B",
+              "license:apache-2.0",
+              "6-bit",
+              "region:us"
+            ],
+            "private": false,
+            "gated": false,
+            "file_count": 25,
+            "total_gb": 48.723,
+            "files": [
+              {
+                "name": "tiktoken.model",
+                "size": 4827458,
+                "size_gb": 0.005,
+                "kind": "other"
+              },
+              {
+                "name": "model-00005-of-00010.safetensors",
+                "size": 5040342115,
+                "size_gb": 5.04,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00003-of-00010.safetensors",
+                "size": 5040130086,
+                "size_gb": 5.04,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00002-of-00010.safetensors",
+                "size": 5040130038,
+                "size_gb": 5.04,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00001-of-00010.safetensors",
+                "size": 5040130024,
+                "size_gb": 5.04,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00007-of-00010.safetensors",
+                "size": 5016397348,
+                "size_gb": 5.016,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00008-of-00010.safetensors",
+                "size": 5016397344,
+                "size_gb": 5.016,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00009-of-00010.safetensors",
+                "size": 5016397312,
+                "size_gb": 5.016,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00006-of-00010.safetensors",
+                "size": 5016397297,
+                "size_gb": 5.016,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00004-of-00010.safetensors",
+                "size": 5001133527,
+                "size_gb": 5.001,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00010-of-00010.safetensors",
+                "size": 3489667570,
+                "size_gb": 3.49,
+                "kind": "weights"
+              }
+            ],
+            "watched": [],
+            "id": "oq6e",
+            "role": "mlx",
+            "curated_id": "oq"
+          },
+          {
+            "repo": "mlx-community/Qwen4-35B-A3B-oQ8e-mtp",
+            "fetched_at": "2026-12-11T13:55:07Z",
+            "downloads": 25009,
+            "likes": 50,
+            "last_modified": "2026-12-07T13:56:16.000Z",
+            "created_at": "2026-12-04T07:29:49.000Z",
+            "pipeline_tag": "image-text-to-text",
+            "tags": [
+              "mlx",
+              "safetensors",
+              "qwen4_moe",
+              "oq",
+              "quantized",
+              "mtp",
+              "image-text-to-text",
+              "base_model:Qwen/Qwen4-35B-A3B",
+              "base_model:quantized:Qwen/Qwen4-35B-A3B",
+              "license:apache-2.0",
+              "8-bit",
+              "region:us"
+            ],
+            "private": false,
+            "gated": false,
+            "file_count": 28,
+            "total_gb": 62.059,
+            "files": [
+              {
+                "name": "tiktoken.model",
+                "size": 4827458,
+                "size_gb": 0.005,
+                "kind": "other"
+              },
+              {
+                "name": "model-00006-of-00013.safetensors",
+                "size": 5234373171,
+                "size_gb": 5.234,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00009-of-00013.safetensors",
+                "size": 5133835738,
+                "size_gb": 5.134,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00010-of-00013.safetensors",
+                "size": 5133835738,
+                "size_gb": 5.134,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00012-of-00013.safetensors",
+                "size": 5133835738,
+                "size_gb": 5.134,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00011-of-00013.safetensors",
+                "size": 5133835734,
+                "size_gb": 5.134,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00008-of-00013.safetensors",
+                "size": 5133835728,
+                "size_gb": 5.134,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00007-of-00013.safetensors",
+                "size": 5133835698,
+                "size_gb": 5.134,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00004-of-00013.safetensors",
+                "size": 5040126282,
+                "size_gb": 5.04,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00002-of-00013.safetensors",
+                "size": 5040126250,
+                "size_gb": 5.04,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00003-of-00013.safetensors",
+                "size": 5040126248,
+                "size_gb": 5.04,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00001-of-00013.safetensors",
+                "size": 5040126224,
+                "size_gb": 5.04,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00005-of-00013.safetensors",
+                "size": 5000371930,
+                "size_gb": 5.0,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00013-of-00013.safetensors",
+                "size": 855639134,
+                "size_gb": 0.856,
+                "kind": "weights"
+              }
+            ],
+            "watched": [],
+            "id": "oq8e",
+            "role": "mlx",
+            "curated_id": "oq"
+          }
         ]
       },
       {
@@ -2694,6 +4126,100 @@
         "caveats": [
           "No MTP head and no vision encoder.",
           "Standard MLX 4-bit conversion is much worse; do not substitute it."
+        ],
+        "live": [
+          {
+            "repo": "unsloth/Qwen4-35B-A3B-MLX-4bit",
+            "fetched_at": "2026-12-11T13:55:07Z",
+            "downloads": 92638,
+            "likes": 198,
+            "last_modified": "2026-12-07T13:16:22.000Z",
+            "created_at": "2026-12-03T22:29:10.000Z",
+            "pipeline_tag": "image-text-to-text",
+            "tags": [
+              "safetensors",
+              "qwen4_moe",
+              "unsloth",
+              "qwen",
+              "image-text-to-text",
+              "conversational",
+              "base_model:Qwen/Qwen4-35B-A3B",
+              "base_model:quantized:Qwen/Qwen4-35B-A3B",
+              "license:apache-2.0",
+              "4-bit",
+              "region:us"
+            ],
+            "private": false,
+            "gated": false,
+            "file_count": 25,
+            "total_gb": 35.463,
+            "files": [
+              {
+                "name": "model-mtp.safetensors",
+                "size": 543724000,
+                "size_gb": 0.544,
+                "kind": "mtp"
+              },
+              {
+                "name": "tokenizer.json",
+                "size": 19989317,
+                "size_gb": 0.02,
+                "kind": "other"
+              },
+              {
+                "name": "model-vision.safetensors",
+                "size": 893179536,
+                "size_gb": 0.893,
+                "kind": "vision"
+              },
+              {
+                "name": "model-00005-of-00007.safetensors",
+                "size": 5347139144,
+                "size_gb": 5.347,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00006-of-00007.safetensors",
+                "size": 5341643464,
+                "size_gb": 5.342,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00004-of-00007.safetensors",
+                "size": 5341643312,
+                "size_gb": 5.342,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00003-of-00007.safetensors",
+                "size": 5237155960,
+                "size_gb": 5.237,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00001-of-00007.safetensors",
+                "size": 5203052688,
+                "size_gb": 5.203,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00002-of-00007.safetensors",
+                "size": 5040139568,
+                "size_gb": 5.04,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00007-of-00007.safetensors",
+                "size": 2494671640,
+                "size_gb": 2.495,
+                "kind": "weights"
+              }
+            ],
+            "watched": [],
+            "id": "unsloth-mlx-4bit",
+            "role": "mlx",
+            "curated_id": "mlx-4bit"
+          }
         ]
       },
       {
@@ -2736,6 +4262,330 @@
           "Not loadable by llama.cpp/MLX; custom runtime.",
           "The 2.66-bit N-gram table trades quality for memory.",
           "No standard OpenAI-compatible server documented; integration with Pi/OpenCode may require a custom adapter."
+        ],
+        "live": [
+          {
+            "repo": "shinmegamiboson/Qwen4-35B-A3B-LookAtMyQuant-14.7GB",
+            "fetched_at": "2026-12-11T13:55:08Z",
+            "downloads": 48274,
+            "likes": 138,
+            "last_modified": "2026-12-05T15:13:56.000Z",
+            "created_at": "2026-12-05T06:56:16.000Z",
+            "pipeline_tag": "text-generation",
+            "tags": [
+              "trellis",
+              "qwen4_moe",
+              "lookatmyquant",
+              "quantization",
+              "moe",
+              "mlx",
+              "cuda",
+              "text-generation",
+              "conversational",
+              "en",
+              "base_model:Qwen/Qwen4-35B-A3B",
+              "base_model:quantized:Qwen/Qwen4-35B-A3B",
+              "region:us"
+            ],
+            "private": false,
+            "gated": false,
+            "file_count": 100,
+            "total_gb": 21.691,
+            "files": [
+              {
+                "name": "ple_ngram.bin",
+                "size": 6712925184,
+                "size_gb": 6.713,
+                "kind": "engram"
+              },
+              {
+                "name": "ple_ngram_index.bin",
+                "size": 163284960,
+                "size_gb": 0.163,
+                "kind": "engram"
+              },
+              {
+                "name": "merges.txt",
+                "size": 3600846,
+                "size_gb": 0.004,
+                "kind": "metadata"
+              },
+              {
+                "name": "tokenizer.json",
+                "size": 13305274,
+                "size_gb": 0.013,
+                "kind": "other"
+              },
+              {
+                "name": "vocab.json",
+                "size": 6970804,
+                "size_gb": 0.007,
+                "kind": "other"
+              },
+              {
+                "name": "layer_15_packed.safetensors",
+                "size": 380329568,
+                "size_gb": 0.38,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_28_packed.safetensors",
+                "size": 380071736,
+                "size_gb": 0.38,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_14_packed.safetensors",
+                "size": 378498048,
+                "size_gb": 0.378,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_33_packed.safetensors",
+                "size": 375353144,
+                "size_gb": 0.375,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_25_packed.safetensors",
+                "size": 371945272,
+                "size_gb": 0.372,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_24_packed.safetensors",
+                "size": 371944904,
+                "size_gb": 0.372,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_39_packed.safetensors",
+                "size": 371941424,
+                "size_gb": 0.372,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_13_packed.safetensors",
+                "size": 367750968,
+                "size_gb": 0.368,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_10_packed.safetensors",
+                "size": 367750600,
+                "size_gb": 0.368,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_16_packed.safetensors",
+                "size": 367750600,
+                "size_gb": 0.368,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_32_packed.safetensors",
+                "size": 366964536,
+                "size_gb": 0.367,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_04_packed.safetensors",
+                "size": 363556664,
+                "size_gb": 0.364,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_20_packed.safetensors",
+                "size": 362769872,
+                "size_gb": 0.363,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_17_packed.safetensors",
+                "size": 359362360,
+                "size_gb": 0.359,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_36_packed.safetensors",
+                "size": 358575928,
+                "size_gb": 0.359,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_29_packed.safetensors",
+                "size": 358313784,
+                "size_gb": 0.358,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_37_packed.safetensors",
+                "size": 357789496,
+                "size_gb": 0.358,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_38_packed.safetensors",
+                "size": 357789496,
+                "size_gb": 0.358,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_00_packed.safetensors",
+                "size": 356592972,
+                "size_gb": 0.357,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_01_packed.safetensors",
+                "size": 356503552,
+                "size_gb": 0.357,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_31_packed.safetensors",
+                "size": 355164200,
+                "size_gb": 0.355,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_26_packed.safetensors",
+                "size": 354381256,
+                "size_gb": 0.354,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_18_packed.safetensors",
+                "size": 353856968,
+                "size_gb": 0.354,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_27_packed.safetensors",
+                "size": 351494184,
+                "size_gb": 0.351,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_12_packed.safetensors",
+                "size": 350973384,
+                "size_gb": 0.351,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_21_packed.safetensors",
+                "size": 350973384,
+                "size_gb": 0.351,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_22_packed.safetensors",
+                "size": 350973384,
+                "size_gb": 0.351,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_02_packed.safetensors",
+                "size": 350711240,
+                "size_gb": 0.351,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_19_packed.safetensors",
+                "size": 350445240,
+                "size_gb": 0.35,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_06_packed.safetensors",
+                "size": 350186952,
+                "size_gb": 0.35,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_30_packed.safetensors",
+                "size": 347828024,
+                "size_gb": 0.348,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_08_packed.safetensors",
+                "size": 346778624,
+                "size_gb": 0.347,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_09_packed.safetensors",
+                "size": 346778624,
+                "size_gb": 0.347,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_03_packed.safetensors",
+                "size": 346775592,
+                "size_gb": 0.347,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_11_packed.safetensors",
+                "size": 346775224,
+                "size_gb": 0.347,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_23_packed.safetensors",
+                "size": 346775224,
+                "size_gb": 0.347,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_05_packed.safetensors",
+                "size": 346254336,
+                "size_gb": 0.346,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_34_packed.safetensors",
+                "size": 343895040,
+                "size_gb": 0.344,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_35_packed.safetensors",
+                "size": 343892008,
+                "size_gb": 0.344,
+                "kind": "weights"
+              },
+              {
+                "name": "layer_07_packed.safetensors",
+                "size": 339173048,
+                "size_gb": 0.339,
+                "kind": "weights"
+              },
+              {
+                "name": "head_packed.safetensors",
+                "size": 201319078,
+                "size_gb": 0.201,
+                "kind": "weights"
+              },
+              {
+                "name": "embed_packed.safetensors",
+                "size": 190833318,
+                "size_gb": 0.191,
+                "kind": "weights"
+              },
+              {
+                "name": "steering.safetensors",
+                "size": 93315424,
+                "size_gb": 0.093,
+                "kind": "weights"
+              }
+            ],
+            "watched": [],
+            "id": "lookatmyquant",
+            "role": "custom",
+            "curated_id": "lookatmyquant"
+          }
         ]
       },
       {
@@ -2768,6 +4618,67 @@
         "caveats": [
           "Blackwell-only tensor cores; no Metal/Vulkan path.",
           "34.4 GB does not fit a 16 GB laptop GPU without offload."
+        ],
+        "live": [
+          {
+            "repo": "jesdga/Qwen4-35B-A3B-Basalt",
+            "fetched_at": "2026-12-11T13:55:08Z",
+            "downloads": 3333707,
+            "likes": 617,
+            "last_modified": "2026-12-09T03:27:27.000Z",
+            "created_at": "2026-12-04T10:01:59.000Z",
+            "pipeline_tag": null,
+            "tags": [
+              "basalt",
+              "qwen4",
+              "moe",
+              "base_model:Qwen/Qwen4-35B-A3B",
+              "base_model:finetune:Qwen/Qwen4-35B-A3B",
+              "license:apache-2.0",
+              "region:us"
+            ],
+            "private": false,
+            "gated": false,
+            "file_count": 6,
+            "total_gb": 96.259,
+            "files": [
+              {
+                "name": "assets/basalt-banner.png",
+                "size": 2672323,
+                "size_gb": 0.003,
+                "kind": "other"
+              },
+              {
+                "name": "Qwen4-35B-A3B-MXFP8.basalt",
+                "size": 61871688510,
+                "size_gb": 61.872,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-NVFP4.basalt",
+                "size": 34384266513,
+                "size_gb": 34.384,
+                "kind": "weights"
+              }
+            ],
+            "watched": [
+              {
+                "name": "Qwen4-35B-A3B-MXFP8.basalt",
+                "size": 61871688510,
+                "size_gb": 61.872,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-NVFP4.basalt",
+                "size": 34384266513,
+                "size_gb": 34.384,
+                "kind": "weights"
+              }
+            ],
+            "id": "basalt",
+            "role": "basalt",
+            "curated_id": "basalt-nvfp4"
+          }
         ]
       },
       {
@@ -2807,6 +4718,628 @@
         ],
         "caveats": [
           "Sizes are approximate and exclude the 20.48B Engram."
+        ],
+        "live": [
+          {
+            "repo": "Qwen/Qwen4-35B-A3B",
+            "fetched_at": "2026-12-11T13:55:08Z",
+            "downloads": 244580,
+            "likes": 8289,
+            "last_modified": "2026-12-08T06:25:25.000Z",
+            "created_at": "2026-12-03T02:45:46.000Z",
+            "pipeline_tag": "image-text-to-text",
+            "tags": [
+              "transformers",
+              "safetensors",
+              "qwen4_moe",
+              "image-text-to-text",
+              "license:apache-2.0",
+              "eval-results",
+              "endpoints_compatible",
+              "region:us"
+            ],
+            "private": false,
+            "gated": false,
+            "file_count": 55,
+            "total_gb": 113.676,
+            "files": [
+              {
+                "name": "tokenizer-compat/merges.txt",
+                "size": 3600846,
+                "size_gb": 0.004,
+                "kind": "metadata"
+              },
+              {
+                "name": "tokenizer-compat/tokenizer.json",
+                "size": 13305274,
+                "size_gb": 0.013,
+                "kind": "other"
+              },
+              {
+                "name": "tokenizer-compat/vocab.json",
+                "size": 6970804,
+                "size_gb": 0.007,
+                "kind": "other"
+              },
+              {
+                "name": "tiktoken.model",
+                "size": 4827458,
+                "size_gb": 0.005,
+                "kind": "other"
+              },
+              {
+                "name": "model-00031-of-00033.safetensors",
+                "size": 3990681344,
+                "size_gb": 3.991,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00032-of-00033.safetensors",
+                "size": 3983571640,
+                "size_gb": 3.984,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00009-of-00033.safetensors",
+                "size": 3840087976,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00010-of-00033.safetensors",
+                "size": 3840087976,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00002-of-00033.safetensors",
+                "size": 3840087968,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00003-of-00033.safetensors",
+                "size": 3840087968,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00004-of-00033.safetensors",
+                "size": 3840087968,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00005-of-00033.safetensors",
+                "size": 3840087968,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00006-of-00033.safetensors",
+                "size": 3840087968,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00007-of-00033.safetensors",
+                "size": 3840087968,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00008-of-00033.safetensors",
+                "size": 3840087968,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00001-of-00033.safetensors",
+                "size": 3840087952,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00012-of-00033.safetensors",
+                "size": 3758097088,
+                "size_gb": 3.758,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00011-of-00033.safetensors",
+                "size": 3657863056,
+                "size_gb": 3.658,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00027-of-00033.safetensors",
+                "size": 3292529656,
+                "size_gb": 3.293,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00019-of-00033.safetensors",
+                "size": 3238003400,
+                "size_gb": 3.238,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00021-of-00033.safetensors",
+                "size": 3225420512,
+                "size_gb": 3.225,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00020-of-00033.safetensors",
+                "size": 3223389032,
+                "size_gb": 3.223,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00028-of-00033.safetensors",
+                "size": 3223323344,
+                "size_gb": 3.223,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00025-of-00033.safetensors",
+                "size": 3222274752,
+                "size_gb": 3.222,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00029-of-00033.safetensors",
+                "size": 3221291736,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00017-of-00033.safetensors",
+                "size": 3221291720,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00023-of-00033.safetensors",
+                "size": 3221242576,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00030-of-00033.safetensors",
+                "size": 3221242576,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00013-of-00033.safetensors",
+                "size": 3221226048,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00014-of-00033.safetensors",
+                "size": 3221226048,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00015-of-00033.safetensors",
+                "size": 3221226048,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00016-of-00033.safetensors",
+                "size": 3221226048,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00018-of-00033.safetensors",
+                "size": 3221226048,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00022-of-00033.safetensors",
+                "size": 3221226048,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00024-of-00033.safetensors",
+                "size": 3221226048,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00026-of-00033.safetensors",
+                "size": 3221226048,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00033-of-00033.safetensors",
+                "size": 1775812056,
+                "size_gb": 1.776,
+                "kind": "weights"
+              }
+            ],
+            "watched": [
+              {
+                "name": "model.safetensors.index.json",
+                "size": 150088,
+                "size_gb": 0.0,
+                "kind": "other"
+              },
+              {
+                "name": "model-00031-of-00033.safetensors",
+                "size": 3990681344,
+                "size_gb": 3.991,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00032-of-00033.safetensors",
+                "size": 3983571640,
+                "size_gb": 3.984,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00009-of-00033.safetensors",
+                "size": 3840087976,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00010-of-00033.safetensors",
+                "size": 3840087976,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00002-of-00033.safetensors",
+                "size": 3840087968,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00003-of-00033.safetensors",
+                "size": 3840087968,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00004-of-00033.safetensors",
+                "size": 3840087968,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00005-of-00033.safetensors",
+                "size": 3840087968,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00006-of-00033.safetensors",
+                "size": 3840087968,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00007-of-00033.safetensors",
+                "size": 3840087968,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00008-of-00033.safetensors",
+                "size": 3840087968,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00001-of-00033.safetensors",
+                "size": 3840087952,
+                "size_gb": 3.84,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00012-of-00033.safetensors",
+                "size": 3758097088,
+                "size_gb": 3.758,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00011-of-00033.safetensors",
+                "size": 3657863056,
+                "size_gb": 3.658,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00027-of-00033.safetensors",
+                "size": 3292529656,
+                "size_gb": 3.293,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00019-of-00033.safetensors",
+                "size": 3238003400,
+                "size_gb": 3.238,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00021-of-00033.safetensors",
+                "size": 3225420512,
+                "size_gb": 3.225,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00020-of-00033.safetensors",
+                "size": 3223389032,
+                "size_gb": 3.223,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00028-of-00033.safetensors",
+                "size": 3223323344,
+                "size_gb": 3.223,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00025-of-00033.safetensors",
+                "size": 3222274752,
+                "size_gb": 3.222,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00029-of-00033.safetensors",
+                "size": 3221291736,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00017-of-00033.safetensors",
+                "size": 3221291720,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00023-of-00033.safetensors",
+                "size": 3221242576,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00030-of-00033.safetensors",
+                "size": 3221242576,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00013-of-00033.safetensors",
+                "size": 3221226048,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00014-of-00033.safetensors",
+                "size": 3221226048,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00015-of-00033.safetensors",
+                "size": 3221226048,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00016-of-00033.safetensors",
+                "size": 3221226048,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00018-of-00033.safetensors",
+                "size": 3221226048,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00022-of-00033.safetensors",
+                "size": 3221226048,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00024-of-00033.safetensors",
+                "size": 3221226048,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00026-of-00033.safetensors",
+                "size": 3221226048,
+                "size_gb": 3.221,
+                "kind": "weights"
+              },
+              {
+                "name": "model-00033-of-00033.safetensors",
+                "size": 1775812056,
+                "size_gb": 1.776,
+                "kind": "weights"
+              }
+            ],
+            "id": "qwen4-base",
+            "role": "base",
+            "curated_id": "bf16-q8"
+          },
+          {
+            "repo": "ggml-org/Qwen4-35B-A3B-GGUF",
+            "fetched_at": "2026-12-11T13:55:08Z",
+            "downloads": 1450196,
+            "likes": 128,
+            "last_modified": "2026-12-07T18:28:59.000Z",
+            "created_at": "2026-12-04T09:25:28.000Z",
+            "pipeline_tag": "image-text-to-text",
+            "tags": [
+              "gguf",
+              "quantized",
+              "image-text-to-text",
+              "base_model:Qwen/Qwen4-35B-A3B",
+              "base_model:quantized:Qwen/Qwen4-35B-A3B",
+              "license:apache-2.0",
+              "endpoints_compatible",
+              "region:us",
+              "imatrix",
+              "conversational"
+            ],
+            "private": false,
+            "gated": false,
+            "file_count": 20,
+            "total_gb": 150.137,
+            "files": [
+              {
+                "name": "mtp-Qwen4-35B-A3B-BF16.gguf",
+                "size": 3763560128,
+                "size_gb": 3.764,
+                "kind": "mtp"
+              },
+              {
+                "name": "mtp-Qwen4-35B-A3B-Q8_0.gguf",
+                "size": 2006806176,
+                "size_gb": 2.007,
+                "kind": "mtp"
+              },
+              {
+                "name": "mtp-Qwen4-35B-A3B-Q4_0.gguf",
+                "size": 1087188640,
+                "size_gb": 1.087,
+                "kind": "mtp"
+              },
+              {
+                "name": "convert.log",
+                "size": 744920,
+                "size_gb": 0.001,
+                "kind": "other"
+              },
+              {
+                "name": "mmproj-Qwen4-35B-A3B-Q8_0.gguf",
+                "size": 614194208,
+                "size_gb": 0.614,
+                "kind": "vision"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Q8_0-00002-of-00003.gguf",
+                "size": 42619392576,
+                "size_gb": 42.619,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Q4_K-00002-of-00003.gguf",
+                "size": 27989660224,
+                "size_gb": 27.99,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf",
+                "size": 27989660224,
+                "size_gb": 27.99,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Q2_K-00002-of-00003.gguf",
+                "size": 23459811904,
+                "size_gb": 23.46,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf",
+                "size": 6373625248,
+                "size_gb": 6.374,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Q4_K-00003-of-00003.gguf",
+                "size": 4897230240,
+                "size_gb": 4.897,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf",
+                "size": 4897230240,
+                "size_gb": 4.897,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Q2_K-00003-of-00003.gguf",
+                "size": 4393913760,
+                "size_gb": 4.394,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Q2_K-00001-of-00003.gguf",
+                "size": 10948256,
+                "size_gb": 0.011,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Q4_K-00001-of-00003.gguf",
+                "size": 10948032,
+                "size_gb": 0.011,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+                "size": 10948032,
+                "size_gb": 0.011,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+                "size": 10948032,
+                "size_gb": 0.011,
+                "kind": "weights"
+              }
+            ],
+            "watched": [
+              {
+                "name": "mtp-Qwen4-35B-A3B-Q8_0.gguf",
+                "size": 2006806176,
+                "size_gb": 2.007,
+                "kind": "mtp"
+              },
+              {
+                "name": "mmproj-Qwen4-35B-A3B-Q8_0.gguf",
+                "size": 614194208,
+                "size_gb": 0.614,
+                "kind": "vision"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Q8_0-00002-of-00003.gguf",
+                "size": 42619392576,
+                "size_gb": 42.619,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf",
+                "size": 6373625248,
+                "size_gb": 6.374,
+                "kind": "weights"
+              },
+              {
+                "name": "Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+                "size": 10948032,
+                "size_gb": 0.011,
+                "kind": "weights"
+              }
+            ],
+            "id": "ggml-org-qwen4",
+            "role": "gguf",
+            "curated_id": "bf16-q8"
+          }
         ]
       }
     ],
@@ -3054,9 +5587,9 @@
     "live_by_target": {
       "unsloth-qwen4-gguf": {
         "repo": "unsloth/Qwen4-35B-A3B-GGUF",
-        "fetched_at": "2026-12-11T13:24:20Z",
+        "fetched_at": "2026-12-11T13:55:06Z",
         "downloads": 24144575,
-        "likes": 3327,
+        "likes": 3333,
         "last_modified": "2026-12-09T11:43:14.000Z",
         "created_at": "2026-12-03T04:11:31.000Z",
         "pipeline_tag": "image-text-to-text",
@@ -3555,9 +6088,9 @@
       },
       "gsq-rco-qwen4": {
         "repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
-        "fetched_at": "2026-12-11T13:24:21Z",
+        "fetched_at": "2026-12-11T13:55:06Z",
         "downloads": 2793716,
-        "likes": 1585,
+        "likes": 1600,
         "last_modified": "2026-12-08T09:39:40.000Z",
         "created_at": "2026-12-05T18:27:15.000Z",
         "pipeline_tag": "image-text-to-text",
@@ -3676,7 +6209,7 @@
       },
       "strata-qwen4": {
         "repo": "strata-engine/Qwen4-35B-A3B-Strata",
-        "fetched_at": "2026-12-11T13:24:21Z",
+        "fetched_at": "2026-12-11T13:55:06Z",
         "downloads": 1458348,
         "likes": 865,
         "last_modified": "2026-12-10T09:05:17.000Z",
@@ -3830,9 +6363,9 @@
       },
       "oq4e": {
         "repo": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
-        "fetched_at": "2026-12-11T13:24:21Z",
+        "fetched_at": "2026-12-11T13:55:06Z",
         "downloads": 103303,
-        "likes": 427,
+        "likes": 430,
         "last_modified": "2026-12-07T13:53:38.000Z",
         "created_at": "2026-12-04T02:10:30.000Z",
         "pipeline_tag": "image-text-to-text",
@@ -3911,7 +6444,7 @@
       },
       "oq6e": {
         "repo": "mlx-community/Qwen4-35B-A3B-oQ6e-mtp",
-        "fetched_at": "2026-12-11T13:24:22Z",
+        "fetched_at": "2026-12-11T13:55:07Z",
         "downloads": 31417,
         "likes": 43,
         "last_modified": "2026-12-07T13:55:20.000Z",
@@ -4010,7 +6543,7 @@
       },
       "oq8e": {
         "repo": "mlx-community/Qwen4-35B-A3B-oQ8e-mtp",
-        "fetched_at": "2026-12-11T13:24:22Z",
+        "fetched_at": "2026-12-11T13:55:07Z",
         "downloads": 25009,
         "likes": 50,
         "last_modified": "2026-12-07T13:56:16.000Z",
@@ -4127,9 +6660,9 @@
       },
       "unsloth-mlx-4bit": {
         "repo": "unsloth/Qwen4-35B-A3B-MLX-4bit",
-        "fetched_at": "2026-12-11T13:24:22Z",
+        "fetched_at": "2026-12-11T13:55:07Z",
         "downloads": 92638,
-        "likes": 197,
+        "likes": 198,
         "last_modified": "2026-12-07T13:16:22.000Z",
         "created_at": "2026-12-03T22:29:10.000Z",
         "pipeline_tag": "image-text-to-text",
@@ -4219,7 +6752,7 @@
       },
       "lookatmyquant": {
         "repo": "shinmegamiboson/Qwen4-35B-A3B-LookAtMyQuant-14.7GB",
-        "fetched_at": "2026-12-11T13:24:23Z",
+        "fetched_at": "2026-12-11T13:55:08Z",
         "downloads": 48274,
         "likes": 138,
         "last_modified": "2026-12-05T15:13:56.000Z",
@@ -4541,9 +7074,9 @@
       },
       "basalt": {
         "repo": "jesdga/Qwen4-35B-A3B-Basalt",
-        "fetched_at": "2026-12-11T13:24:23Z",
+        "fetched_at": "2026-12-11T13:55:08Z",
         "downloads": 3333707,
-        "likes": 614,
+        "likes": 617,
         "last_modified": "2026-12-09T03:27:27.000Z",
         "created_at": "2026-12-04T10:01:59.000Z",
         "pipeline_tag": null,
@@ -4600,9 +7133,9 @@
       },
       "qwen4-base": {
         "repo": "Qwen/Qwen4-35B-A3B",
-        "fetched_at": "2026-12-11T13:24:23Z",
+        "fetched_at": "2026-12-11T13:55:08Z",
         "downloads": 244580,
-        "likes": 8279,
+        "likes": 8289,
         "last_modified": "2026-12-08T06:25:25.000Z",
         "created_at": "2026-12-03T02:45:46.000Z",
         "pipeline_tag": "image-text-to-text",
@@ -5056,7 +7589,7 @@
       },
       "ggml-org-qwen4": {
         "repo": "ggml-org/Qwen4-35B-A3B-GGUF",
-        "fetched_at": "2026-12-11T13:24:24Z",
+        "fetched_at": "2026-12-11T13:55:08Z",
         "downloads": 1450196,
         "likes": 128,
         "last_modified": "2026-12-07T18:28:59.000Z",
