@@ -172,12 +172,16 @@ llama-server \
   --alias qwen4-35b-a3b \
   --host 127.0.0.1 --port 8080 \
   -c 32768 -ngl 99 -fa on --jinja \
-  --load-mode mmap --lazy-mode on \
-  -ot per_layer_token_embd=CPU \
-  --spec-type draft-mtp --spec-draft-n-max 2
+  -ot per_layer_token_embd=CPU --defer-ple \
+  --spec-type mtp:n_max=2
 ```
 
-For the GSQ build, either link the Q8 Engram as the second shard or pass `--ple` to the Engram file. The installer does this automatically.
+Flag names depend on the llama.cpp build:
+
+- **Current upstream** (the installer builds this): `--defer-ple` keeps the Engram on disk; MTP is `--spec-type mtp:n_max=2`; separate shards are `--ple`/`--shard` on builds that expose it.
+- **Unsloth-style builds**: `--load-mode mmap --lazy-mode on` and `--spec-type draft-mtp --spec-draft-n-max 2`. The installer detects which set your binary supports and writes the matching script.
+
+For the GSQ build, link the Q8 Engram as the second shard or pass `--ple`/`--shard` if your build supports it. The installer does this automatically; on a build without a shard flag it creates the `-00002-of-00002.gguf` symlink.
 
 If Vulkan allocation fails:
 
@@ -215,7 +219,7 @@ brew install llama.cpp
 llama-server --version
 ```
 
-Run the same command as above. On Apple Silicon, `-ngl 99` uses Metal. The Engram stays on SSD/CPU with `-ot per_layer_token_embd=CPU`.
+Run the same command as above, but **omit `--defer-ple` if your macOS build does not list it** (`--defer-ple` is Linux/Windows-only on current upstream). On Apple Silicon, `-ngl 99` uses Metal; `-ot per_layer_token_embd=CPU` keeps the PLE tensor off the GPU and lets the Engram be read from SSD/CPU. The installer detects the supported flag set automatically.
 
 For a 32 GB Mac running UD‑Q4_K_XL (24.7 GB), macOS may refuse the allocation under the default GPU wired limit. Check:
 
@@ -233,7 +237,7 @@ This is a system-wide trade-off: it leaves less memory for macOS and other apps.
 
 ### 5.2 MLX / oQ
 
-oQ models need **oMLX** to get SSD N-gram offload and MTP. Install oMLX from its release page, then:
+The installer's `--runtime mlx` path installs `mlx-lm` and the Unsloth MLX 4-bit checkpoint. That is a convenient baseline, but it does **not** include oQ's SSD N-gram offload or oMLX's MTP handling. For oQ, install **oMLX** from its release page, then:
 
 1. Add the oQ model directory.
 2. Enable **SSD N-gram Offload**.
@@ -312,6 +316,8 @@ If you use a non-default port, add a `models.json` entry:
 {
   "providers": {
     "llamacpp": {
+      "api": "openai-completions",
+      "apiKey": "local",
       "baseUrl": "http://127.0.0.1:8081/v1",
       "models": [{ "id": "qwen4-35b-a3b" }]
     }

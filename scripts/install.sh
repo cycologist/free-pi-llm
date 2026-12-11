@@ -304,6 +304,9 @@ install_hf() {
   elif have huggingface-cli; then HF_CLI="huggingface-cli"
   else
     say "Installing huggingface_hub CLI..."
+    if ! have python3; then
+      die "python3 is required to install huggingface_hub; install it or install the hf CLI manually"
+    fi
     if have pipx; then
       run pipx install huggingface_hub
     elif have uv; then
@@ -391,8 +394,8 @@ install_agent() {
       fi
       ;;
     opencode_rust)
-      if have opencode-rust && [ "$FORCE" = "0" ]; then say "opencode-rust already installed"; return; fi
       ensure_bun
+      if have opencode-rust && [ "$FORCE" = "0" ]; then say "opencode-rust already installed"; return; fi
       install_opencode_rust
       ;;
   esac
@@ -433,7 +436,8 @@ import json, sys, urllib.request
 target = sys.argv[1]
 api = "https://api.github.com/repos/Eternal130/OpenCode-Rust/releases/latest"
 try:
-    data = json.load(urllib.request.urlopen(api, timeout=20))
+    req = urllib.request.Request(api, headers={"User-Agent": "free-pi-llm-installer"})
+    data = json.load(urllib.request.urlopen(req, timeout=20))
 except Exception:
     sys.exit(1)
 for asset in data.get("assets", []):
@@ -518,6 +522,10 @@ merge_models_json() {
     omp) TARGET_CFG="${HOME}/.omp/agent/models.json" ;;
     *) return ;;
   esac
+  if ! have python3; then
+    warn "python3 not found; skipping provider config. Add the llamacpp provider manually."
+    return
+  fi
   say "Writing provider config: $TARGET_CFG"
   run mkdir -p "$(dirname "$TARGET_CFG")"
   if [ "$DRY_RUN" = "1" ]; then
@@ -537,8 +545,11 @@ if os.path.exists(path):
             data = json.load(fh)
     except Exception:
         data = {}
+data.setdefault("$schema", "https://pi.dev/schemas/models.schema.json")
 providers = data.setdefault("providers", {})
 provider = providers.setdefault("llamacpp", {})
+provider.setdefault("api", "openai-completions")
+provider.setdefault("apiKey", "local")
 provider["baseUrl"] = f"http://127.0.0.1:{port}/v1"
 models = provider.setdefault("models", [])
 for model in models:
@@ -568,13 +579,38 @@ write_env() {
   fi
   cat > "$ENV_SCRIPT" <<EOF
 # free-pi-llm environment
-export PATH="${HOME}/.local/bin:$PATH"
+export PATH="${HOME}/.bun/bin:${HOME}/.local/bin:$PATH"
 export FREE_PI_DATA="${DATA_DIR}"
 export FREE_PI_MODEL="${M_MAIN}"
 export LLAMA_BASE_URL="http://127.0.0.1:${PORT}/v1"
 export FREE_PI_MODEL_ID="${MODEL_ALIAS}"
 export FREE_PI_PROFILE="${PROFILE}"
 EOF
+}
+
+detect_llama_caps() {
+  LLAMA_SHARD_FLAG=""
+  LLAMA_DEFER_PLE="0"
+  LLAMA_OLD_LOAD_MODE="0"
+  LLAMA_MTP_STYLE="none"
+  if ! have "$LLAMA_SERVER" 2>/dev/null; then
+    return
+  fi
+  LLAMA_HELP="$("$LLAMA_SERVER" --help 2>&1 || true)"
+  case "$LLAMA_HELP" in
+    *"--ple"*) LLAMA_SHARD_FLAG="--ple" ;;
+    *"--shard"*) LLAMA_SHARD_FLAG="--shard" ;;
+  esac
+  case "$LLAMA_HELP" in
+    *"--defer-ple"*) LLAMA_DEFER_PLE="1" ;;
+  esac
+  case "$LLAMA_HELP" in
+    *"--load-mode"*) LLAMA_OLD_LOAD_MODE="1" ;;
+  esac
+  case "$LLAMA_HELP" in
+    *"--spec-draft-n-max"*) LLAMA_MTP_STYLE="old" ;;
+    *"mtp:n_max"*) LLAMA_MTP_STYLE="new" ;;
+  esac
 }
 
 write_start_script() {
@@ -594,24 +630,55 @@ CTX="\${CTX:-${CONTEXT}}"
 exec python3 -m mlx_lm.server --model "\$MODEL" --host 127.0.0.1 --port "\$PORT" --max-tokens "\$CTX"
 EOF
   else
+    MMPROJ_FOR_SCRIPT=""
+    if [ -f "$M_DIR/mmproj-BF16.gguf" ]; then
+      MMPROJ_FOR_SCRIPT="$M_DIR/mmproj-BF16.gguf"
+    elif [ -f "$M_DIR/mmproj-Qwen4-35B-A3B-BF16.gguf" ]; then
+      MMPROJ_FOR_SCRIPT="$M_DIR/mmproj-Qwen4-35B-A3B-BF16.gguf"
+    fi
+    PLE_FOR_SCRIPT="$M_PLE"
+    if [ -n "$PLE_FOR_SCRIPT" ] && [ -z "$LLAMA_SHARD_FLAG" ]; then
+      if [ -f "$M_MAIN" ]; then
+        case "$M_MAIN" in
+          *-00001-of-00002.gguf)
+            LINK="${M_MAIN%-00001-of-00002.gguf}-00002-of-00002.gguf" ;;
+          *)
+            LINK="${M_MAIN}.shard2.gguf" ;;
+        esac
+        ln -sf "$PLE_FOR_SCRIPT" "$LINK"
+        say "Linked Engram as $LINK (this llama-server lacks --ple/--shard)"
+      else
+        warn "llama-server lacks --ple/--shard; cannot attach the Engram file"
+      fi
+      PLE_FOR_SCRIPT=""
+    fi
     cat > "$START_SCRIPT" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
 MODEL="${M_MAIN}"
-PLE="${M_PLE}"
+PLE="${PLE_FOR_SCRIPT}"
+MMPROJ="${MMPROJ_FOR_SCRIPT}"
 ALIAS="${MODEL_ALIAS}"
 PORT="\${PORT:-${PORT}}"
 CTX="\${CTX:-${CONTEXT}}"
 NGL="\${NGL:-${NGL}}"
+MTP="\${MTP:-${M_MTP}}"
 DEFAULT_LLAMA="${LLAMA_SERVER:-llama-server}"
 LLAMA="\${LLAMA_SERVER_BIN:-\$DEFAULT_LLAMA}"
 
 args=(-m "\$MODEL" --alias "\$ALIAS" --host 127.0.0.1 --port "\$PORT"
   -c "\$CTX" -ngl "\$NGL" -fa on --jinja --parallel 1
-  --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU)
-[ -n "\$PLE" ] && args+=(--ple "\$PLE")
-if [ "${M_MTP}" = "1" ]; then
-  args+=(--spec-type draft-mtp --spec-draft-n-max 2)
+  -ot per_layer_token_embd=CPU)
+if [ "${LLAMA_DEFER_PLE}" = "1" ]; then args+=(--defer-ple); fi
+if [ "${LLAMA_OLD_LOAD_MODE}" = "1" ]; then args+=(--load-mode mmap --lazy-mode on); fi
+if [ -n "\$PLE" ]; then args+=("${LLAMA_SHARD_FLAG}" "\$PLE"); fi
+if [ -n "\$MMPROJ" ]; then args+=(--mmproj "\$MMPROJ"); fi
+if [ "\$MTP" = "1" ]; then
+  if [ "${LLAMA_MTP_STYLE}" = "old" ]; then
+    args+=(--spec-type draft-mtp --spec-draft-n-max 2)
+  elif [ "${LLAMA_MTP_STYLE}" = "new" ]; then
+    args+=(--spec-type mtp:n_max=2)
+  fi
 fi
 exec "\$LLAMA" "\${args[@]}"
 EOF
@@ -682,6 +749,7 @@ main() {
     install_mlx_runtime
   else
     install_llama
+    detect_llama_caps
   fi
   install_agent
   download_model
@@ -693,11 +761,20 @@ main() {
     say "Starting server for verification..."
     "$START_SCRIPT" >"${DATA_DIR}/server.log" 2>&1 &
     SERVER_PID="$!"
-    sleep 5
-    if curl -fsS "http://127.0.0.1:${PORT}/health" >/dev/null 2>&1; then
+    HEALTH_OK="0"
+    i=0
+    while [ "$i" -lt 90 ]; do
+      if curl -fsS "http://127.0.0.1:${PORT}/health" >/dev/null 2>&1; then
+        HEALTH_OK="1"
+        break
+      fi
+      i=$((i + 2))
+      sleep 2
+    done
+    if [ "$HEALTH_OK" = "1" ]; then
       say "Health check OK"
     else
-      warn "health check failed; see ${DATA_DIR}/server.log"
+      warn "health check did not become ready; see ${DATA_DIR}/server.log"
     fi
     kill "$SERVER_PID" 2>/dev/null || true
   fi

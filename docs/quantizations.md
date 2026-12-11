@@ -19,7 +19,7 @@ This is why “4-bit” is ambiguous. A 4-bit transformer + 8-bit Engram is a di
 
 ### Why the Engram can live on SSD
 
-The Engram is a lookup table. Each token selects a row; the row is read, not multiplied across the whole table. Unsloth’s `--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU` keeps the table on disk and faults in only the rows needed. That is the difference between a 36 GB download and a 24.7 GB resident working set.
+The Engram is a lookup table. Each token selects a row; the row is read, not multiplied across the whole table. On current upstream llama.cpp, `--defer-ple` keeps the sparse table on disk and `-ot per_layer_token_embd=CPU` keeps the PLE tensor off the GPU. Unsloth’s older `--load-mode mmap --lazy-mode on` does the same on builds that expose it. That is the difference between a 36 GB download and a 24.7 GB resident working set.
 
 The trade-off is storage latency and random-read throughput, not FLOPs. A fast NVMe SSD is strongly recommended. On a 32 GB laptop, the Engram on SSD is what makes a 24.7 GB Q4 model viable.
 

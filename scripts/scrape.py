@@ -220,7 +220,7 @@ def fetch_github(
             except urllib.error.HTTPError as exc:
                 if exc.code != 404:
                     raise
-        all_text = readme
+        all_text = readme or ""
         extra_docs: dict[str, Any] = {}
         for doc in target.get("extra_docs", []):
             try:

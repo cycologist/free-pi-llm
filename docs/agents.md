@@ -180,7 +180,7 @@ Each agent is scored out of 100:
 | **Evidence** | 20 | Independent corpus, parity harness, reproducible self-check. Claims alone score lower. |
 | **Maturity** | 10 | Activity, releases, issue load, production use. |
 
-Scores are editorial judgments from the evidence below, not benchmark results. A score of 87 means “high confidence, with known gaps”, not “86% of your extensions will work”.
+Scores are editorial judgments from the evidence below, not benchmark results. A score of 87 means “high confidence, with known gaps”, not “87% of your extensions will work”.
 
 ---
 

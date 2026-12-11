@@ -33,16 +33,16 @@ Qwen4‑35B‑A3B is **35B total / 3B active**, plus a **20.48B‑parameter n‑
 
 | Memory | Best default | Resident weights | Download | Notes |
 |---|---|---:|---:|---|
-| **32 GB, Framework 13 AMD** | **GSQ‑RCO `IQ3_XXS`** + Q8 Engram on SSD | ≈15.5 GB | 15.5 GB + 21.8 GB Engram | 100.2% of BF16 benchmark average; fits a 16 GB iGPU UMA buffer. |
+| **32 GB, Framework 13 AMD** | **GSQ‑RCO `IQ3_XXS`** + Q8 Engram on SSD | ≈15.5 GB | 37.3 GB total | 100.2% of BF16 benchmark average; fits a 16 GB iGPU UMA buffer. |
 | **32 GB, Mac** | **Unsloth `UD-IQ4_XS`** | 20.5 GB | 32.0 GB | Safe with macOS wired-memory limits; KLD 0.0532. |
 | **32 GB, max quality** | **Unsloth `UD-Q4_K_XL`** | 24.7 GB | 36.2 GB | KLD 0.0375; tight on 32 GB, raise the macOS wired limit or close apps. |
 | **64 GB, balanced** | **Unsloth `UD-Q6_K_XL`** | 30.5 GB | 52.2 GB | KLD 0.0247; Q8 Engram already bundled. |
 | **64 GB, max quality** | **Unsloth `UD-Q8_K_XL`** | 40.5 GB | 62.3 GB | KLD 0.0171; best GGUF quality in the published table. |
-| **64 GB, Apple MLX** | **oQ6e** or **oQ8e** | 28.7 / 36.3 GiB with SSD Engram offload | 48.7 / 62.1 GB | oQ is Apple-only; mixed precision with a separate Engram policy. |
+| **64 GB, Apple MLX** | **oQ6e** or **oQ8e** | 30.8 / 39.0 GB with SSD Engram offload | 48.7 / 62.1 GB | oQ is Apple-only; mixed precision with a separate Engram policy. |
 
 **Engram rule of thumb:** **Q8_0 (21.76 GB) is the sweet spot.** BF16 (40.96 GB) showed no measurable KLD gain over Q8_0 in Unsloth’s tests. IQ4_NL (11.52 GB) costs about +6% mean KLD on a Q4 model. Keep the Engram on SSD unless you have RAM to spare.
 
-**Speed rule of thumb:** use **MTP speculative decoding** (`--spec-type draft-mtp --spec-draft-n-max 2`). Unsloth measured 1.2–1.4× decode speedups; Qwen’s updated MTP weights are in current GGUF/MLX builds.
+**Speed rule of thumb:** use **MTP speculative decoding**. On current upstream llama.cpp that is `--spec-type mtp:n_max=2`; older builds use `--spec-type draft-mtp --spec-draft-n-max 2`. Unsloth measured 1.2–1.4× decode speedups; Qwen’s updated MTP weights are in current GGUF/MLX builds.
 
 ---
 
@@ -81,8 +81,10 @@ Useful variants:
 # No 30–60 GB download; install tooling only
 ./scripts/install.sh --no-model
 
-# Apple MLX runtime (experimental; uses oMLX/oQ)
+# Apple MLX runtime (experimental; mlx-lm + Unsloth MLX 4-bit)
 ./scripts/install.sh --runtime mlx --profile mac64
+
+# For oMLX/oQ with SSD N-gram offload, see docs/laptops.md#52-mlx--oq (manual)
 ```
 
 The installer writes:
