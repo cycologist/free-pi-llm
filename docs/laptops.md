@@ -1,0 +1,354 @@
+# Laptop guide: 32 GB and 64 GB unified memory
+
+**Snapshot: 2026‑12‑11.** This page turns the encoding data into concrete choices for a **Framework 13 AMD 7040** and **Apple Silicon Macs**, with memory budgets, commands, and speed expectations.
+
+---
+
+## 1. The two laptops
+
+### Framework 13 AMD 7040
+
+| Spec | Value |
+|---|---|
+| CPU | Ryzen 7 7840U / Ryzen 5 7640U, Zen 4, 8 cores / 16 threads |
+| GPU | Radeon 780M, RDNA 3, 12 CUs |
+| Memory | 2× DDR5 SO-DIMM, 32 or 64 GB, DDR5-5600 |
+| Memory bandwidth | 89.6 GB/s theoretical (dual channel) |
+| Runtime | llama.cpp **Vulkan**; CPU fallback |
+| Sustained power | ~28 W package |
+| OS | Linux (best Vulkan support), Windows |
+
+The 780M has no dedicated VRAM. The BIOS reserves a **UMA frame buffer** (often 512 MB–16 GB); Linux `amdgpu` can also map system RAM through GTT. For a model to be “GPU-resident”, it must fit the UMA/GTT window, not just total RAM.
+
+### Apple Silicon
+
+| Chip | CPU/GPU | Unified memory | Bandwidth (approx.) | Notes |
+|---|---|---|---:|---|
+| M4 | 10-core / 10-core | up to 32 GB | 120 GB/s | MacBook Air is fanless; sustained decode throttles. |
+| M4 Pro | 12–14 / 16–20 | up to 64 GB | 273 GB/s | Best 64 GB value. |
+| M4 Max | 14–16 / 32–40 | up to 128 GB | 546 GB/s | High bandwidth; 64 GB is plenty for Q8. |
+| M5 | 10 / 10 | up to 32 GB | 153 GB/s | Higher bandwidth than M4. |
+| M5 Pro | up to 18 / up to 20 | up to 64 GB | 307 GB/s | Good 64 GB balance. |
+| M5 Max | up to 18 / up to 40 | up to 128 GB | 614 GB/s | Measured anchor: 91.2 tok/s on UD‑Q4_K_XL, 118.8 with MTP. |
+
+---
+
+## 2. Memory budget
+
+Use this rough budget before choosing a model:
+
+```text
+resident weights
++ KV cache
++ runtime buffers (1–3 GB)
++ OS / desktop (4–8 GB macOS/Linux, 6–10 GB Windows)
++ 10–15% headroom
+```
+
+### KV cache
+
+Qwen4’s KV cache is about **10,560 bytes/token** (per Strata’s measurement):
+
+| Context | KV cache |
+|---:|---:|
+| 8K | 0.08 GB |
+| 32K | 0.32 GB |
+| 128K | 1.30 GB |
+| 256K | 2.60 GB |
+| 1M | 10.1 GB |
+
+The Engram on SSD does **not** count against the resident budget, but the page cache and mmap working set do use free RAM. Leave headroom.
+
+### Worked examples
+
+**32 GB Framework, GSQ‑RCO IQ3_XXS:**
+
+```text
+15.5 GB weights + 0.32 GB KV (32K) + 2 GB buffers + 6 GB OS ≈ 23.8 GB
+→ ~8 GB headroom. Good.
+```
+
+**32 GB Mac, UD‑Q4_K_XL:**
+
+```text
+24.7 GB weights + 0.32 GB KV + 2 GB buffers + 6 GB macOS ≈ 33 GB
+→ over budget. Use UD‑IQ4_XS (20.5 GB) or raise the wired limit and close apps.
+```
+
+**64 GB Mac, UD‑Q8_K_XL:**
+
+```text
+40.5 GB weights + 1.3 GB KV (128K) + 3 GB buffers + 8 GB macOS ≈ 52.8 GB
+→ ~11 GB headroom. Good.
+```
+
+---
+
+## 3. Recommendations
+
+### 32 GB
+
+| Platform | Model | Engram | Resident | Download | Why |
+|---|---|---|---:|---:|---|
+| **Framework 13 AMD 7040** | **GSQ‑RCO IQ3_XXS** | Q8_0 SSD | 15.5 GB | 37.3 GB | Fits 16 GB UMA; 100.2% benchmark recovery. |
+| Framework 13 AMD, quality-first | Unsloth UD‑IQ4_XS | IQ4_NL | 20.5 GB | 32.0 GB | Better KLD; may split to CPU if the iGPU can’t hold it. |
+| **Mac, safe** | **Unsloth UD‑IQ4_XS** | IQ4_NL | 20.5 GB | 32.0 GB | Leaves ~11 GB for macOS/context. |
+| Mac, max 4-bit | Unsloth UD‑Q4_K_XL | IQ4_NL | 24.7 GB | 36.2 GB | Best 4-bit GGUF; tight. |
+| Mac, MLX | oQ4e | 4-bit SSD offload | 20.9 GB | 32.8 GB | Slightly better than UD‑Q4_K_XL; Apple-only. |
+
+### 64 GB
+
+| Platform | Model | Engram | Resident | Download | Why |
+|---|---|---|---:|---:|---|
+| **Any GGUF** | **Unsloth UD‑Q6_K_XL** | Q8_0 bundled | 30.5 GB | 52.2 GB | Best balance; KLD 0.0247. |
+| Any GGUF, max | Unsloth UD‑Q8_K_XL | Q8_0 bundled | 40.5 GB | 62.3 GB | Lowest KLD 0.0171. |
+| **Mac MLX** | **oQ6e** | 6-bit SSD offload | 30.8 GB | 48.7 GB | Best Apple-only balance. |
+| Mac MLX, max | oQ8e | 8-bit SSD offload | 39.0 GB | 62.1 GB | Highest Apple-only quality. |
+| **Framework AMD** | **UD‑Q6_K_XL** | Q8_0 bundled | 30.5 GB | 52.2 GB | Use Vulkan/GTT; fall back to GSQ if the driver refuses. |
+
+### 32 GB with a hard disk budget
+
+If you cannot spare 32–37 GB of download, the smaller Unsloth quants are viable:
+
+| Quant | Resident | Download | Quality |
+|---|---:|---:|---|
+| UD‑IQ2_M | 15.1 GB | 26.6 GB | 94.3% accuracy, KLD 0.1084 |
+| UD‑Q2_K_XL | 16.2 GB | 27.7 GB | 94.8%, KLD 0.0928 |
+| UD‑IQ3_XXS | 17.2 GB | 28.7 GB | 94.8%, KLD 0.0760 |
+
+Below IQ3, expect looping on agentic tasks; use `min_p=0.01`, `presence_penalty=1.5`.
+
+---
+
+## 4. Framework 13 AMD setup
+
+### 4.1 BIOS / firmware
+
+1. Update to the latest Framework BIOS.
+2. Set **UMA Frame Buffer Size** to **16 GB** if the option is available. This gives the iGPU the best chance of holding a 15–16 GB model.
+3. Keep dual-channel memory installed (2×16 GB or 2×32 GB). Single-channel halves bandwidth.
+
+### 4.2 Linux prerequisites (Ubuntu/Fedora)
+
+Ubuntu/Debian:
+
+```bash
+sudo apt update
+sudo apt install -y build-essential cmake git libvulkan-dev glslc vulkan-tools
+```
+
+Fedora:
+
+```bash
+sudo dnf install -y gcc-c++ cmake git vulkan-loader-devel glslc vulkan-tools
+```
+
+Verify Vulkan:
+
+```bash
+vulkaninfo --summary
+```
+
+You should see the Radeon 780M (RADV or AMDVLK). If not, install the Mesa RADV driver (`mesa-vulkan-drivers`).
+
+### 4.3 Build llama.cpp with Vulkan
+
+```bash
+git clone --depth 1 https://github.com/ggml-org/llama.cpp
+cd llama.cpp
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DGGML_NATIVE=ON
+cmake --build build -j"$(nproc)"
+sudo install -m755 build/bin/llama-server /usr/local/bin/
+llama-server --version
+```
+
+If you prefer a package, `llama.cpp` is also in some distros, but ensure it is built with Vulkan.
+
+### 4.4 Run
+
+```bash
+llama-server \
+  -m ~/.local/share/free-pi-llm/models/Qwen4-35B-A3B-GSQ-RCO-GGUF/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf \
+  --alias qwen4-35b-a3b \
+  --host 127.0.0.1 --port 8080 \
+  -c 32768 -ngl 99 -fa on --jinja \
+  --load-mode mmap --lazy-mode on \
+  -ot per_layer_token_embd=CPU \
+  --spec-type draft-mtp --spec-draft-n-max 2
+```
+
+For the GSQ build, either link the Q8 Engram as the second shard or pass `--ple` to the Engram file. The installer does this automatically.
+
+If Vulkan allocation fails:
+
+```bash
+# Reduce GPU layers until it fits
+-ngl 28   # or 24, 20, 16
+```
+
+For a 20.5 GB Unsloth model on a 16 GB UMA buffer, expect a partial offload. You can also run CPU-only:
+
+```bash
+-ngl 0
+```
+
+CPU-only decode on an 8-core 7840U is roughly **8–14 tok/s** for a 3B-active MoE at 4-bit, depending on memory pressure.
+
+### 4.5 Linux GTT
+
+Check the GTT window:
+
+```bash
+cat /sys/class/drm/card*/device/mem_info_gtt_total
+```
+
+If GTT is small, the iGPU cannot map the whole model even if system RAM is free. The BIOS UMA setting and the amdgpu driver control this. Do not force a huge GTT on a 32 GB machine; leave RAM for the OS.
+
+---
+
+## 5. Mac setup
+
+### 5.1 llama.cpp (GGUF)
+
+```bash
+brew install llama.cpp
+llama-server --version
+```
+
+Run the same command as above. On Apple Silicon, `-ngl 99` uses Metal. The Engram stays on SSD/CPU with `-ot per_layer_token_embd=CPU`.
+
+For a 32 GB Mac running UD‑Q4_K_XL (24.7 GB), macOS may refuse the allocation under the default GPU wired limit. Check:
+
+```bash
+sysctl iogpu.wired_limit_mb
+```
+
+You can raise it temporarily:
+
+```bash
+sudo sysctl iogpu.wired_limit_mb=26624   # 26 GiB, 32 GB machine
+```
+
+This is a system-wide trade-off: it leaves less memory for macOS and other apps. Prefer UD‑IQ4_XS unless you need the extra quality and can close everything else.
+
+### 5.2 MLX / oQ
+
+oQ models need **oMLX** to get SSD N-gram offload and MTP. Install oMLX from its release page, then:
+
+1. Add the oQ model directory.
+2. Enable **SSD N-gram Offload**.
+3. Set context to 32K for 32 GB machines, 128K for 64 GB.
+4. Enable MTP if the build exposes it.
+
+If you only have `mlx_lm`, use Unsloth’s **dynamic** MLX 4-bit, not a naive `mlx_lm.convert -q` 4-bit. The naive conversion has mean KLD 0.3356 and top‑1 79.44%, versus 0.0432 / 92.80% for Unsloth’s dynamic MLX 4-bit.
+
+### 5.3 Thermal behavior
+
+- **MacBook Air (M4/M5, fanless):** sustained decode drops after a few minutes. Use IQ4_XS and shorter contexts.
+- **MacBook Pro (M4/M5 Pro/Max):** active cooling; sustained performance is close to peak.
+- **Framework 13:** 28 W sustained; expect fan noise under long prefill. A laptop stand helps.
+
+---
+
+## 6. Speed expectations
+
+### Measured anchors
+
+| Device | Model | Decode | With MTP/drafter | Source |
+|---|---|---:|---:|---|
+| **M5 Max 128 GB** | Unsloth UD‑Q4_K_XL | **91.2 tok/s** | **118.8 tok/s** | Unsloth |
+| M5 Max 128 GB | Unsloth MLX 4-bit | 75 tok/s | — | Unsloth |
+| M5 Max 128 GB | LookAtMyQuant 14.7 GB | 64.7 tok/s | 78.4 tok/s | LookAtMyQuant |
+| M5 Max 128 GB | Strata Compact | 79.4 tok/s | — | Strata |
+| M5 Max 128 GB | GSQ‑RCO IQ3_XXS | ≈78 tok/s | — | GSQ/Unsloth chart |
+| RTX 5090 32 GB | Unsloth UD‑Q4_K_XL | 174.9 tok/s | 224.0 tok/s | Unsloth |
+| RTX Spark 128 GB | Unsloth UD‑Q4_K_XL | 62.8 tok/s | 84.9 tok/s | Unsloth |
+| RTX 5070 12 GB | UD‑Q4_K_XL | 63 tok/s (story) | — | Strata |
+| RTX 5070 12 GB | GSQ‑RCO IQ3_XXS | 115 tok/s | — | Strata |
+| RTX 5070 12 GB | UD‑IQ4_XS | 94 tok/s | — | Strata |
+| Radeon AI PRO R9700 32 GB | UD‑Q4_K_XL | 63 tok/s (story), 87 (code) | — | Strata |
+
+### Laptop estimates
+
+These scale the M5 Max measured decode by memory bandwidth and model size. They are **estimates**, not measurements. Run `llama-bench` on your own machine.
+
+| Device | Model | Estimate | Confidence |
+|---|---|---:|---|
+| Framework 13 7840U 32 GB | GSQ‑RCO IQ3_XXS / UD‑IQ4_XS | **10–18 tok/s** | low |
+| Framework 13 7840U 64 GB | UD‑Q6_K_XL | **8–14 tok/s** | low |
+| MacBook Air M4 32 GB | UD‑IQ4_XS | **16–22 tok/s** | medium |
+| MacBook Pro M4 Pro 64 GB | UD‑Q6_K_XL | **35–45 tok/s** | medium |
+| MacBook Pro M4 Max 64 GB | UD‑Q8_K_XL | **70–85 tok/s** | medium |
+| MacBook Pro M5 32 GB | UD‑IQ4_XS | **20–27 tok/s** | medium |
+| MacBook Pro M5 Pro 64 GB | UD‑Q6_K_XL | **40–50 tok/s** | medium |
+| MacBook Pro M5 Max 64 GB | UD‑Q8_K_XL | **85–95 tok/s** | high |
+
+Why the Framework is lower: dual-channel DDR5-5600 is ~89.6 GB/s theoretical, and llama.cpp’s MoE path achieves roughly 25% of peak on this class of CPU/iGPU. A 3B-active model at ~4.5 bpw reads ~1.7 GB per token; 89.6 × 0.25 / 1.7 ≈ 13 tok/s. Prefill is much faster.
+
+---
+
+## 7. Pi / OpenCode connection
+
+Once `llama-server` is running:
+
+```bash
+curl http://127.0.0.1:8080/health
+curl http://127.0.0.1:8080/v1/models
+```
+
+The model id is the `--alias` value (`qwen4-35b-a3b`).
+
+### Pi (`pi_agent_rust`)
+
+`llamacpp` is a built-in local provider with no API key:
+
+```bash
+pi --provider llamacpp --model qwen4-35b-a3b
+```
+
+If you use a non-default port, add a `models.json` entry:
+
+```json
+{
+  "providers": {
+    "llamacpp": {
+      "baseUrl": "http://127.0.0.1:8081/v1",
+      "models": [{ "id": "qwen4-35b-a3b" }]
+    }
+  }
+}
+```
+
+### oh-my-pi (`omp`)
+
+Use the same OpenAI-compatible endpoint in its provider config. The exact config path is `~/.omp/agent/`; see the project docs. The installer writes a compatible `models.json` when possible.
+
+### OpenCode
+
+Add an OpenAI-compatible provider pointing at `http://127.0.0.1:8080/v1`, with model `qwen4-35b-a3b` and a dummy API key. For `Eternal130/OpenCode-Rust`, the upstream `opencode.json` provider shape is supported.
+
+---
+
+## 8. Troubleshooting
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `unknown model architecture` | llama.cpp too old for Qwen4/GSQ | Update to the latest build; GSQ needs recent tensor support. |
+| `failed to allocate Vulkan buffer` | Model + context exceed UMA/GTT | Lower `-ngl`, lower `-c`, or use GSQ‑RCO IQ3_XXS. |
+| `failed to load model` after downloading split GGUF | Missing second shard / Engram | Download all shards; link the Engram as `-00002-of-00002.gguf` or pass `--ple`. |
+| Very slow decode | Model on CPU or swapping | Check `-ngl`, memory pressure, and SSD; close other apps. |
+| Pi says model not found | Alias mismatch | Use the exact `--alias`; check `/v1/models`. |
+| Metal OOM on 32 GB Mac | Wired limit | Use UD‑IQ4_XS or raise `iogpu.wired_limit_mb` temporarily. |
+| Output loops | Too-small quant | Use IQ3_XXS or larger; set `min_p=0.01`, `presence_penalty=1.5`. |
+| Fan noise / throttling | Sustained 28 W / fanless Mac | Shorten context, lower quant, improve cooling. |
+
+---
+
+## 9. Sources
+
+- Framework 13 AMD 7040 specifications: <https://frame.work/laptop13>
+- AMD Ryzen 7040 series / Radeon 780M: <https://www.amd.com/en/products/processors/laptop/ryzen/7000-series.html>
+- llama.cpp Vulkan build: <https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md>
+- Unsloth Qwen4 guide: <https://unsloth.ai/docs/models/qwen4>
+- Strata hardware/speed docs: <https://github.com/Niko1221/Strata/blob/main/docs/MODELS.md>
+- Apple Silicon memory bandwidth: Apple product specifications (approximate; generation-dependent).

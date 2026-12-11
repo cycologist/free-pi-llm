@@ -1,0 +1,637 @@
+{
+  "schema_version": 1,
+  "snapshot": "2026-12-11",
+  "base_model": {
+    "id": "Qwen4-35B-A3B",
+    "publisher": "Qwen / Alibaba",
+    "architecture": "Qwen4 MoE with Engram and MTP",
+    "total_params_b": 35,
+    "active_params_b": 3,
+    "layers": 40,
+    "experts": 256,
+    "active_experts": 8,
+    "engram_params_b": 20.48,
+    "engram_rows": 160003584,
+    "engram_dim": 128,
+    "mtp_params_b": 2,
+    "vision_params_b": 0.8,
+    "context_tokens": 1000000,
+    "license": "Apache-2.0",
+    "notes": "The Engram is a 20.48B-parameter n-gram embedding table, not a dense matrix. It is read per token and can be memory-mapped from SSD. The MTP head enables speculative decoding."
+  },
+  "encodings": [
+    {
+      "id": "unsloth-ud31",
+      "name": "Unsloth Dynamic v3.1 GGUF",
+      "publisher": "Unsloth",
+      "format": "GGUF",
+      "engines": ["llama.cpp", "llama-server", "LM Studio", "KoboldCpp", "Jan"],
+      "platforms": ["Apple Metal", "Linux/Windows Vulkan", "NVIDIA CUDA", "AMD ROCm", "CPU"],
+      "method": "Per-tensor dynamic quantization with a separate Engram file and embedded MTP. The split shard is the Engram; it can be replaced by any Engram precision.",
+      "backbone_bpw": "4.5–8.5",
+      "engram": "IQ4_NL (11.52 GB) for IQ1–Q4; Q5_1 (15.36 GB) for Q5; Q8_0 (21.76 GB) for Q6/Q8; BF16 (40.96 GB) optional",
+      "variants": [
+        {
+          "id": "UD-IQ4_XS",
+          "resident_gb": 20.5,
+          "download_gb": 32.0,
+          "mean_kld": 0.0532,
+          "top1_pct": 91.83,
+          "accuracy_pct": 95.2
+        },
+        {
+          "id": "UD-Q4_K_XL",
+          "resident_gb": 24.7,
+          "download_gb": 36.2,
+          "mean_kld": 0.0375,
+          "top1_pct": 93.20,
+          "accuracy_pct": 95.0
+        },
+        {
+          "id": "UD-Q5_K_XL",
+          "resident_gb": 27.8,
+          "download_gb": 43.2,
+          "mean_kld": 0.0278,
+          "top1_pct": 94.20,
+          "accuracy_pct": 95.0
+        },
+        {
+          "id": "UD-Q6_K_XL",
+          "resident_gb": 30.5,
+          "download_gb": 52.2,
+          "mean_kld": 0.0247,
+          "top1_pct": 94.52,
+          "accuracy_pct": 94.9
+        },
+        {
+          "id": "UD-Q8_K_XL",
+          "resident_gb": 40.5,
+          "download_gb": 62.3,
+          "mean_kld": 0.0171,
+          "top1_pct": 95.49,
+          "accuracy_pct": 94.8
+        }
+      ],
+      "quality_summary": "Best documented GGUF trade-off. UD-Q4_K_XL scores 95.0% vs 95.3% BF16 on GSM8K, MATH-500, CRUXEval-O, and MMLU-Pro; UD-Q8_K_XL has the lowest mean KLD (0.0171) in the family.",
+      "laptop_fit": "Excellent. IQ4_XS for 32 GB; Q6_K_XL for 64 GB; Q8_K_XL for 64 GB with headroom. Q4_K_XL is tight on a 32 GB Mac unless the wired-memory limit is raised.",
+      "speed_anchors": [
+        {
+          "device": "MacBook Pro M5 Max 128 GB",
+          "variant": "UD-Q4_K_XL",
+          "decode_tok_s": 91.2,
+          "mtp_decode_tok_s": 118.8,
+          "source": "Unsloth"
+        },
+        {
+          "device": "RTX 5090 32 GB",
+          "variant": "UD-Q4_K_XL",
+          "decode_tok_s": 174.9,
+          "mtp_decode_tok_s": 224.0,
+          "source": "Unsloth"
+        },
+        {
+          "device": "RTX Spark 128 GB",
+          "variant": "UD-Q4_K_XL",
+          "decode_tok_s": 62.8,
+          "mtp_decode_tok_s": 84.9,
+          "source": "Unsloth"
+        }
+      ],
+      "sources": [
+        "https://unsloth.ai/docs/models/qwen4",
+        "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF"
+      ],
+      "caveats": [
+        "Download size includes the Engram shard. Resident size is weights with the Engram on SSD, before KV cache and runtime buffers.",
+        "Small quants (IQ1_S, IQ1_M, IQ2_XXS) can loop; Unsloth recommends min_p=0.01 and presence_penalty=1.5."
+      ]
+    },
+    {
+      "id": "gsq-rco-iq3xxs",
+      "name": "GSQ-RCO IQ3_XXS",
+      "publisher": "ISTA-DASLab",
+      "format": "GGUF",
+      "engines": ["llama.cpp (recent build)", "llama-server"],
+      "platforms": ["Apple Metal", "Linux/Windows Vulkan", "NVIDIA CUDA", "AMD ROCm", "CPU"],
+      "method": "Per-tensor mixed-precision search (global scale quantization with rate-constrained optimization), targeting an average 3.25 bits per weight. Separate Q8_0 or BF16 Engram, SSD-mappable.",
+      "backbone_bpw": "3.25 average",
+      "engram": "Q8_0 (21.76 GB) or BF16 (40.96 GB), separate file",
+      "variants": [
+        {
+          "id": "IQ3_XXS",
+          "backbone_gb": 14.03,
+          "embedding_gb": 1.02,
+          "download_gb": 37.30,
+          "total_with_q8_engram_gb": 37.30,
+          "quality_vs_bf16_pct": 100.2
+        }
+      ],
+      "quality_summary": "Publisher reports 100.2% average recovery vs BF16 across LiveCodeBench v6, SciCode, IFBench, AA-LCR, and CritPt: coding 99.1%, agentic 102.5%. This is benchmark parity, not a claim of lower KLD than 4-bit builds.",
+      "laptop_fit": "Best 32 GB Framework 13 AMD option: the 15.5 GB model + Q8 Engram on SSD fits a 16 GB iGPU UMA buffer, leaving system RAM for the OS. Also good on 64 GB when speed matters more than the last bit of quality.",
+      "speed_anchors": [
+        {
+          "device": "M5 Max 128 GB",
+          "variant": "GSQ-RCO IQ3_XXS",
+          "decode_tok_s": 78.0,
+          "note": "Publisher comparison chart; exact configuration varies."
+        }
+      ],
+      "sources": [
+        "https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+        "https://unsloth.ai/docs/models/qwen4"
+      ],
+      "caveats": [
+        "Requires a recent llama.cpp with GSQ/RCO tensor support; older builds fail to load.",
+        "The Engram is a separate download; the installer links it as the second shard or passes `--ple`.",
+        "Benchmark parity does not guarantee lower perplexity on every workload."
+      ]
+    },
+    {
+      "id": "strata",
+      "name": "Strata QAT packs",
+      "publisher": "Strata Engine",
+      "format": ".strata (proprietary container)",
+      "engines": ["Strata engine", "Strata desktop app", "OpenAI-compatible endpoint"],
+      "platforms": ["Apple Silicon Metal", "NVIDIA", "AMD RX 7000/9000 dGPU", "AMD Strix Halo"],
+      "method": "Quantization-aware training with sensitivity-aware expert allocation and a separate PLE (Engram) shard. Compact 2.13 bpw experts, Balanced 4.85 bpw, Ultra 6.21 bpw.",
+      "backbone_bpw": "2.13 / 4.85 / 6.21",
+      "engram": "PLE Q4 (11.52 GB) or Q8 (21.76 GB), separate shard",
+      "variants": [
+        {
+          "id": "Compact",
+          "size_gb": 11.49,
+          "engram_gb": 11.52,
+          "top1_pct": 89.3,
+          "mean_kld": 0.1278
+        },
+        {
+          "id": "Balanced",
+          "size_gb": 22.64,
+          "engram_gb": 21.76,
+          "top1_pct": 96.8,
+          "mean_kld": 0.0366
+        },
+        {
+          "id": "Ultra",
+          "size_gb": 28.08,
+          "engram_gb": 21.76,
+          "top1_pct": 97.6,
+          "mean_kld": 0.0262
+        }
+      ],
+      "quality_summary": "Balanced and Ultra beat Unsloth UD-Q4_K_XL on top-1 agreement and KLD in Strata's comparison; Compact is the best sub-12 GB option but drops to 89.3% top-1.",
+      "laptop_fit": "Balanced/Ultra are strong on Macs and AMD dGPUs. The Strata engine does not target the Radeon 780M iGPU in the Framework 13; use GGUF there.",
+      "speed_anchors": [
+        {
+          "device": "M5 Max 128 GB",
+          "variant": "Compact / Balanced / Ultra",
+          "decode_tok_s": 79.4,
+          "prefill_tok_s": 2083,
+          "note": "Compact, 512-token prompt."
+        }
+      ],
+      "sources": [
+        "https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata",
+        "https://github.com/Niko1221/Strata"
+      ],
+      "caveats": [
+        "Not loadable by llama.cpp or MLX; requires the Strata engine.",
+        "The engine is MIT, but model-pack terms are on Hugging Face; check before redistribution.",
+        "AMD support targets RX 7000/9000 and Strix Halo, not the 780M iGPU."
+      ]
+    },
+    {
+      "id": "oq",
+      "name": "oQ (oMLX mixed precision)",
+      "publisher": "oMLX / mlx-community",
+      "format": "MLX safetensors",
+      "engines": ["oMLX", "MLX"],
+      "platforms": ["Apple Silicon only"],
+      "method": "Sensitivity-driven mixed precision: per-layer and per-tensor bit allocation, with a separate N-gram (Engram) quantization policy. oQ4e/oQ6e/oQ8e target effective 4.958/6.859/8.736 bits per weight and support SSD N-gram offload.",
+      "backbone_bpw": "4.958 / 6.859 / 8.736 effective",
+      "engram": "4-bit (10.1 GB), 6-bit (17.9 GB), 8-bit (23.0 GB); SSD offload supported",
+      "variants": [
+        {
+          "id": "oQ4e",
+          "total_gb": 32.8,
+          "ssd_offload_gb": 20.9,
+          "top1_pct": 93.54,
+          "mean_kld": 0.0337
+        },
+        {
+          "id": "oQ6e",
+          "total_gb": 48.7,
+          "ssd_offload_gb": 30.8,
+          "top1_pct": null,
+          "mean_kld": null,
+          "note": "Publisher positions this above oQ4e; exact KLD/top-1 not listed in the model card at snapshot."
+        },
+        {
+          "id": "oQ8e",
+          "total_gb": 62.1,
+          "ssd_offload_gb": 39.0,
+          "top1_pct": null,
+          "mean_kld": null,
+          "note": "Highest-quality oQ tier; exact KLD/top-1 not listed in the model card at snapshot."
+        }
+      ],
+      "quality_summary": "oQ4e at 4.958 bpw beats Unsloth UD-Q4_K_XL on top-1 (93.54% vs 93.20%) and mean KLD (0.0337 vs 0.0375) in the publisher's comparison. oQ6e/oQ8e are positioned above it and are the highest-quality Apple-only options; exact KLD values were not published in their cards at snapshot.",
+      "laptop_fit": "Best Apple Silicon quality per byte. oQ4e with SSD offload fits 32 GB; oQ6e/oQ8e fit 64 GB. Requires oMLX to get the SSD N-gram offload and MTP path.",
+      "speed_anchors": [
+        {
+          "device": "M5 Max 128 GB",
+          "variant": "oQ4e",
+          "decode_tok_s": 72.0,
+          "note": "Approximate; oMLX configuration-dependent."
+        }
+      ],
+      "sources": [
+        "https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
+        "https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ6e-mtp",
+        "https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ8e-mtp"
+      ],
+      "caveats": [
+        "Apple Silicon only.",
+        "The N-gram table stays in memory by default; enable SSD N-gram Offload in oMLX to reach the lower resident figure.",
+        "Not usable from llama.cpp or a generic OpenAI server unless oMLX exposes one."
+      ]
+    },
+    {
+      "id": "mlx-4bit",
+      "name": "Unsloth MLX 4-bit",
+      "publisher": "Unsloth",
+      "format": "MLX safetensors",
+      "engines": ["mlx_lm", "MLX", "LM Studio (MLX backend)"],
+      "platforms": ["Apple Silicon only"],
+      "method": "Dynamic 4-bit MLX: routed experts and Engram in 4-bit, expert down projection in 5-bit, other layers 8-bit, MoE router BF16. Text only; no vision encoder and no MTP head.",
+      "backbone_bpw": "~4.5",
+      "engram": "4-bit, bundled",
+      "variants": [
+        {
+          "id": "MLX-4bit",
+          "size_gb": 34.0,
+          "mean_kld": 0.0432,
+          "top1_pct": 92.80,
+          "ppl_vs_bf16_pct": 3.94
+        }
+      ],
+      "quality_summary": "87% lower mean KLD than a standard `mlx_lm.convert -q` 4-bit conversion, and on par with Unsloth UD3.1 GGUFs. Still larger than UD-IQ4_XS and lacks MTP/vision.",
+      "laptop_fit": "64 GB Macs. On 32 GB, the 34 GB checkpoint plus runtime does not fit comfortably; use oQ4e with SSD offload or a GGUF instead.",
+      "speed_anchors": [
+        {
+          "device": "M5 Max 128 GB",
+          "variant": "MLX-4bit",
+          "decode_tok_s": 75,
+          "prefill_tok_s": 3977,
+          "note": "4K prompt, 128 generated tokens."
+        }
+      ],
+      "sources": [
+        "https://huggingface.co/unsloth/Qwen4-35B-A3B-MLX-4bit",
+        "https://unsloth.ai/docs/models/qwen4"
+      ],
+      "caveats": [
+        "No MTP head and no vision encoder.",
+        "Standard MLX 4-bit conversion is much worse; do not substitute it."
+      ]
+    },
+    {
+      "id": "lookatmyquant",
+      "name": "LookAtMyQuant 14.7 GB",
+      "publisher": "shinmegamiboson",
+      "format": "Custom trellis/Lloyd–Max",
+      "engines": ["lamq runtime"],
+      "platforms": ["Apple Silicon", "NVIDIA"],
+      "method": "Trellis-coded quantization with Lloyd–Max codebooks, plus a 2.66-bit N-gram table streamed from SSD. Targets 2.66 average bits per weight.",
+      "backbone_bpw": "2.66",
+      "engram": "2.66-bit, 7.07 GB on disk, streamed",
+      "variants": [
+        {
+          "id": "14.7GB",
+          "ram_gb": 14.7,
+          "disk_gb": 21.69,
+          "accuracy_pct": 88.59
+        }
+      ],
+      "quality_summary": "88.59% on the publisher's suite at 14.7 GB RAM, with 64.7 tok/s on an M5 Max and 78.4 tok/s with the drafter. Impressive memory efficiency; lower accuracy than 4-bit Unsloth/GSQ builds.",
+      "laptop_fit": "32 GB Macs that need maximum headroom, or 24 GB machines. Requires the custom runtime; not a drop-in GGUF.",
+      "speed_anchors": [
+        {
+          "device": "M5 Max 128 GB",
+          "variant": "14.7GB",
+          "decode_tok_s": 64.7,
+          "drafter_decode_tok_s": 78.4
+        }
+      ],
+      "sources": [
+        "https://huggingface.co/shinmegamiboson/Qwen4-35B-A3B-LookAtMyQuant-14.7GB"
+      ],
+      "caveats": [
+        "Not loadable by llama.cpp/MLX; custom runtime.",
+        "The 2.66-bit N-gram table trades quality for memory.",
+        "No standard OpenAI-compatible server documented; integration with Pi/OpenCode may require a custom adapter."
+      ]
+    },
+    {
+      "id": "basalt-nvfp4",
+      "name": "Basalt NVFP4",
+      "publisher": "Basalt",
+      "format": "Basalt",
+      "engines": ["Basalt"],
+      "platforms": ["NVIDIA Blackwell (RTX 50, B200, GB200)"],
+      "method": "NVFP4 routed experts, int8 dense layers, IQ4_NL Engram streamed from SSD. 34.4 GB.",
+      "backbone_bpw": "4-bit NVFP4 experts + int8 dense",
+      "engram": "IQ4_NL (11.52 GB) on SSD",
+      "variants": [
+        {
+          "id": "NVFP4",
+          "size_gb": 34.4,
+          "top1_pct": 93.67,
+          "mean_kld": 0.0351
+        }
+      ],
+      "quality_summary": "93.67% top-1 and KLD 0.0351 on a 417-conversation suite; competitive with 4-bit GGUF/MLX, but only on Blackwell.",
+      "laptop_fit": "Not for Framework 13 AMD or Apple Silicon. Relevant only for RTX 50-series laptops with 16 GB+ VRAM.",
+      "sources": [
+        "https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt"
+      ],
+      "caveats": [
+        "Blackwell-only tensor cores; no Metal/Vulkan path.",
+        "34.4 GB does not fit a 16 GB laptop GPU without offload."
+      ]
+    },
+    {
+      "id": "bf16-q8",
+      "name": "BF16 / Q8_0 reference",
+      "publisher": "Qwen / ggml-org",
+      "format": "GGUF / safetensors",
+      "engines": ["llama.cpp", "MLX", "vLLM", "SGLang"],
+      "platforms": ["all"],
+      "method": "Unquantized BF16 or near-lossless Q8_0.",
+      "backbone_bpw": "16 / 8.5",
+      "engram": "BF16 or Q8_0",
+      "variants": [
+        {
+          "id": "Q8_0",
+          "size_gb": 39.4,
+          "note": "Backbone only; add Engram."
+        },
+        {
+          "id": "BF16",
+          "size_gb": 69.2,
+          "note": "Backbone only; add Engram."
+        }
+      ],
+      "quality_summary": "Baseline. UD-Q8_K_XL already reaches KLD 0.0171; full BF16 is rarely worth the memory on a laptop.",
+      "laptop_fit": "64 GB+ only, and even then Q8_K_XL is the better use of memory.",
+      "sources": [
+        "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+        "https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF"
+      ],
+      "caveats": [
+        "Sizes are approximate and exclude the 20.48B Engram."
+      ]
+    }
+  ],
+  "engram_table": [
+    {
+      "precision": "BF16",
+      "size_gb": 40.96,
+      "rmse_vs_bf16": 0.0,
+      "mean_kld_with_q4kxl": 0.0352,
+      "note": "Lossless reference; no measurable KLD gain over Q8_0."
+    },
+    {
+      "precision": "Q8_0",
+      "size_gb": 21.76,
+      "rmse_vs_bf16": 0.0053,
+      "mean_kld_with_q4kxl": 0.0352,
+      "note": "Sweet spot. Same table as UD-Q6/Q8. Reduces mean KLD about 6% vs IQ4_NL on UD-Q4_K_XL."
+    },
+    {
+      "precision": "Q5_1",
+      "size_gb": 15.36,
+      "rmse_vs_bf16": 0.0377,
+      "mean_kld_with_q4kxl": 0.0358,
+      "note": "Middle ground; bundled with UD-Q5."
+    },
+    {
+      "precision": "IQ4_NL",
+      "size_gb": 11.52,
+      "rmse_vs_bf16": 0.0758,
+      "mean_kld_with_q4kxl": 0.0375,
+      "note": "Bundled with UD-IQ1 through UD-Q4. Costs about +6% mean KLD vs Q8_0; still good for 32 GB."
+    }
+  ],
+  "spec_decoding": [
+    {
+      "id": "mtp",
+      "name": "Multi-Token Prediction (MTP)",
+      "type": "model head",
+      "speedup": "1.2–1.4× decode",
+      "notes": "Embedded in Unsloth GGUFs, GSQ-RCO, oQ, and Strata packs. Use `--spec-type draft-mtp --spec-draft-n-max 2` in llama.cpp. MTP weights were refreshed with Qwen4; older MTP heads underperform."
+    },
+    {
+      "id": "dflash2",
+      "name": "DFlash 2",
+      "type": "external drafter",
+      "speedup": "1.3–1.7× decode",
+      "notes": "Separate 0.55 GB drafter used by Strata and some MLX builds. Adds memory and complexity; useful when decode latency matters."
+    },
+    {
+      "id": "ngram-lookup",
+      "name": "N-gram prompt lookup",
+      "type": "speculative decoding",
+      "speedup": "workload-dependent",
+      "notes": "Not the Qwen4 Engram. This is a classic prompt-lookup drafter; it helps repetitive code/editing and does nothing for novel prose."
+    }
+  ],
+  "profiles": {
+    "32gb": {
+      "framework_amd_7040": {
+        "encoding": "gsq-rco-iq3xxs",
+        "engram": "Q8_0 on SSD",
+        "resident_gb": 15.5,
+        "download_gb": 37.3,
+        "ngl": 99,
+        "why": "Fits the 780M's 16 GB UMA buffer; 100.2% benchmark recovery; leaves RAM for the OS."
+      },
+      "mac_safe": {
+        "encoding": "unsloth-ud31",
+        "variant": "UD-IQ4_XS",
+        "resident_gb": 20.5,
+        "download_gb": 32.0,
+        "why": "Leaves ~11 GB for macOS and context under the default wired-memory limit."
+      },
+      "mac_max": {
+        "encoding": "unsloth-ud31",
+        "variant": "UD-Q4_K_XL",
+        "resident_gb": 24.7,
+        "download_gb": 36.2,
+        "why": "Best 4-bit GGUF quality; tight on 32 GB, raise the wired limit or close apps."
+      },
+      "mac_mlx": {
+        "encoding": "oq",
+        "variant": "oQ4e",
+        "resident_gb": 20.9,
+        "download_gb": 32.8,
+        "why": "Best Apple-only quality per byte with SSD N-gram offload."
+      }
+    },
+    "64gb": {
+      "balanced": {
+        "encoding": "unsloth-ud31",
+        "variant": "UD-Q6_K_XL",
+        "resident_gb": 30.5,
+        "download_gb": 52.2,
+        "why": "Q8 Engram bundled; KLD 0.0247; ample headroom for 32K–128K context."
+      },
+      "max_quality": {
+        "encoding": "unsloth-ud31",
+        "variant": "UD-Q8_K_XL",
+        "resident_gb": 40.5,
+        "download_gb": 62.3,
+        "why": "Lowest KLD (0.0171) in the published GGUF table; fits 64 GB with the Engram on SSD."
+      },
+      "mac_mlx": {
+        "encoding": "oq",
+        "variant": "oQ6e",
+        "resident_gb": 30.8,
+        "download_gb": 48.7,
+        "why": "Best Apple-only balance; oQ8e (39.0 GB resident) for maximum quality."
+      },
+      "framework_amd_7040": {
+        "encoding": "unsloth-ud31",
+        "variant": "UD-Q6_K_XL",
+        "resident_gb": 30.5,
+        "download_gb": 52.2,
+        "why": "Use Vulkan/GTT offload; if the iGPU driver refuses, fall back to GSQ-RCO IQ3_XXS or CPU."
+      }
+    }
+  },
+  "hardware": [
+    {
+      "id": "framework13-amd7040",
+      "name": "Framework 13 AMD 7040",
+      "cpu": "Ryzen 7 7840U / Ryzen 5 7640U (Zen 4, 8 cores)",
+      "gpu": "Radeon 780M (RDNA 3, 12 CUs)",
+      "memory": "DDR5-5600 dual channel, 32 or 64 GB",
+      "bandwidth_gbps": 89.6,
+      "runtime": "llama.cpp Vulkan; CPU fallback",
+      "notes": "Set the BIOS UMA frame buffer to 16 GB for iGPU-resident models. Linux amdgpu GTT can exceed UMA but is slower. Sustained package power is about 28 W."
+    },
+    {
+      "id": "mac-m4",
+      "name": "Apple M4",
+      "cpu": "10-core CPU",
+      "gpu": "10-core GPU",
+      "memory": "up to 32 GB unified",
+      "bandwidth_gbps": 120,
+      "runtime": "Metal (llama.cpp) or MLX",
+      "notes": "MacBook Air fanless; sustained decode throttles sooner than Pro/Max."
+    },
+    {
+      "id": "mac-m4-pro",
+      "name": "Apple M4 Pro",
+      "cpu": "12–14 core CPU",
+      "gpu": "16–20 core GPU",
+      "memory": "up to 64 GB unified",
+      "bandwidth_gbps": 273,
+      "runtime": "Metal or MLX",
+      "notes": "Best 64 GB value for Qwen4 Q6/Q8."
+    },
+    {
+      "id": "mac-m4-max",
+      "name": "Apple M4 Max",
+      "cpu": "14–16 core CPU",
+      "gpu": "32–40 core GPU",
+      "memory": "up to 128 GB unified",
+      "bandwidth_gbps": 546,
+      "runtime": "Metal or MLX",
+      "notes": "High decode bandwidth; 64 GB is enough for Q8_K_XL."
+    },
+    {
+      "id": "mac-m5",
+      "name": "Apple M5",
+      "cpu": "10-core CPU",
+      "gpu": "10-core GPU",
+      "memory": "up to 32 GB unified",
+      "bandwidth_gbps": 153,
+      "runtime": "Metal or MLX",
+      "notes": "Higher bandwidth than M4; 32 GB profiles apply."
+    },
+    {
+      "id": "mac-m5-pro",
+      "name": "Apple M5 Pro",
+      "cpu": "up to 18-core CPU",
+      "gpu": "up to 20-core GPU",
+      "memory": "up to 64 GB unified",
+      "bandwidth_gbps": 307,
+      "runtime": "Metal or MLX",
+      "notes": "Good 64 GB balance."
+    },
+    {
+      "id": "mac-m5-max",
+      "name": "Apple M5 Max",
+      "cpu": "up to 18-core CPU",
+      "gpu": "up to 40-core GPU",
+      "memory": "up to 128 GB unified",
+      "bandwidth_gbps": 614,
+      "runtime": "Metal or MLX",
+      "notes": "Measured anchor: 91.2 tok/s on UD-Q4_K_XL, 118.8 with MTP."
+    }
+  ],
+  "estimates": {
+    "disclaimer": "Only M5 Max, RTX 5090, RTX Spark, RTX 5070, and Radeon AI PRO R9700 anchors are measured. Laptop numbers below scale measured decode by memory bandwidth and are rounded; run llama-bench on your own machine.",
+    "rows": [
+      {
+        "device": "Framework 13 7840U 32 GB",
+        "variant": "GSQ-RCO IQ3_XXS / UD-IQ4_XS",
+        "decode_tok_s": "10–18",
+        "confidence": "low"
+      },
+      {
+        "device": "Framework 13 7840U 64 GB",
+        "variant": "UD-Q6_K_XL",
+        "decode_tok_s": "8–14",
+        "confidence": "low"
+      },
+      {
+        "device": "MacBook Air M4 32 GB",
+        "variant": "UD-IQ4_XS",
+        "decode_tok_s": "16–22",
+        "confidence": "medium"
+      },
+      {
+        "device": "MacBook Pro M4 Pro 64 GB",
+        "variant": "UD-Q6_K_XL",
+        "decode_tok_s": "35–45",
+        "confidence": "medium"
+      },
+      {
+        "device": "MacBook Pro M4 Max 64 GB",
+        "variant": "UD-Q8_K_XL",
+        "decode_tok_s": "70–85",
+        "confidence": "medium"
+      },
+      {
+        "device": "MacBook Pro M5 32 GB",
+        "variant": "UD-IQ4_XS",
+        "decode_tok_s": "20–27",
+        "confidence": "medium"
+      },
+      {
+        "device": "MacBook Pro M5 Pro 64 GB",
+        "variant": "UD-Q6_K_XL",
+        "decode_tok_s": "40–50",
+        "confidence": "medium"
+      },
+      {
+        "device": "MacBook Pro M5 Max 64 GB",
+        "variant": "UD-Q8_K_XL",
+        "decode_tok_s": "85–95",
+        "confidence": "high"
+      }
+    ]
+  }
+}

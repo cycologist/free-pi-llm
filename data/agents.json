@@ -1,0 +1,538 @@
+{
+  "schema_version": 1,
+  "snapshot": "2026-12-11",
+  "scoring": {
+    "total": 100,
+    "components": {
+      "abi": {
+        "max": 40,
+        "description": "Loads unmodified original extension/plugin modules, including imports, registration APIs, hooks, and lifecycle."
+      },
+      "discovery": {
+        "max": 15,
+        "description": "Reads the original discovery paths, manifests, and config keys without migration."
+      },
+      "ui": {
+        "max": 15,
+        "description": "Supports extension-provided TUI/UI primitives, renderers, dialogs, and custom components."
+      },
+      "evidence": {
+        "max": 20,
+        "description": "Independent corpus runs, parity harnesses, or reproducible self-checks; claims alone score lower."
+      },
+      "maturity": {
+        "max": 10,
+        "description": "Activity, release discipline, issue load, and production use."
+      }
+    }
+  },
+  "families": {
+    "pi": {
+      "name": "Pi",
+      "reference": "earendil-works/pi",
+      "extension_contract": "TypeScript/JavaScript module exporting a default factory `(pi: ExtensionAPI)`. Imports host values from `@earendil-works/pi-coding-agent` and UI from `@earendil-works/pi-tui`. Registers tools, commands, event handlers, flags, and custom renderers.",
+      "discovery": [
+        ".pi/extensions",
+        "package.json `pi.extensions`",
+        "settings `extensions` array",
+        "`-e/--extension` CLI paths"
+      ],
+      "original_plugin_api": "Pi extension API"
+    },
+    "opencode": {
+      "name": "OpenCode",
+      "reference": "anomalyco/opencode",
+      "extension_contract": "V2 plugin API `@opencode/plugin` (Promise API) or `@opencode/plugin/effect` (Effect API), plus V1 plugin modules. Plugins receive hooks and can register tools, commands, agents, and config presets.",
+      "discovery": [
+        ".opencode/plugin",
+        "opencode.json/jsonc plugin entries",
+        "package plugin manifests"
+      ],
+      "original_plugin_api": "@opencode/plugin V2 / V1 plugins"
+    }
+  },
+  "agents": [
+    {
+      "id": "pi",
+      "name": "Pi",
+      "family": "pi",
+      "repo": "earendil-works/pi",
+      "language": "TypeScript",
+      "license": "MIT",
+      "status": "reference",
+      "stars_snapshot": 126727,
+      "pushed_at_snapshot": "2026-12-11",
+      "compatibility": {
+        "score": 100,
+        "abi": 40,
+        "discovery": 15,
+        "ui": 15,
+        "evidence": 20,
+        "maturity": 10,
+        "level": "native",
+        "notes": "Reference implementation. Every original Pi extension is native by definition. Use this as the compatibility oracle."
+      },
+      "install": "curl -fsSL https://pi.dev/install.sh | sh",
+      "evidence": [
+        "Reference implementation and extension runtime."
+      ],
+      "sources": [
+        "https://github.com/earendil-works/pi",
+        "https://pi.dev/docs/extensions"
+      ],
+      "caveats": [
+        "TypeScript/Bun runtime; not a native binary."
+      ]
+    },
+    {
+      "id": "pi_agent_rust",
+      "name": "pi_agent_rust",
+      "family": "pi",
+      "repo": "Dicklesworthstone/pi_agent_rust",
+      "language": "Rust",
+      "license": "MIT + Rider",
+      "status": "active",
+      "stars_snapshot": 2092,
+      "pushed_at_snapshot": "2026-12-11",
+      "compatibility": {
+        "score": 87,
+        "abi": 38,
+        "discovery": 12,
+        "ui": 9,
+        "evidence": 20,
+        "maturity": 8,
+        "level": "high",
+        "notes": "PiJS QuickJS runtime with Node/Bun shims. Full corpus: 205/223 (91.9%); must-pass gate (2026-11-25): 208/208 (100%); health delta 225/226 (99.6%); journeys 125/125. Tier 1 100%, Tier 2 95.4%, Tier 3 87.8%, Tier 4 33.3%, Tier 5 80%. Scenario conformance 24/25; Node API matrix 13/13; Bun API matrix 7/7 with network stubs. Not a strict drop-in: some npm dependencies and network/native surfaces fail closed."
+      },
+      "install": "curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/pi_agent_rust/main/install.sh | bash",
+      "evidence": [
+        "docs/ext-compat.md: 223-extension corpus, 205 pass (91.9%); tier breakdown T1 38/38, T2 83/87, T3 79/90, T4 1/3, T5 4/5.",
+        "README: must-pass gate 208/208 (100%, 2026-11-25); health delta 225/226 (99.6%); journeys 125/125.",
+        "docs/extension-architecture.md: legacy JS/TS entrypoints loaded in QuickJS; native descriptors for Rust extensions.",
+        "Node builtins shimmed: path, fs, crypto, buffer, child_process, http(s), events, os, url, process, util, stream, zlib, readline, timers.",
+        "Bun APIs stubbed for connect/listen; no network I/O through those surfaces."
+      ],
+      "sources": [
+        "https://github.com/Dicklesworthstone/pi_agent_rust",
+        "https://github.com/Dicklesworthstone/pi_agent_rust/blob/main/docs/ext-compat.md",
+        "https://github.com/Dicklesworthstone/pi_agent_rust/blob/main/docs/extension-architecture.md"
+      ],
+      "caveats": [
+        "Tier 4 (npm dependencies) passes only 1/3 in the published corpus.",
+        "Native addons, private Node internals, and raw sockets are not supported.",
+        "Some Pi TUI primitives are mapped through hostcalls rather than the original UI package."
+      ]
+    },
+    {
+      "id": "oh-my-pi",
+      "name": "oh-my-pi (omp)",
+      "family": "pi",
+      "repo": "can1357/oh-my-pi",
+      "language": "TypeScript",
+      "license": "MIT",
+      "status": "active",
+      "stars_snapshot": 40980,
+      "pushed_at_snapshot": "2026-12-11",
+      "compatibility": {
+        "score": 78,
+        "abi": 36,
+        "discovery": 12,
+        "ui": 8,
+        "evidence": 12,
+        "maturity": 10,
+        "level": "high",
+        "notes": "Active Pi fork. Legacy pi-package specifiers (`@mariozechner/*`, `@earendil-works/*`, bare `@sinclair/typebox`) are rewritten onto host-bundled compat shims; `pi.extensions` manifests are accepted. `.pi/extensions` is not a native root; use `.omp/extensions` or a manifest. Upstream `@earendil-works/pi-tui` imports fail because the TUI package was replaced."
+      },
+      "install": "curl -fsSL https://omp.sh/install | sh",
+      "evidence": [
+        "docs/extension-loading.md: legacy Pi compatibility rewriting and `pi.extensions` manifest support.",
+        "docs/extensions.md: default factory API is intentionally Pi-shaped; TypeBox compatibility shim remains.",
+        "docs/extensions.md: `@earendil-works/pi-tui` imports fail with a named error."
+      ],
+      "sources": [
+        "https://github.com/can1357/oh-my-pi",
+        "https://github.com/can1357/oh-my-pi/blob/main/docs/extensions.md",
+        "https://github.com/can1357/oh-my-pi/blob/main/docs/extension-loading.md"
+      ],
+      "caveats": [
+        "No published extension-corpus pass rate.",
+        "TUI-heavy extensions that import the upstream pi-tui package need porting.",
+        "Native `.omp/extensions` is the primary discovery root; `.pi/extensions` is not scanned natively."
+      ]
+    },
+    {
+      "id": "pi-desktop",
+      "name": "PI-Desktop",
+      "family": "pi",
+      "repo": "vastsa/PI-Desktop",
+      "language": "TypeScript + Rust host",
+      "license": "LGPL-3.0",
+      "status": "active",
+      "stars_snapshot": 8541,
+      "pushed_at_snapshot": "2026-12-11",
+      "compatibility": {
+        "score": 91,
+        "abi": 40,
+        "discovery": 15,
+        "ui": 15,
+        "evidence": 11,
+        "maturity": 10,
+        "level": "host",
+        "notes": "Electron desktop app with a Rust host core that embeds the Pi agent harness and a user-installable plugin surface. Because it hosts the actual Pi harness, non-UI Pi extensions should behave as they do in Pi; desktop-specific plugin APIs are additional. Scored as a desktop host, not a CLI clone."
+      },
+      "install": "Download the release for macOS, Linux, or Windows from the repository.",
+      "evidence": [
+        "Repository description: Electron + Rust host core + Pi Agent Harness + user-installable plugins.",
+        "Pi harness is embedded rather than reimplemented."
+      ],
+      "sources": [
+        "https://github.com/vastsa/PI-Desktop"
+      ],
+      "caveats": [
+        "Not a terminal-first agent; excluded from the CLI ranking.",
+        "Desktop packaging and plugin installation differ from Pi CLI."
+      ]
+    },
+    {
+      "id": "pi-rs",
+      "name": "pi-rs",
+      "family": "pi",
+      "repo": "123123213weqw/pi-rs",
+      "language": "Rust",
+      "license": "MIT",
+      "status": "early",
+      "stars_snapshot": 2,
+      "pushed_at_snapshot": "2026-11-07",
+      "compatibility": {
+        "score": 5,
+        "abi": 0,
+        "discovery": 0,
+        "ui": 0,
+        "evidence": 0,
+        "maturity": 5,
+        "level": "none",
+        "notes": "Independent Rust agent with Pi-like UX, sessions, 7 tools, and provider support. No Pi extension runtime; extensions are on the roadmap. Cannot run original Pi extensions."
+      },
+      "install": "cargo install --git https://github.com/123123213weqw/pi-rs",
+      "evidence": [
+        "README: independent implementation, 7 tools, session management, skills/worktrees.",
+        "No extension API or compatibility layer documented."
+      ],
+      "sources": [
+        "https://github.com/123123213weqw/pi-rs"
+      ],
+      "caveats": [
+        "Not a Pi clone in the extension sense; do not expect Pi extensions to load."
+      ]
+    },
+    {
+      "id": "rupi",
+      "name": "rupi",
+      "family": "pi",
+      "repo": "cnmoro/rupi",
+      "language": "Rust",
+      "license": "unknown",
+      "status": "early",
+      "stars_snapshot": 3,
+      "pushed_at_snapshot": "2026-12-10",
+      "compatibility": {
+        "score": 3,
+        "abi": 0,
+        "discovery": 0,
+        "ui": 0,
+        "evidence": 0,
+        "maturity": 3,
+        "level": "none",
+        "notes": "Minimal headless coding agent with Pi-like tool names (`read`, `write`, `edit`, `bash`). No extension system, no plugin API, no Pi compatibility layer."
+      },
+      "install": "cargo install --git https://github.com/cnmoro/rupi",
+      "evidence": [
+        "README: four tools plus web search; deliberately minimal.",
+        "No extension documentation."
+      ],
+      "sources": [
+        "https://github.com/cnmoro/rupi"
+      ],
+      "caveats": [
+        "Not an extension host."
+      ]
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "family": "opencode",
+      "repo": "anomalyco/opencode",
+      "language": "TypeScript",
+      "license": "MIT",
+      "status": "reference",
+      "stars_snapshot": 232430,
+      "pushed_at_snapshot": "2026-12-11",
+      "compatibility": {
+        "score": 100,
+        "abi": 40,
+        "discovery": 15,
+        "ui": 15,
+        "evidence": 20,
+        "maturity": 10,
+        "level": "native",
+        "notes": "Reference implementation for the V2 `@opencode/plugin` API and V1 plugins. The plugin API is Effect-based in V2; plugins must share the host `effect` runtime instance."
+      },
+      "install": "curl -fsSL https://opencode.ai/install | bash",
+      "evidence": [
+        "packages/plugin README: `@opencode/plugin`, `@opencode/plugin/effect`, `@opencode/plugin/rpc`, TUI plugin API.",
+        "Host resolves `effect` and `@opencode/plugin` imports to its own runtime instances."
+      ],
+      "sources": [
+        "https://github.com/anomalyco/opencode",
+        "https://github.com/anomalyco/opencode/tree/dev/packages/plugin"
+      ],
+      "caveats": [
+        "V2 plugins built on Effect 3 are not supported; the host requires Effect 4 APIs.",
+        "Private Effect internal modules fail to load by design."
+      ]
+    },
+    {
+      "id": "opencode-rust-eternal",
+      "name": "OpenCode-Rust (Eternal130)",
+      "family": "opencode",
+      "repo": "Eternal130/OpenCode-Rust",
+      "language": "Rust",
+      "license": "MIT",
+      "status": "beta",
+      "stars_snapshot": 2,
+      "pushed_at_snapshot": "2026-12-04",
+      "compatibility": {
+        "score": 84,
+        "abi": 36,
+        "discovery": 13,
+        "ui": 12,
+        "evidence": 18,
+        "maturity": 5,
+        "level": "high",
+        "notes": "Full Rust rewrite pinned to OpenCode v2.0.24. Bun subprocess plugin host; claims community plugins run unmodified (V1/V2 formats). Flagship `oh-my-opencode-slim` v3.0.3 passes its own self-check through the real binary path: 12 agents / 12 tools / 8 skills, session round-trips verified. Byte-equal OpenAPI contract and bidirectional TUI/SQLite interoperability are independently strong signals. Very young project."
+      },
+      "install": "curl -fsSL https://raw.githubusercontent.com/Eternal130/OpenCode-Rust/main/install/install.sh | bash -s -- --version v2.0.24.beta.13 --url https://github.com/Eternal130/OpenCode-Rust/releases/download/v2.0.24.beta.13/opencode-2.0.24.beta.13-linux-x64.tar.gz",
+      "evidence": [
+        "README: Bun-subprocess plugin host; community plugins unmodified; V1/V2 formats.",
+        "README: flagship plugin self-check 12 agents / 12 tools / 8 skills.",
+        "README: OpenAPI semantic diff empty vs v2.0.24; official TUI runs against the Rust server; SQLite read/write compatible.",
+        "Per-crate tests: oc-core 1046/1046, oc-server 263/263, oc-tui ~1215, oc-pty 30/30."
+      ],
+      "sources": [
+        "https://github.com/Eternal130/OpenCode-Rust",
+        "https://github.com/Eternal130/OpenCode-Rust/blob/main/DIVERGENCES.md"
+      ],
+      "caveats": [
+        "2 GitHub stars at snapshot; beta pre-release, not yet a final v2.0.24 release.",
+        "Desktop app, GUI extensions, and web UI frontend are out of scope.",
+        "Plugin compatibility is verified on a small flagship sample, not a broad corpus."
+      ]
+    },
+    {
+      "id": "opencode-rust-vakandi",
+      "name": "opencode-rust (vakandi)",
+      "family": "opencode",
+      "repo": "vakandi/opencode-rust",
+      "language": "Rust",
+      "license": "MIT",
+      "status": "active",
+      "stars_snapshot": 22,
+      "pushed_at_snapshot": "2026-10-30",
+      "compatibility": {
+        "score": 54,
+        "abi": 20,
+        "discovery": 10,
+        "ui": 10,
+        "evidence": 8,
+        "maturity": 6,
+        "level": "partial",
+        "notes": "Rust CLI/TUI/server with a TypeScript plugin bridge that spawns Node subprocesses. It is OpenCode-inspired, but uses its own `~/.omo/omo.jsonc` config, agent shortcuts, and plugin registration semantics. No published evidence that it loads the original `@opencode/plugin` V2 ABI unmodified."
+      },
+      "install": "npm install -g opencode-rust   # installs the `opr` dispatcher; requires Node 18+",
+      "evidence": [
+        "README: TypeScript plugin bridge, Node subprocesses, MCP/LSP.",
+        "README: custom `~/.omo/omo.jsonc`; plugin agents registered under display names.",
+        "No OpenAPI parity claim, no V2 plugin ABI claim."
+      ],
+      "sources": [
+        "https://github.com/vakandi/opencode-rust"
+      ],
+      "caveats": [
+        "Node 18+ is required even though the engine is Rust, because the plugin bridge and MCP launch through Node.",
+        "Config and plugin semantics diverge from upstream."
+      ]
+    },
+    {
+      "id": "opencode-rust-chris",
+      "name": "OpenCodeRust (ChrisFeldmeier)",
+      "family": "opencode",
+      "repo": "ChrisFeldmeier/OpenCodeRust",
+      "language": "Rust",
+      "license": "MIT",
+      "status": "active",
+      "stars_snapshot": 76,
+      "pushed_at_snapshot": "2026-02-26",
+      "compatibility": {
+        "score": 50,
+        "abi": 18,
+        "discovery": 9,
+        "ui": 10,
+        "evidence": 6,
+        "maturity": 7,
+        "level": "partial",
+        "notes": "Rust implementation with CLI/TUI/server, MCP/LSP, and a plugin bridge including TS plugins. The executable is named `opencode` for backward compatibility. No OpenAPI, TUI golden-frame, or plugin-corpus parity evidence in the README; last push is about ten months before the snapshot."
+      },
+      "install": "git clone https://github.com/ChrisFeldmeier/OpenCodeRust && cd OpenCodeRust && cargo build -p opencode-cli",
+      "evidence": [
+        "README: plugin bridge including TS plugins; MCP/LSP.",
+        "README: executable `opencode`; build from source.",
+        "No published compatibility matrix."
+      ],
+      "sources": [
+        "https://github.com/ChrisFeldmeier/OpenCodeRust"
+      ],
+      "caveats": [
+        "No prebuilt release path documented; build from source.",
+        "Plugin ABI compatibility is unverified."
+      ]
+    },
+    {
+      "id": "opencode-rune",
+      "name": "opencode-rune",
+      "family": "opencode",
+      "repo": "anomalyco/opencode-rune",
+      "language": "Rust",
+      "license": "MIT",
+      "status": "active",
+      "stars_snapshot": 2708,
+      "pushed_at_snapshot": "2026-12-11",
+      "compatibility": {
+        "score": 41,
+        "abi": 8,
+        "discovery": 5,
+        "ui": 12,
+        "evidence": 8,
+        "maturity": 8,
+        "level": "low",
+        "notes": "Official Rust desktop client and embeddable crates (session view, code view, terminal, browser pane, office preview). Its plugin tier is `plugins/*` with built-in Psychoscript JS plugins and hot reload; that is a Rune plugin API, not the original `@opencode/plugin` host. Upstream server plugins can still run in an upstream server, but Rune itself is not a drop-in plugin host."
+      },
+      "install": "Download the desktop release, or build from source with Cargo.",
+      "evidence": [
+        "README: Tier 1 `plugins/*` are Psychoscript JS plugins; `--plugin-hot` live reload.",
+        "README: embeddable crates and desktop client, not a headless OpenCode server clone."
+      ],
+      "sources": [
+        "https://github.com/anomalyco/opencode-rune"
+      ],
+      "caveats": [
+        "Do not assume `@opencode/plugin` modules load in Rune's own plugin tier.",
+        "Best used as a client against a real OpenCode server."
+      ]
+    },
+    {
+      "id": "opencode-swarms",
+      "name": "OpencodeSwarms",
+      "family": "opencode",
+      "repo": "CompactAIOfficial/OpencodeSwarms",
+      "language": "TypeScript",
+      "license": "MIT",
+      "status": "experimental",
+      "stars_snapshot": 9,
+      "pushed_at_snapshot": "2026-02-14",
+      "compatibility": {
+        "score": 81,
+        "abi": 40,
+        "discovery": 15,
+        "ui": 15,
+        "evidence": 8,
+        "maturity": 3,
+        "level": "inherited",
+        "notes": "TypeScript fork of OpenCode with swarm orchestration. Because it is a TypeScript fork rather than a rewrite, it inherits the original plugin runtime and discovery. Compatibility is inherited, not independently verified, and the project is experimental and stale."
+      },
+      "install": "Follow the repository's Bun build instructions.",
+      "evidence": [
+        "Fork of the original TypeScript OpenCode codebase.",
+        "No independent plugin parity suite."
+      ],
+      "sources": [
+        "https://github.com/CompactAIOfficial/OpencodeSwarms"
+      ],
+      "caveats": [
+        "Experimental; last push 2026-02-14.",
+        "Swarm changes may alter plugin lifecycle assumptions."
+      ]
+    },
+    {
+      "id": "dotnet-opencode",
+      "name": "dotnet-opencode",
+      "family": "opencode",
+      "repo": "Hona/dotnet-opencode",
+      "language": "C#/.NET",
+      "license": "unknown",
+      "status": "wip",
+      "stars_snapshot": 82,
+      "pushed_at_snapshot": "2026-09-05",
+      "compatibility": {
+        "score": 26,
+        "abi": 5,
+        "discovery": 5,
+        "ui": 8,
+        "evidence": 3,
+        "maturity": 5,
+        "level": "unknown",
+        "notes": "A 1:1 port of OpenCode to .NET, in development. No documented plugin ABI compatibility or parity harness. Treat plugin support as unknown until verified."
+      },
+      "install": "Build from source with the .NET SDK.",
+      "evidence": [
+        "README: 1:1 port in development.",
+        "No plugin compatibility documentation."
+      ],
+      "sources": [
+        "https://github.com/Hona/dotnet-opencode"
+      ],
+      "caveats": [
+        "Not production-ready for original OpenCode plugins."
+      ]
+    },
+    {
+      "id": "opencode-go",
+      "name": "opencode (Go, archived)",
+      "family": "opencode",
+      "repo": "opencode-ai/opencode",
+      "language": "Go",
+      "license": "MIT",
+      "status": "archived",
+      "stars_snapshot": 13968,
+      "pushed_at_snapshot": "2025-09-18",
+      "compatibility": {
+        "score": 5,
+        "abi": 0,
+        "discovery": 0,
+        "ui": 0,
+        "evidence": 3,
+        "maturity": 2,
+        "level": "none",
+        "notes": "The original Go OpenCode project, archived in 2025. It predates the V2 `@opencode/plugin` API and does not host original OpenCode plugins. Historical interest only."
+      },
+      "install": "Archived; build from source if you must.",
+      "evidence": [
+        "Repository archived; last push 2025-09-18.",
+        "Different plugin/config model from the current TypeScript OpenCode."
+      ],
+      "sources": [
+        "https://github.com/opencode-ai/opencode"
+      ],
+      "caveats": [
+        "Do not use for new installs."
+      ]
+    }
+  ],
+  "recommendations": {
+    "pi_native": "pi_agent_rust",
+    "pi_mature": "oh-my-pi",
+    "pi_reference": "pi",
+    "opencode_native": "opencode-rust-eternal",
+    "opencode_reference": "opencode",
+    "notes": "Use the reference implementation when an extension/plugin is business-critical. Use the Rust ports when startup time, RSS, and single-binary distribution matter, and keep the reference as a fallback."
+  }
+}

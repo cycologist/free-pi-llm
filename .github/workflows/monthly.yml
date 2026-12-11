@@ -1,0 +1,74 @@
+name: monthly-refresh
+
+on:
+  schedule:
+    # 06:00 UTC on the 1st of every month
+    - cron: "0 6 1 * *"
+  workflow_dispatch:
+    inputs:
+      strict:
+        description: "Fail on scrape warnings"
+        required: false
+        default: "false"
+        type: choice
+        options: ["false", "true"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: monthly-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate JSON and shell syntax
+        run: |
+          for f in data/agents.json data/models.json config/targets.json; do
+            python -m json.tool "$f" >/dev/null
+          done
+          for f in scripts/*.sh; do
+            bash -n "$f"
+          done
+
+      - name: Scrape
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ github.event.inputs.strict }}" = "true" ]; then
+            python scripts/scrape.py --strict
+          else
+            python scripts/scrape.py
+          fi
+
+      - name: Render
+        run: python scripts/render.py
+
+      - name: Show diff summary
+        run: |
+          git status --short
+          git diff --stat
+
+      - name: Commit snapshot
+        run: |
+          git config user.name "free-pi-llm-bot"
+          git config user.email "free-pi-llm-bot@users.noreply.github.com"
+          git add data/latest.json data/snapshots docs/current.md
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: refresh monthly snapshot $(date -u +%Y-%m)"
+            git push
+          fi

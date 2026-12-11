@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Render docs/current.md from data/latest.json (or the curated data files)."""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+LATEST = ROOT / "data" / "latest.json"
+OUT = ROOT / "docs" / "current.md"
+
+
+def load(path: Path, default: Any = None) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return default
+
+
+def fmt(value: Any, suffix: str = "") -> str:
+    if value is None:
+        return "—"
+    if isinstance(value, float):
+        return f"{value:g}{suffix}"
+    return f"{value}{suffix}"
+
+
+def link(url: str | None, text: str) -> str:
+    return f"[{text}]({url})" if url else text
+
+
+def agent_table(agents: list[dict[str, Any]]) -> str:
+    rows = [
+        "| Agent | Family | Live stars | Last push | Latest release | Compat score | Level |",
+        "|---|---|---:|---|---|---:|---|",
+    ]
+    for a in sorted(agents, key=lambda x: (-(x.get("compatibility", {}).get("score") or 0), x["name"])):
+        live = a.get("live") or {}
+        release = (live.get("latest_release") or {}).get("tag") or "—"
+        rows.append(
+            "| {name} | {family} | {stars} | {pushed} | {release} | {score} | {level} |".format(
+                name=link(f"https://github.com/{a['repo']}", a["name"]),
+                family=a.get("family", "—"),
+                stars=fmt(live.get("stars")),
+                pushed=(live.get("pushed_at") or "—")[:10],
+                release=release,
+                score=a.get("compatibility", {}).get("score", "—"),
+                level=a.get("compatibility", {}).get("level", "—"),
+            )
+        )
+    return "\n".join(rows)
+
+
+def hf_table(models: dict[str, Any]) -> str:
+    live = models.get("live_by_target") or {}
+    rows = [
+        "| Target | Role | Downloads | Likes | Last modified | Files | Total GB | Watched files |",
+        "|---|---|---:|---:|---|---:|---:|---|",
+    ]
+    for key, item in sorted(live.items()):
+        watched = item.get("watched") or []
+        watched_txt = "<br>".join(
+            f"{w['name']} ({fmt(w.get('size_gb'), ' GB')})" for w in watched[:8]
+        ) or "—"
+        rows.append(
+            "| {repo} | {role} | {dl} | {likes} | {mod} | {n} | {total} | {watched} |".format(
+                repo=link(f"https://huggingface.co/{item['repo']}", item["repo"]),
+                role=item.get("role", "—"),
+                dl=fmt(item.get("downloads")),
+                likes=fmt(item.get("likes")),
+                mod=(item.get("last_modified") or "—")[:10],
+                n=fmt(item.get("file_count")),
+                total=fmt(item.get("total_gb")),
+                watched=watched_txt,
+            )
+        )
+    return "\n".join(rows)
+
+
+def engram_table(models: dict[str, Any]) -> str:
+    rows = [
+        "| Engram precision | Size (GB) | RMSE vs BF16 | Mean KLD with UD-Q4_K_XL | Note |",
+        "|---|---:|---:|---:|---|",
+    ]
+    for e in models.get("engram_table", []):
+        rows.append(
+            "| {p} | {s} | {r} | {k} | {n} |".format(
+                p=e["precision"],
+                s=fmt(e.get("size_gb")),
+                r=fmt(e.get("rmse_vs_bf16")),
+                k=fmt(e.get("mean_kld_with_q4kxl")),
+                n=e.get("note", ""),
+            )
+        )
+    return "\n".join(rows)
+
+
+def claims_section(agents: list[dict[str, Any]]) -> str:
+    chunks = []
+    for a in agents:
+        live = a.get("live") or {}
+        claims = live.get("claims") or []
+        if not claims:
+            continue
+        chunks.append(f"### {a['name']}\n")
+        for c in claims[:6]:
+            chunks.append(f"- **{c.get('name')}**: `{c.get('match')}` — {c.get('context', '')}")
+        chunks.append("")
+    return "\n".join(chunks) if chunks else "_No machine-extracted claims in this run._\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--latest", type=Path, default=LATEST)
+    parser.add_argument("--out", type=Path, default=OUT)
+    args = parser.parse_args(argv)
+
+    doc = load(args.latest)
+    if doc is None:
+        agents_doc = load(ROOT / "data" / "agents.json", {})
+        models_doc = load(ROOT / "data" / "models.json", {})
+        doc = {
+            "generated_at": "curated-only",
+            "agents": agents_doc.get("agents", []),
+            "models": models_doc,
+            "warnings": ["data/latest.json missing; run scripts/scrape.py"],
+        }
+
+    generated = doc.get("generated_at", "unknown")
+    agents = doc.get("agents", [])
+    models = doc.get("models", {})
+    warnings = doc.get("warnings", [])
+
+    parts = [
+        "# Current results",
+        "",
+        f"Generated: **{generated}** · Snapshot: **{doc.get('snapshot', '—')}**",
+        "",
+        "This page is regenerated by `scripts/render.py`. Curated judgments live in "
+        "`data/agents.json` and `data/models.json`; live stars/downloads/sizes come from "
+        "GitHub and Hugging Face.",
+        "",
+        "## Agents",
+        "",
+        agent_table(agents),
+        "",
+        "Compatibility scores are defined in [methodology.md](methodology.md) and explained "
+        "per agent in [agents.md](agents.md).",
+        "",
+        "## Model repositories",
+        "",
+        hf_table(models),
+        "",
+        "## Engram table",
+        "",
+        engram_table(models),
+        "",
+        "## Machine-extracted compatibility claims",
+        "",
+        claims_section(agents),
+        "",
+    ]
+
+    if warnings:
+        parts += ["## Scrape warnings", ""]
+        parts += [f"- {w}" for w in warnings]
+        parts += [""]
+
+    history = sorted((ROOT / "data" / "snapshots").glob("*.json"))
+    if history:
+        parts += ["## Snapshot history", ""]
+        parts += [f"- `{p.name}`" for p in history]
+        parts += [""]
+
+    text = "\n".join(parts)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(text, encoding="utf-8")
+    print(f"wrote {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

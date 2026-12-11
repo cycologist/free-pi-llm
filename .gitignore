@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.cache/
+.DS_Store
+.venv/
+models/
+*.gguf
+*.gguf_file
+*.safetensors
+*.strata
+*.basalt
+server.log
+data/latest.json.tmp

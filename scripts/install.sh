@@ -1,0 +1,708 @@
+#!/usr/bin/env bash
+# free-pi-llm installer
+#
+# Installs a Pi/OpenCode-compatible agent, llama.cpp (or MLX), and a Qwen4-35B-A3B
+# profile that fits a 32 GB or 64 GB unified-memory laptop.
+#
+# Bash 3.2 compatible (macOS default). No associative arrays.
+set -euo pipefail
+
+VERSION="1.0.0"
+DATA_DIR="${HOME}/.local/share/free-pi-llm"
+BIN_DIR="${HOME}/.local/bin"
+MODEL_DIR="${DATA_DIR}/models"
+START_SCRIPT="${DATA_DIR}/start-llm.sh"
+ENV_SCRIPT="${DATA_DIR}/env.sh"
+MODEL_ALIAS="qwen4-35b-a3b"
+PORT="8080"
+CONTEXT="32768"
+AGENT="pi_rust"
+PROFILE="auto"
+RUNTIME="llama.cpp"
+ENGRAM="bundled"
+NGL="99"
+NO_MODEL="0"
+NO_CONFIG="0"
+SKIP_LLAMA="0"
+DRY_RUN="0"
+ASSUME_YES="0"
+FORCE="0"
+VERIFY="0"
+
+# Selected model fields
+M_REPO=""
+M_SUBDIR=""
+M_DIR=""
+M_VARIANT=""
+M_MAIN_REL=""
+M_PLE_REL=""
+M_INC1=""
+M_INC2=""
+M_INC3=""
+M_EXCLUDE=""
+M_RESIDENT=""
+M_DOWNLOAD=""
+M_ENGRAAM=""
+M_MTP="1"
+M_NOTES=""
+
+say()  { printf '%s\n' "$*"; }
+warn() { printf 'warning: %s\n' "$*" >&2; }
+die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+run() {
+  if [ "$DRY_RUN" = "1" ]; then
+    printf '+'
+    for arg in "$@"; do printf ' %s' "$arg"; done
+    printf '\n'
+  else
+    "$@"
+  fi
+}
+
+run_shell() {
+  if [ "$DRY_RUN" = "1" ]; then
+    printf '+ sh -c %s\n' "$1"
+  else
+    sh -c "$1"
+  fi
+}
+
+usage() {
+  cat <<EOF
+free-pi-llm installer ${VERSION}
+
+Usage:
+  ./scripts/install.sh [options]
+
+Options:
+  --agent NAME        pi_rust (default), omp, opencode_rust, opencode
+  --profile NAME      auto (default), safe32, balanced32, max32, amd32, gsq,
+                      safe64, max64, mac32, mac64
+  --runtime NAME      llama.cpp (default) or mlx (Apple Silicon, 64 GB+)
+  --engram NAME       bundled (default), q8, q5, iq4, bf16
+  --model-dir DIR     default: ~/.local/share/free-pi-llm/models
+  --port N            default: 8080
+  --context N         default: 32768
+  --cpu               force CPU-only (llama.cpp -ngl 0)
+  --no-model          install tooling/agent only
+  --no-config         do not write the agent models.json
+  --skip-llama        do not install/build llama.cpp
+  --verify            start the server and check /health
+  --dry-run           print actions, change nothing
+  --yes               non-interactive; accept the download
+  --force             reinstall even if a binary exists
+  -h, --help          this help
+
+Profiles:
+  safe32      Unsloth UD-IQ4_XS (20.5 GB resident, 32.0 GB download)
+  balanced32  Unsloth UD-Q4_K_XL (24.7 GB resident, 36.2 GB download)
+  max32       same as balanced32; 32 GB is not enough for Q6/Q8
+  amd32/gsq   GSQ-RCO IQ3_XXS + Q8 Engram on SSD (15.5 GB resident)
+  safe64      Unsloth UD-Q6_K_XL (30.5 GB resident, 52.2 GB download)
+  max64       Unsloth UD-Q8_K_XL (40.5 GB resident, 62.3 GB download)
+  mac32       same as safe32
+  mac64       same as safe64
+EOF
+}
+
+# ---------------------------------------------------------------- arguments
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --agent) AGENT="${2:-}"; shift 2 ;;
+    --profile) PROFILE="${2:-}"; shift 2 ;;
+    --runtime) RUNTIME="${2:-}"; shift 2 ;;
+    --engram) ENGRAM="${2:-}"; shift 2 ;;
+    --model-dir) MODEL_DIR="${2:-}"; shift 2 ;;
+    --port) PORT="${2:-}"; shift 2 ;;
+    --context) CONTEXT="${2:-}"; shift 2 ;;
+    --cpu) NGL="0"; shift ;;
+    --no-model) NO_MODEL="1"; shift ;;
+    --no-config) NO_CONFIG="1"; shift ;;
+    --skip-llama) SKIP_LLAMA="1"; shift ;;
+    --verify) VERIFY="1"; shift ;;
+    --dry-run) DRY_RUN="1"; shift ;;
+    --yes) ASSUME_YES="1"; shift ;;
+    --force) FORCE="1"; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) die "unknown option: $1 (use --help)" ;;
+  esac
+done
+
+case "$AGENT" in
+  pi_rust|pi-rust|pi) AGENT="pi_rust" ;;
+  omp|oh-my-pi) AGENT="omp" ;;
+  opencode_rust|opencode-rust) AGENT="opencode_rust" ;;
+  opencode) AGENT="opencode" ;;
+  *) die "unsupported agent: $AGENT" ;;
+esac
+
+case "$RUNTIME" in
+  llama.cpp|llamacpp|llama) RUNTIME="llama.cpp" ;;
+  mlx) RUNTIME="mlx" ;;
+  *) die "unsupported runtime: $RUNTIME" ;;
+esac
+
+case "$ENGRAM" in
+  bundled|q8|q5|iq4|bf16) ;;
+  *) die "unsupported engram: $ENGRAM (bundled|q8|q5|iq4|bf16)" ;;
+esac
+
+# ---------------------------------------------------------------- detection
+
+detect_platform() {
+  OS="$(uname -s)"
+  ARCH="$(uname -m)"
+  PLATFORM="${OS}-${ARCH}"
+  APPLE="0"
+  AMD7040="0"
+  if [ "$OS" = "Darwin" ] && [ "$ARCH" = "arm64" ]; then
+    APPLE="1"
+  fi
+  if [ "$OS" = "Linux" ]; then
+    if have lscpu && lscpu 2>/dev/null | grep -qiE '7840U|7640U|7040|Radeon 780M'; then
+      AMD7040="1"
+    fi
+  fi
+}
+
+detect_ram() {
+  RAM_BYTES="0"
+  if [ "$(uname -s)" = "Darwin" ]; then
+    RAM_BYTES="$(sysctl -n hw.memsize 2>/dev/null || echo 0)"
+  elif [ -r /proc/meminfo ]; then
+    RAM_KB="$(awk '/MemTotal/ {print $2}' /proc/meminfo)"
+    RAM_BYTES=$((RAM_KB * 1024))
+  fi
+  RAM_GB=$((RAM_BYTES / 1073741824))
+  if [ "$RAM_GB" -lt 1 ]; then
+    RAM_GB="$(awk '/MemTotal/ {printf "%d", $2/1024/1024}' /proc/meminfo 2>/dev/null || echo 0)"
+  fi
+  [ "$RAM_GB" -ge 1 ] || die "could not detect RAM"
+}
+
+disk_free_gb() {
+  df -Pk "$1" 2>/dev/null | awk 'NR==2 {printf "%d", $4/1024/1024}'
+}
+
+# ---------------------------------------------------------------- profiles
+
+select_model() {
+  M_REPO=""; M_SUBDIR=""; M_VARIANT=""; M_MAIN_REL=""; M_PLE_REL=""
+  M_INC1=""; M_INC2=""; M_INC3=""; M_EXCLUDE=""; M_RESIDENT=""; M_DOWNLOAD=""
+  M_ENGRAAM=""; M_MTP="1"; M_NOTES=""
+
+  case "$PROFILE" in
+    safe32|mac32)
+      M_REPO="unsloth/Qwen4-35B-A3B-GGUF"; M_SUBDIR="Qwen4-35B-A3B-GGUF"
+      M_VARIANT="UD-IQ4_XS"
+      M_MAIN_REL="UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
+      M_INC1="UD-IQ4_XS/*"; M_INC3="mmproj-BF16.gguf"
+      M_RESIDENT="20.5"; M_DOWNLOAD="32.0"; M_ENGRAAM="IQ4_NL 11.52 GB"
+      M_NOTES="Safe 32 GB GGUF; leaves room for macOS/Linux and 32K context."
+      ;;
+    balanced32|max32)
+      M_REPO="unsloth/Qwen4-35B-A3B-GGUF"; M_SUBDIR="Qwen4-35B-A3B-GGUF"
+      M_VARIANT="UD-Q4_K_XL"
+      M_MAIN_REL="UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
+      M_INC1="UD-Q4_K_XL/*"; M_INC3="mmproj-BF16.gguf"
+      M_RESIDENT="24.7"; M_DOWNLOAD="36.2"; M_ENGRAAM="IQ4_NL 11.52 GB"
+      M_NOTES="Best 4-bit GGUF. Tight on a 32 GB Mac; raise the wired limit or close apps."
+      ;;
+    safe64|mac64)
+      M_REPO="unsloth/Qwen4-35B-A3B-GGUF"; M_SUBDIR="Qwen4-35B-A3B-GGUF"
+      M_VARIANT="UD-Q6_K_XL"
+      M_MAIN_REL="UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf"
+      M_INC1="UD-Q6_K_XL/*"; M_INC3="mmproj-BF16.gguf"
+      M_RESIDENT="30.5"; M_DOWNLOAD="52.2"; M_ENGRAAM="Q8_0 21.76 GB (bundled)"
+      M_NOTES="Best 64 GB balance; Q8 Engram bundled."
+      ;;
+    max64)
+      M_REPO="unsloth/Qwen4-35B-A3B-GGUF"; M_SUBDIR="Qwen4-35B-A3B-GGUF"
+      M_VARIANT="UD-Q8_K_XL"
+      M_MAIN_REL="UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf"
+      M_INC1="UD-Q8_K_XL/*"; M_INC3="mmproj-BF16.gguf"
+      M_RESIDENT="40.5"; M_DOWNLOAD="62.3"; M_ENGRAAM="Q8_0 21.76 GB (bundled)"
+      M_NOTES="Lowest KLD in the published GGUF table; 64 GB with the Engram on SSD."
+      ;;
+    amd32|gsq)
+      M_REPO="ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF"; M_SUBDIR="Qwen4-35B-A3B-GSQ-RCO-GGUF"
+      M_VARIANT="IQ3_XXS"
+      M_MAIN_REL="Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf"
+      M_PLE_REL="ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf"
+      M_INC1="*IQ3_XXS*"; M_INC2="ngram/*Q8_0*"; M_INC3="mmproj-Qwen4-35B-A3B-BF16.gguf"
+      M_RESIDENT="15.5"; M_DOWNLOAD="37.3"; M_ENGRAAM="Q8_0 21.76 GB (SSD)"
+      M_NOTES="Fits a 16 GB 780M UMA buffer; 100.2% benchmark recovery."
+      ;;
+    *) die "unknown profile: $PROFILE" ;;
+  esac
+
+  M_DIR="${MODEL_DIR}/${M_SUBDIR}"
+  M_MAIN="${M_DIR}/${M_MAIN_REL}"
+  M_PLE=""
+  [ -n "$M_PLE_REL" ] && M_PLE="${M_DIR}/${M_PLE_REL}"
+
+  # Optional Engram replacement for Unsloth.
+  if [ "$ENGRAM" != "bundled" ] && [ "$M_REPO" = "unsloth/Qwen4-35B-A3B-GGUF" ]; then
+    case "$ENGRAM" in
+      q8)  M_ENGRAAM="Q8_0 21.76 GB";  M_PLE_REL="engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file" ;;
+      q5)  M_ENGRAAM="Q5_1 15.36 GB";  M_PLE_REL="engram/Qwen4-35B-A3B-engram-Q5_1.gguf_file" ;;
+      iq4) M_ENGRAAM="IQ4_NL 11.52 GB"; M_PLE_REL="engram/Qwen4-35B-A3B-engram-IQ4_NL.gguf_file" ;;
+      bf16) M_ENGRAAM="BF16 40.96 GB"; M_PLE_REL="engram/Qwen4-35B-A3B-engram-BF16.gguf_file" ;;
+    esac
+    M_EXCLUDE="${M_VARIANT}/*-00002-of-00002.gguf"
+    M_INC2="engram/*$(echo "$M_PLE_REL" | sed 's|.*engram-||; s|\.gguf_file||')*"
+    M_PLE="${M_DIR}/${M_PLE_REL}"
+    case "$M_VARIANT" in
+      UD-Q6*|UD-Q8*) BUNDLED_ENGRAM="21.76" ;;
+      UD-Q5*) BUNDLED_ENGRAM="15.36" ;;
+      *) BUNDLED_ENGRAM="11.52" ;;
+    esac
+    case "$ENGRAM" in
+      q8)  NEW_ENGRAM="21.76" ;;
+      q5)  NEW_ENGRAM="15.36" ;;
+      iq4) NEW_ENGRAM="11.52" ;;
+      bf16) NEW_ENGRAM="40.96" ;;
+    esac
+    M_DOWNLOAD="$(awk -v a="$M_DOWNLOAD" -v b="$BUNDLED_ENGRAM" -v c="$NEW_ENGRAM" 'BEGIN {printf "%.1f", a-b+c}')"
+  fi
+}
+
+select_mlx_model() {
+  [ "$APPLE" = "1" ] || die "--runtime mlx is Apple Silicon only"
+  [ "$RAM_GB" -ge 64 ] || die "--runtime mlx uses a 34 GB checkpoint; use --runtime llama.cpp on 32 GB"
+  M_REPO="unsloth/Qwen4-35B-A3B-MLX-4bit"
+  M_SUBDIR="Qwen4-35B-A3B-MLX-4bit"
+  M_DIR="${MODEL_DIR}/${M_SUBDIR}"
+  M_MAIN="${M_DIR}"
+  M_PLE=""
+  M_RESIDENT="34.0"; M_DOWNLOAD="35.5"; M_ENGRAAM="4-bit bundled (no MTP)"
+  M_MTP="0"
+  M_NOTES="Unsloth dynamic MLX 4-bit. For oQ + SSD N-gram offload, use oMLX and docs/laptops.md."
+  PROFILE="mlx64"
+}
+
+choose_profile() {
+  if [ "$PROFILE" != "auto" ]; then
+    return
+  fi
+  if [ "$RAM_GB" -ge 64 ]; then
+    if [ "$APPLE" = "1" ]; then PROFILE="safe64"; else PROFILE="safe64"; fi
+  elif [ "$RAM_GB" -ge 32 ]; then
+    if [ "$AMD7040" = "1" ]; then PROFILE="amd32"; else PROFILE="safe32"; fi
+  else
+    die "32 GB minimum required; detected ${RAM_GB} GB. Use a smaller model or more RAM."
+  fi
+}
+
+# ---------------------------------------------------------------- installers
+
+install_hf() {
+  if have hf; then HF_CLI="hf"
+  elif have huggingface-cli; then HF_CLI="huggingface-cli"
+  else
+    say "Installing huggingface_hub CLI..."
+    if have pipx; then
+      run pipx install huggingface_hub
+    elif have uv; then
+      run uv tool install huggingface_hub
+    else
+      run python3 -m pip install --user --upgrade huggingface_hub
+    fi
+    if [ "$DRY_RUN" = "1" ]; then HF_CLI="hf"; return; fi
+    if have hf; then HF_CLI="hf"
+    elif have huggingface-cli; then HF_CLI="huggingface-cli"
+    elif [ -x "${BIN_DIR}/hf" ]; then HF_CLI="${BIN_DIR}/hf"
+    elif [ -x "${HOME}/.local/bin/huggingface-cli" ]; then HF_CLI="${HOME}/.local/bin/huggingface-cli"
+    else die "could not install huggingface_hub; install it with pipx/uv/pip"
+    fi
+  fi
+}
+
+install_llama() {
+  if have llama-server && [ "$FORCE" = "0" ]; then
+    LLAMA_SERVER="$(command -v llama-server)"; return
+  fi
+  [ "$SKIP_LLAMA" = "1" ] && { warn "--skip-llama set; assuming llama-server is on PATH"; LLAMA_SERVER="llama-server"; return; }
+
+  if [ "$APPLE" = "1" ] && have brew; then
+    say "Installing llama.cpp via Homebrew..."
+    run brew install llama.cpp
+    if have llama-server; then LLAMA_SERVER="$(command -v llama-server)"; return; fi
+  fi
+
+  have cmake || die "cmake is required to build llama.cpp"
+  have git || die "git is required to build llama.cpp"
+  have cc || have gcc || die "a C/C++ compiler is required to build llama.cpp"
+
+  SRC="${DATA_DIR}/src/llama.cpp"
+  if [ ! -d "$SRC/.git" ]; then
+    run git clone --depth 1 https://github.com/ggml-org/llama.cpp "$SRC"
+  else
+    run git -C "$SRC" pull --ff-only
+  fi
+
+  VULKAN="OFF"
+  if [ "$(uname -s)" = "Linux" ] && [ "$NGL" != "0" ]; then
+    VULKAN="ON"
+    if ! have glslc; then
+      warn "glslc not found; Vulkan build may fail. Install glslc (glslang-tools) or use --cpu."
+    fi
+  fi
+  run cmake -S "$SRC" -B "$SRC/build" -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN="$VULKAN" -DGGML_NATIVE=ON
+  run cmake --build "$SRC/build" --config Release -j"$( (have nproc && nproc) || sysctl -n hw.ncpu 2>/dev/null || echo 4 )"
+  run mkdir -p "$BIN_DIR"
+  run install -m755 "$SRC/build/bin/llama-server" "$BIN_DIR/llama-server"
+  LLAMA_SERVER="${BIN_DIR}/llama-server"
+  if [ "$DRY_RUN" = "0" ] && [ ! -x "$LLAMA_SERVER" ]; then
+    die "llama-server build did not produce $LLAMA_SERVER"
+  fi
+}
+
+install_agent() {
+  case "$AGENT" in
+    pi_rust)
+      if have pi && [ "$FORCE" = "0" ]; then say "pi already installed: $(command -v pi)"; return; fi
+      say "Installing pi_agent_rust..."
+      if [ "$DRY_RUN" = "1" ]; then
+        say '+ curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/pi_agent_rust/main/install.sh | bash'
+      else
+        curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/pi_agent_rust/main/install.sh | bash
+      fi
+      ;;
+    omp)
+      if have omp && [ "$FORCE" = "0" ]; then say "omp already installed: $(command -v omp)"; return; fi
+      say "Installing oh-my-pi (omp)..."
+      if [ "$DRY_RUN" = "1" ]; then
+        say '+ curl -fsSL https://omp.sh/install | sh'
+      else
+        curl -fsSL https://omp.sh/install | sh
+      fi
+      ;;
+    opencode)
+      if have opencode && [ "$FORCE" = "0" ]; then say "opencode already installed: $(command -v opencode)"; return; fi
+      say "Installing upstream OpenCode..."
+      if [ "$DRY_RUN" = "1" ]; then
+        say '+ curl -fsSL https://opencode.ai/install | bash'
+      else
+        curl -fsSL https://opencode.ai/install | bash
+      fi
+      ;;
+    opencode_rust)
+      if have opencode-rust && [ "$FORCE" = "0" ]; then say "opencode-rust already installed"; return; fi
+      ensure_bun
+      install_opencode_rust
+      ;;
+  esac
+}
+
+ensure_bun() {
+  if have bun; then
+    say "bun: $(command -v bun)"
+    return
+  fi
+  say "Installing Bun (required for OpenCode plugins)..."
+  if [ "$DRY_RUN" = "1" ]; then
+    say '+ curl -fsSL https://bun.sh/install | bash'
+  else
+    curl -fsSL https://bun.sh/install | bash
+    export PATH="${HOME}/.bun/bin:${PATH}"
+  fi
+}
+
+install_opencode_rust() {
+  say "Installing Eternal130/OpenCode-Rust (release asset, fallback cargo)..."
+  TARGET=""
+  case "${PLATFORM}" in
+    Darwin-arm64) TARGET="darwin-arm64" ;;
+    Linux-x86_64) TARGET="linux-x64" ;;
+    Linux-aarch64) TARGET="linux-arm64" ;;
+    *) warn "no prebuilt OpenCode-Rust asset for ${PLATFORM}" ;;
+  esac
+
+  if [ "$DRY_RUN" = "1" ]; then
+    say "+ download Eternal130/OpenCode-Rust release asset for ${TARGET:-$PLATFORM}"
+    return
+  fi
+
+  if [ -n "$TARGET" ] && have python3; then
+    URL="$(python3 - "$TARGET" <<'PY' 2>/dev/null || true
+import json, sys, urllib.request
+target = sys.argv[1]
+api = "https://api.github.com/repos/Eternal130/OpenCode-Rust/releases/latest"
+try:
+    data = json.load(urllib.request.urlopen(api, timeout=20))
+except Exception:
+    sys.exit(1)
+for asset in data.get("assets", []):
+    name = asset.get("name", "")
+    if target in name and name.endswith(".tar.gz") and ".sha256" not in name:
+        print(asset["browser_download_url"])
+        sys.exit(0)
+sys.exit(1)
+PY
+)"
+    if [ -n "$URL" ]; then
+      TMP="$(mktemp -d)"
+      say "Downloading ${URL}"
+      run curl -fL "$URL" -o "$TMP/opencode-rust.tar.gz"
+      if [ "$DRY_RUN" = "0" ]; then
+        tar -xzf "$TMP/opencode-rust.tar.gz" -C "$TMP"
+        BIN="$(find "$TMP" -type f -name 'opencode-rust*' ! -name '*.sha256' -print -quit)"
+        PTY="$(find "$TMP" -type f -name 'oc-pty*' ! -name '*.sha256' -print -quit)"
+        [ -n "$BIN" ] || die "opencode-rust binary not found in release archive"
+        mkdir -p "$BIN_DIR"
+        install -m755 "$BIN" "$BIN_DIR/opencode-rust"
+        [ -n "$PTY" ] && install -m755 "$PTY" "$BIN_DIR/oc-pty"
+        say "Installed $BIN_DIR/opencode-rust"
+      fi
+      rm -rf "$TMP"
+      return
+    fi
+  fi
+
+  if have cargo; then
+    warn "No release asset matched; building with cargo (this can take a while)"
+    run cargo install --git https://github.com/Eternal130/OpenCode-Rust --locked --bin opencode-rust
+  else
+    die "no release asset and cargo is unavailable; install Rust or build OpenCode-Rust manually"
+  fi
+}
+
+install_mlx_runtime() {
+  say "Installing MLX runtime (experimental)..."
+  have python3 || die "python3 is required for MLX"
+  run python3 -m pip install --user --upgrade mlx-lm
+}
+
+download_model() {
+  [ "$NO_MODEL" = "1" ] && return
+  install_hf
+  CHECK_DIR="$MODEL_DIR"
+  while [ ! -d "$CHECK_DIR" ] && [ "$CHECK_DIR" != "/" ]; do
+    CHECK_DIR="$(dirname "$CHECK_DIR")"
+  done
+  FREE_GB="$(disk_free_gb "$CHECK_DIR" || true)"
+  NEED_GB="$(printf '%s' "$M_DOWNLOAD" | awk '{printf "%d", $1 + 10}')"
+  if [ -n "$FREE_GB" ] && [ "$FREE_GB" -lt "$NEED_GB" ]; then
+    die "not enough disk: ${FREE_GB} GB free, need about ${NEED_GB} GB in $MODEL_DIR"
+  fi
+  if [ "$ASSUME_YES" = "0" ] && [ "$DRY_RUN" = "0" ]; then
+    printf 'Download %s GB for %s (%s)? [y/N] ' "$M_DOWNLOAD" "$PROFILE" "$M_ENGRAAM"
+    read -r answer || answer=""
+    case "$answer" in y|Y|yes|YES) ;; *) die "aborted" ;; esac
+  fi
+
+  run mkdir -p "$M_DIR"
+  if [ "$RUNTIME" = "mlx" ]; then
+    run "$HF_CLI" download "$M_REPO" --local-dir "$M_DIR"
+    return
+  fi
+
+  set -- "$HF_CLI" download "$M_REPO" --include "$M_INC1"
+  [ -n "$M_INC2" ] && set -- "$@" --include "$M_INC2"
+  [ -n "$M_INC3" ] && set -- "$@" --include "$M_INC3"
+  [ -n "$M_EXCLUDE" ] && set -- "$@" --exclude "$M_EXCLUDE"
+  set -- "$@" --local-dir "$M_DIR"
+  run "$@"
+}
+
+# ---------------------------------------------------------------- config
+
+merge_models_json() {
+  [ "$NO_CONFIG" = "1" ] && return
+  case "$AGENT" in
+    pi_rust) TARGET_CFG="${HOME}/.pi/agent/models.json" ;;
+    omp) TARGET_CFG="${HOME}/.omp/agent/models.json" ;;
+    *) return ;;
+  esac
+  say "Writing provider config: $TARGET_CFG"
+  run mkdir -p "$(dirname "$TARGET_CFG")"
+  if [ "$DRY_RUN" = "1" ]; then
+    say "+ merge llamacpp provider -> $TARGET_CFG"
+    return
+  fi
+  if [ -f "$TARGET_CFG" ]; then
+    cp "$TARGET_CFG" "${TARGET_CFG}.bak.$(date +%Y%m%d%H%M%S)"
+  fi
+  python3 - "$TARGET_CFG" "$PORT" "$MODEL_ALIAS" "$CONTEXT" <<'PY'
+import json, os, sys
+path, port, alias, context = sys.argv[1:5]
+data = {}
+if os.path.exists(path):
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+    except Exception:
+        data = {}
+providers = data.setdefault("providers", {})
+provider = providers.setdefault("llamacpp", {})
+provider["baseUrl"] = f"http://127.0.0.1:{port}/v1"
+models = provider.setdefault("models", [])
+for model in models:
+    if model.get("id") == alias:
+        model["contextWindow"] = int(context)
+        model["maxTokens"] = 8192
+        break
+else:
+    models.append({
+        "id": alias,
+        "name": "Qwen4-35B-A3B (local)",
+        "contextWindow": int(context),
+        "maxTokens": 8192,
+    })
+with open(path, "w", encoding="utf-8") as fh:
+    json.dump(data, fh, indent=2)
+    fh.write("\n")
+PY
+}
+
+write_env() {
+  say "Writing $ENV_SCRIPT"
+  run mkdir -p "$DATA_DIR"
+  if [ "$DRY_RUN" = "1" ]; then
+    say "+ write env.sh"
+    return
+  fi
+  cat > "$ENV_SCRIPT" <<EOF
+# free-pi-llm environment
+export PATH="${HOME}/.local/bin:$PATH"
+export FREE_PI_DATA="${DATA_DIR}"
+export FREE_PI_MODEL="${M_MAIN}"
+export LLAMA_BASE_URL="http://127.0.0.1:${PORT}/v1"
+export FREE_PI_MODEL_ID="${MODEL_ALIAS}"
+export FREE_PI_PROFILE="${PROFILE}"
+EOF
+}
+
+write_start_script() {
+  say "Writing $START_SCRIPT"
+  run mkdir -p "$DATA_DIR"
+  if [ "$DRY_RUN" = "1" ]; then
+    say "+ write start-llm.sh"
+    return
+  fi
+  if [ "$RUNTIME" = "mlx" ]; then
+    cat > "$START_SCRIPT" <<EOF
+#!/usr/bin/env bash
+set -euo pipefail
+MODEL="${M_MAIN}"
+PORT="\${PORT:-${PORT}}"
+CTX="\${CTX:-${CONTEXT}}"
+exec python3 -m mlx_lm.server --model "\$MODEL" --host 127.0.0.1 --port "\$PORT" --max-tokens "\$CTX"
+EOF
+  else
+    cat > "$START_SCRIPT" <<EOF
+#!/usr/bin/env bash
+set -euo pipefail
+MODEL="${M_MAIN}"
+PLE="${M_PLE}"
+ALIAS="${MODEL_ALIAS}"
+PORT="\${PORT:-${PORT}}"
+CTX="\${CTX:-${CONTEXT}}"
+NGL="\${NGL:-${NGL}}"
+DEFAULT_LLAMA="${LLAMA_SERVER:-llama-server}"
+LLAMA="\${LLAMA_SERVER_BIN:-\$DEFAULT_LLAMA}"
+
+args=(-m "\$MODEL" --alias "\$ALIAS" --host 127.0.0.1 --port "\$PORT"
+  -c "\$CTX" -ngl "\$NGL" -fa on --jinja --parallel 1
+  --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU)
+[ -n "\$PLE" ] && args+=(--ple "\$PLE")
+if [ "${M_MTP}" = "1" ]; then
+  args+=(--spec-type draft-mtp --spec-draft-n-max 2)
+fi
+exec "\$LLAMA" "\${args[@]}"
+EOF
+  fi
+  chmod +x "$START_SCRIPT"
+}
+
+print_summary() {
+  cat <<EOF
+
+────────────────────────────────────────────────────────────
+Installed: ${AGENT} + ${RUNTIME}
+Profile:   ${PROFILE}
+Model:     ${M_MAIN}
+Resident:  ${M_RESIDENT} GB (Engram on SSD)
+Download:  ${M_DOWNLOAD} GB
+Engram:    ${M_ENGRAAM}
+Notes:     ${M_NOTES}
+
+Next:
+  source "${ENV_SCRIPT}"
+  "${START_SCRIPT}"          # starts llama-server on 127.0.0.1:${PORT}
+  curl http://127.0.0.1:${PORT}/health
+
+Then run the agent:
+EOF
+  case "$AGENT" in
+    pi_rust) echo "  pi --provider llamacpp --model ${MODEL_ALIAS}" ;;
+    omp) echo "  omp   # configure the llamacpp provider at http://127.0.0.1:${PORT}/v1" ;;
+    opencode_rust) echo "  opencode-rust   # add an OpenAI-compatible provider at http://127.0.0.1:${PORT}/v1" ;;
+    opencode) echo "  opencode   # add an OpenAI-compatible provider at http://127.0.0.1:${PORT}/v1" ;;
+  esac
+  cat <<EOF
+
+Docs: docs/laptops.md, docs/quantizations.md, docs/agents.md
+────────────────────────────────────────────────────────────
+EOF
+}
+
+# ---------------------------------------------------------------- main
+
+main() {
+  detect_platform
+  detect_ram
+  say "free-pi-llm ${VERSION}"
+  say "Platform: ${PLATFORM} · RAM: ${RAM_GB} GB · Agent: ${AGENT} · Runtime: ${RUNTIME}"
+  [ "$AMD7040" = "1" ] && say "Detected Framework 13 AMD 7040 / Radeon 780M"
+
+  if [ "$RUNTIME" = "mlx" ]; then
+    choose_profile
+    select_mlx_model
+  else
+    choose_profile
+    case "$PROFILE" in
+      safe64|max64)
+        [ "$RAM_GB" -ge 64 ] || die "profile $PROFILE needs 64 GB; detected ${RAM_GB} GB (use safe32/amd32)" ;;
+    esac
+    select_model
+  fi
+
+  say "Profile: ${PROFILE}"
+  say "Model:   ${M_REPO}"
+  say "Resident:${M_RESIDENT} GB · Download: ${M_DOWNLOAD} GB · Engram: ${M_ENGRAAM}"
+
+  run mkdir -p "$DATA_DIR" "$MODEL_DIR" "$BIN_DIR"
+
+  if [ "$RUNTIME" = "mlx" ]; then
+    install_mlx_runtime
+  else
+    install_llama
+  fi
+  install_agent
+  download_model
+  merge_models_json
+  write_env
+  write_start_script
+
+  if [ "$VERIFY" = "1" ] && [ "$DRY_RUN" = "0" ]; then
+    say "Starting server for verification..."
+    "$START_SCRIPT" >"${DATA_DIR}/server.log" 2>&1 &
+    SERVER_PID="$!"
+    sleep 5
+    if curl -fsS "http://127.0.0.1:${PORT}/health" >/dev/null 2>&1; then
+      say "Health check OK"
+    else
+      warn "health check failed; see ${DATA_DIR}/server.log"
+    fi
+    kill "$SERVER_PID" 2>/dev/null || true
+  fi
+
+  print_summary
+}
+
+main "$@"

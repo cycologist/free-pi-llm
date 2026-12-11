@@ -1,0 +1,247 @@
+{
+  "schema_version": 1,
+  "github": [
+    {
+      "id": "pi",
+      "repo": "earendil-works/pi",
+      "family": "pi",
+      "role": "reference",
+      "extra_docs": [
+        "docs/extensions.md"
+      ]
+    },
+    {
+      "id": "pi_agent_rust",
+      "repo": "Dicklesworthstone/pi_agent_rust",
+      "family": "pi",
+      "role": "candidate",
+      "extra_docs": [
+        "docs/ext-compat.md",
+        "docs/extension-architecture.md"
+      ]
+    },
+    {
+      "id": "oh-my-pi",
+      "repo": "can1357/oh-my-pi",
+      "family": "pi",
+      "role": "candidate",
+      "extra_docs": [
+        "docs/extensions.md",
+        "docs/extension-loading.md"
+      ]
+    },
+    {
+      "id": "pi-desktop",
+      "repo": "vastsa/PI-Desktop",
+      "family": "pi",
+      "role": "host"
+    },
+    {
+      "id": "pi-rs",
+      "repo": "123123213weqw/pi-rs",
+      "family": "pi",
+      "role": "candidate"
+    },
+    {
+      "id": "rupi",
+      "repo": "cnmoro/rupi",
+      "family": "pi",
+      "role": "candidate"
+    },
+    {
+      "id": "opencode",
+      "repo": "anomalyco/opencode",
+      "family": "opencode",
+      "role": "reference",
+      "extra_docs": [
+        "packages/plugin/README.md"
+      ]
+    },
+    {
+      "id": "opencode-rust-eternal",
+      "repo": "Eternal130/OpenCode-Rust",
+      "family": "opencode",
+      "role": "candidate",
+      "extra_docs": [
+        "DIVERGENCES.md"
+      ]
+    },
+    {
+      "id": "opencode-rust-vakandi",
+      "repo": "vakandi/opencode-rust",
+      "family": "opencode",
+      "role": "candidate"
+    },
+    {
+      "id": "opencode-rust-chris",
+      "repo": "ChrisFeldmeier/OpenCodeRust",
+      "family": "opencode",
+      "role": "candidate"
+    },
+    {
+      "id": "opencode-rune",
+      "repo": "anomalyco/opencode-rune",
+      "family": "opencode",
+      "role": "client"
+    },
+    {
+      "id": "opencode-swarms",
+      "repo": "CompactAIOfficial/OpencodeSwarms",
+      "family": "opencode",
+      "role": "candidate"
+    },
+    {
+      "id": "dotnet-opencode",
+      "repo": "Hona/dotnet-opencode",
+      "family": "opencode",
+      "role": "candidate"
+    },
+    {
+      "id": "opencode-go",
+      "repo": "opencode-ai/opencode",
+      "family": "opencode",
+      "role": "archived"
+    }
+  ],
+  "huggingface": [
+    {
+      "id": "unsloth-qwen4-gguf",
+      "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+      "role": "gguf",
+      "watch": [
+        "UD-IQ4_XS",
+        "UD-Q4_K_XL",
+        "UD-Q5_K_XL",
+        "UD-Q6_K_XL",
+        "UD-Q8_K_XL",
+        "engram"
+      ],
+      "curated_id": "unsloth-ud31"
+    },
+    {
+      "id": "gsq-rco-qwen4",
+      "repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+      "role": "gguf",
+      "watch": [
+        "IQ3_XXS",
+        "ngram"
+      ],
+      "curated_id": "gsq-rco-iq3xxs"
+    },
+    {
+      "id": "strata-qwen4",
+      "repo": "strata-engine/Qwen4-35B-A3B-Strata",
+      "role": "strata",
+      "watch": [
+        "Compact",
+        "Balanced",
+        "Ultra",
+        "PLE"
+      ],
+      "curated_id": "strata"
+    },
+    {
+      "id": "oq4e",
+      "repo": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
+      "role": "mlx",
+      "watch": [
+        "oQ4e"
+      ],
+      "curated_id": "oq"
+    },
+    {
+      "id": "oq6e",
+      "repo": "mlx-community/Qwen4-35B-A3B-oQ6e-mtp",
+      "role": "mlx",
+      "watch": [
+        "oQ6e"
+      ],
+      "curated_id": "oq"
+    },
+    {
+      "id": "oq8e",
+      "repo": "mlx-community/Qwen4-35B-A3B-oQ8e-mtp",
+      "role": "mlx",
+      "watch": [
+        "oQ8e"
+      ],
+      "curated_id": "oq"
+    },
+    {
+      "id": "unsloth-mlx-4bit",
+      "repo": "unsloth/Qwen4-35B-A3B-MLX-4bit",
+      "role": "mlx",
+      "watch": [
+        "4bit"
+      ],
+      "curated_id": "mlx-4bit"
+    },
+    {
+      "id": "lookatmyquant",
+      "repo": "shinmegamiboson/Qwen4-35B-A3B-LookAtMyQuant-14.7GB",
+      "role": "custom",
+      "watch": [
+        "14.7"
+      ],
+      "curated_id": "lookatmyquant"
+    },
+    {
+      "id": "basalt",
+      "repo": "jesdga/Qwen4-35B-A3B-Basalt",
+      "role": "basalt",
+      "watch": [
+        "NVFP4",
+        "MXFP8"
+      ],
+      "curated_id": "basalt-nvfp4"
+    },
+    {
+      "id": "qwen4-base",
+      "repo": "Qwen/Qwen4-35B-A3B",
+      "role": "base",
+      "watch": [
+        "safetensors"
+      ],
+      "curated_id": "bf16-q8"
+    },
+    {
+      "id": "ggml-org-qwen4",
+      "repo": "ggml-org/Qwen4-35B-A3B-GGUF",
+      "role": "gguf",
+      "watch": [
+        "Q8_0"
+      ],
+      "curated_id": "bf16-q8"
+    }
+  ],
+  "compatibility_keywords": [
+    "extension",
+    "plugin",
+    "compatible",
+    "compatibility",
+    "unmodified",
+    "parity",
+    "corpus",
+    "pass",
+    "V1",
+    "V2",
+    "ABI"
+  ],
+  "claim_patterns": [
+    {
+      "name": "corpus_pass",
+      "regex": "(\\d{2,4})\\s*/\\s*(\\d{2,4})\\s*(?:extensions?|plugins?)?\\s*(?:pass|passed)",
+      "description": "N/M extension or plugin corpus pass count."
+    },
+    {
+      "name": "percent_pass",
+      "regex": "(\\d{1,3}(?:\\.\\d+)?)\\s*%\\s*(?:pass|passing|compatibility)",
+      "description": "Percentage pass/compatibility claim."
+    },
+    {
+      "name": "tier",
+      "regex": "Tier\\s*([1-5])[^\\n]{0,80}?(\\d{1,3}(?:\\.\\d+)?)\\s*%",
+      "description": "Tiered compatibility pass rate."
+    }
+  ]
+}
