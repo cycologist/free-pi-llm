@@ -10,7 +10,7 @@ git branch -M main
 git push -u origin main
 ```
 
-The live repository is <https://github.com/cycologist/free-pi-llm>. If you rename it, update the clone URL in `README.md` and the workflow references.
+The live repository is <https://github.com/cycologist/free-pi-llm>. The results page is <https://cycologist.github.io/free-pi-llm/>. If you rename the repository, update the clone URL in `README.md` and the workflow references.
 
 ## 2. Enable the monthly refresh
 
@@ -38,8 +38,8 @@ python3 scripts/render.py
 `docs/current.md` is plain Markdown and is the canonical published snapshot.
 If you want a web page:
 
-1. **Settings → Pages** → source **Deploy from a branch** → branch `main`,
-   folder `/docs`.
+1. Pages is already enabled: **Settings → Pages** → branch `main`, folder `/docs`.
+   The site is <https://cycologist.github.io/free-pi-llm/>.
 2. `docs/index.md` is already a landing page; it links to `docs/current.md`.
 3. Keep `docs/current.md` as the machine-readable-in-git source of truth.
 

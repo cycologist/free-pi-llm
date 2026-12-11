@@ -8,6 +8,7 @@ This repository answers three questions:
 2. **Which Qwen4‑35B‑A3B encoding gives the best quality at 32 GB and 64 GB of unified memory?**
 3. **What is the one-command install for a Framework 13 AMD 7040 or an Apple Silicon Mac?**
 
+> **Live results:** <https://cycologist.github.io/free-pi-llm/>  
 > Snapshot date: **2026‑12‑11**. Published results are refreshed by `.github/workflows/monthly.yml`.
 > Compatibility is evidence-based, not a guarantee. Test your own extension/plugin set.
 
