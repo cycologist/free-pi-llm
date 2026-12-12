@@ -12,7 +12,7 @@
 |---|---|
 | CPU | Ryzen 7 7840U / Ryzen 5 7640U, Zen 4, 8 cores / 16 threads |
 | GPU | Radeon 780M, RDNA 3, 12 CUs |
-| Memory | 2× DDR5 SO-DIMM, 32 or 64 GB, DDR5-5600 |
+| Memory | 2× DDR5 SO-DIMM, 32, 64, or 96 GB, DDR5-5600 |
 | Memory bandwidth | 89.6 GB/s theoretical (dual channel) |
 | Runtime | llama.cpp **Vulkan**; CPU fallback |
 | Sustained power | ~28 W package |
@@ -106,6 +106,16 @@ The Engram on SSD does **not** count against the resident budget, but the page c
 | Mac MLX, max | oQ8e | 8-bit SSD offload | 39.0 GB | 62.1 GB | Highest Apple-only quality. |
 | **Framework AMD** | **UD‑Q6_K_XL** | Q8_0 bundled | 30.5 GB | 52.2 GB | Use Vulkan/GTT; fall back to GSQ if the driver refuses. |
 
+### 96 GB Framework 13 AMD
+
+| Stack | Model | Resident | Download | Why |
+|---|---|---:|---:|---|
+| **llama.cpp Vulkan, default** | **Unsloth UD‑Q6_K_XL** | 30.5 GB | 52.2 GB | **Recommended:** KLD 0.0247 with headroom for 128K context, page cache and desktop apps. |
+| llama.cpp Vulkan, max quality | Unsloth UD‑Q8_K_XL | 40.5 GB | 62.3 GB | Lowest published KLD (0.0171); slower and leaves less headroom. |
+| **Shifter-780M, specialized** | **SHI4 + Q8 Engram** | ~22.9 GB | ~44 GB | 780M-specific Vulkan kernels; fast prefill/decode with MTP. Custom format, single-maintainer project; keep llama.cpp as fallback. |
+
+Recommendation for a 96 GB Framework: install **both**. Use llama.cpp/UD‑Q6_K_XL as the default quality/speed path (Q8 if you specifically want minimum KLD), and Shifter/SHI4 when prefill or MTP decode speed matters. Set GTT to 64 GiB, not 96 GiB: the OS and page cache still need RAM.
+
 ### 32 GB with a hard disk budget
 
 If you cannot spare 32–37 GB of download, the smaller Unsloth quants are viable:
@@ -125,8 +135,9 @@ Below IQ3, expect looping on agentic tasks; use `min_p=0.01`, `presence_penalty=
 ### 4.1 BIOS / firmware
 
 1. Update to the latest Framework BIOS.
-2. Set **UMA Frame Buffer Size** to **16 GB** if the option is available. This gives the iGPU the best chance of holding a 15–16 GB model.
-3. Keep dual-channel memory installed (2×16 GB or 2×32 GB). Single-channel halves bandwidth.
+2. **8 GB UMA is enough.** The BIOS carve-out is not the model budget; the dynamic **GTT** window is. A 16 GB carve-out removes RAM from Linux and is not required for a 20–30 GB model. Keep the carve-out at 8 GB unless you have a specific display/game reason.
+3. Keep dual-channel memory installed (2×16, 2×32, or 2×48 GB). Single-channel halves bandwidth.
+4. On a 96 GB machine, target **64 GiB GTT**; on 64 GB, **40 GiB**; on 32 GB, **16 GiB**. See [amd-uma.md](amd-uma.md).
 
 ### 4.2 Linux prerequisites (Ubuntu/Fedora)
 
@@ -198,15 +209,55 @@ For a 20.5 GB Unsloth model on a 16 GB UMA buffer, expect a partial offload. You
 
 CPU-only decode on an 8-core 7840U is roughly **8–14 tok/s** for a 3B-active MoE at 4-bit, depending on memory pressure.
 
-### 4.5 Linux GTT
+### 4.5 Linux GTT (the important part)
 
 Check the GTT window:
 
 ```bash
 cat /sys/class/drm/card*/device/mem_info_gtt_total
+cat /sys/module/ttm/parameters/pages_limit
+cat /sys/module/ttm/parameters/page_pool_size
+journalctl -k -b | grep 'GTT memory ready'
 ```
 
-If GTT is small, the iGPU cannot map the whole model even if system RAM is free. The BIOS UMA setting and the amdgpu driver control this. Do not force a huge GTT on a 32 GB machine; leave RAM for the OS.
+`pages_limit` and `page_pool_size` are in **4 KiB pages**; 1 GiB = 262144 pages. The current kernel knob is `ttm.pages_limit`, not `amdttm.pages_limit`, and `amdgpu.gttsize` is deprecated. Do not force a huge GTT on a 32 GB machine; leave RAM for the OS.
+
+Use the helper instead of editing boot files by hand:
+
+```bash
+./scripts/amd-uma.sh --check              # read-only; shows GTT, UMA, bootloader
+sudo ./scripts/amd-uma.sh --apply --gtt-gib 64   # 96 GB Framework; reboot after
+```
+
+The script supports rEFInd, GRUB, and systemd-boot, writes a timestamped backup, removes stale `amdttm.*`/`amdgpu.gttsize`, and sets `ttm.pages_limit` + `ttm.page_pool_size`. Full details and the 32/64/96 GB tables are in [amd-uma.md](amd-uma.md).
+
+### 4.6 Shifter-780M (optional second runtime)
+
+`shifter-780m` is a specialized Vulkan engine for `gfx1103`. It is **not** a llama.cpp drop-in: it uses a custom SHI4 GGUF and has its own server. It uses the same Mesa RADV Vulkan driver and can be installed alongside llama.cpp:
+
+```bash
+./scripts/install.sh --profile safe64 --with-shifter
+# or, if llama.cpp is already installed:
+./scripts/install-shifter.sh
+```
+
+Shifter listens on port 8081 by default and exposes an OpenAI-compatible endpoint
+at `http://127.0.0.1:8081/v1` with model `qwen4-35b-a3b-shifter`. llama.cpp stays
+on 8080. Switch with:
+
+```bash
+./scripts/runtime.sh status
+./scripts/runtime.sh select auto     # eGPU -> llama.cpp, iGPU -> Shifter
+./scripts/runtime.sh select shifter  # force 780M Shifter
+./scripts/runtime.sh select llamacpp # force Vulkan (iGPU or eGPU)
+./scripts/runtime.sh run -- pi
+```
+
+With an eGPU attached, auto selects llama.cpp and pins the Vulkan device; with
+only the 780M it selects Shifter. Model files are never re-downloaded. Vetting
+notes, measured microbenchmarks, and the pinned commit are in
+[shifter.md](shifter.md); switching details are in [runtime.md](runtime.md) and
+paths are in [models.md](models.md).
 
 ---
 

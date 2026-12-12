@@ -10,6 +10,10 @@ check:
 	$(PYTHON) -m unittest discover -s tests -v
 	bash -n scripts/install.sh
 	bash -n scripts/verify.sh
+	bash -n scripts/amd-uma.sh
+	bash -n scripts/install-shifter.sh
+	bash -n scripts/runtime.sh
+	bash -n scripts/models.sh
 
 scrape:
 	$(PYTHON) scripts/scrape.py

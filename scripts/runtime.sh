@@ -1,0 +1,488 @@
+#!/usr/bin/env bash
+# Switch between the two Qwen4 runtimes without editing configs by hand:
+#
+#   shifter   -> 780M-integrated GPU, custom SHI4 + Shifter Vulkan engine
+#   llamacpp  -> llama.cpp Vulkan, integrated GPU or Thunderbolt/USB4 eGPU
+#   auto      -> eGPU present: llama.cpp; integrated only: shifter if installed
+#
+# The selection is written to runtime.env and start-active.sh. Both agent
+# providers stay in models.json, so switching does not destroy the other path.
+set -euo pipefail
+
+VERSION="1.0.0"
+DATA_DIR="${FREE_PI_DATA:-$HOME/.local/share/free-pi-llm}"
+LOG_FILE="$DATA_DIR/server-active.log"
+PID_FILE="$DATA_DIR/server-active.pid"
+ACTION="status"
+RUNTIME_ARG=""
+AGENT="pi_rust"
+FOREGROUND="0"
+NO_START="0"
+KEEP="0"
+DRY_RUN="0"
+QUIET="0"
+FORCE="0"
+NO_CONFIG="0"
+LLAMA_PORT="${FREE_PI_LLAMA_PORT:-8080}"
+SHIFTER_PORT="${FREE_PI_SHIFTER_PORT:-8081}"
+START_TIMEOUT="${FREE_PI_START_TIMEOUT:-420}"
+FREE_PI_LLAMA_DEVICE="${FREE_PI_LLAMA_DEVICE:-}"
+
+say()  { [ "$QUIET" = "1" ] || printf '%s\n' "$*"; }
+warn() { printf 'warning: %s\n' "$*" >&2; }
+die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+usage() {
+  cat <<'USAGE'
+runtime.sh — switch Qwen4 between Shifter (iGPU) and llama.cpp Vulkan (iGPU/eGPU)
+
+Usage:
+  ./scripts/runtime.sh status
+  ./scripts/runtime.sh select auto|shifter|llamacpp [--dry-run]
+  ./scripts/runtime.sh start [--foreground]
+  ./scripts/runtime.sh stop [--force]
+  ./scripts/runtime.sh run [--runtime auto|shifter|llamacpp] [--agent NAME]
+                           [--no-start] [--keep] [--] [agent args...]
+
+Options:
+  --data-dir DIR       runtime data directory (default: ~/.local/share/free-pi-llm)
+  --llama-port N       llama.cpp port (default: 8080)
+  --shifter-port N     Shifter port (default: 8081)
+  --device NAME        llama.cpp Vulkan device, e.g. Vulkan0 or Vulkan1
+  --runtime NAME       select/override runtime for run
+  --agent NAME         pi_rust (default), omp, opencode_rust, opencode
+  --no-start           do not start a server in run mode
+  --keep               leave a server started by run mode running
+  --foreground         exec the server instead of backgrounding it
+  --dry-run            print the planned selection; change nothing
+  --force              stop a listener even if it does not look like an LLM
+  --quiet              suppress status chatter
+  --no-config          do not update ~/.pi/agent/models.json
+  -h, --help           this help
+
+Auto rule:
+  * eGPU / second discrete GPU detected -> llama.cpp Vulkan
+  * integrated 780M only -> Shifter when installed, otherwise llama.cpp
+  * override at any time with: runtime.sh select shifter|llamacpp
+
+Models are never downloaded by this script. It only starts a server against
+the files already in ~/.local/share/free-pi-llm/models/.
+
+Examples:
+  ./scripts/runtime.sh select auto
+  ./scripts/runtime.sh start
+  ./scripts/runtime.sh run -- pi
+  ./scripts/runtime.sh run --agent pi_rust -- --model qwen4-35b-a3b
+  ./scripts/runtime.sh select llamacpp --device Vulkan0
+  ./scripts/runtime.sh stop
+USAGE
+}
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    status) ACTION="status"; shift ;;
+    select|use) ACTION="select"; shift; RUNTIME_ARG="${1:-}"; [ "$#" -gt 0 ] && shift ;;
+    start) ACTION="start"; shift ;;
+    stop) ACTION="stop"; shift ;;
+    run) ACTION="run"; shift ;;
+    --data-dir) DATA_DIR="${2:-}"; shift 2 ;;
+    --llama-port) LLAMA_PORT="${2:-}"; shift 2 ;;
+    --shifter-port) SHIFTER_PORT="${2:-}"; shift 2 ;;
+    --device) FREE_PI_LLAMA_DEVICE="${2:-}"; shift 2 ;;
+    --runtime) RUNTIME_ARG="${2:-}"; shift 2 ;;
+    --agent) AGENT="${2:-}"; shift 2 ;;
+    --no-start) NO_START="1"; shift ;;
+    --keep) KEEP="1"; shift ;;
+    --foreground) FOREGROUND="1"; shift ;;
+    --dry-run) DRY_RUN="1"; shift ;;
+    --force) FORCE="1"; shift ;;
+    --quiet) QUIET="1"; shift ;;
+    --no-config) NO_CONFIG="1"; shift ;;
+    --) shift; break ;;
+    -h|--help) usage; exit 0 ;;
+    *) die "unknown option: $1 (use --help)" ;;
+  esac
+done
+AGENT_ARGS=("$@")
+
+# Recompute paths after --data-dir.
+ENV_FILE="$DATA_DIR/runtime.env"
+ACTIVE_START="$DATA_DIR/start-active.sh"
+LLAMA_START="$DATA_DIR/start-llm.sh"
+SHIFTER_START="$DATA_DIR/start-shifter.sh"
+RUNTIME_FILE="$DATA_DIR/runtime"
+LOG_FILE="$DATA_DIR/server-active.log"
+PID_FILE="$DATA_DIR/server-active.pid"
+
+case "$LLAMA_PORT" in *[!0-9]*|"") die "--llama-port must be an integer" ;; esac
+case "$SHIFTER_PORT" in *[!0-9]*|"") die "--shifter-port must be an integer" ;; esac
+
+# ---------------------------------------------------------------- detection
+
+IGPU_NAME=""
+EGPU_NAME=""
+HAS_IGPU="0"
+HAS_EGPU="0"
+EGPU_VULKAN=""
+
+detect_gpu() {
+  [ "$(uname -s)" = "Linux" ] || return 0
+  have lspci || return 0
+  while IFS= read -r line; do
+    case "$line" in
+      *VGA*|*3D*|*Display*)
+        if printf '%s\n' "$line" | grep -qiE '1002:15bf|Radeon 780M|Phoenix'; then
+          HAS_IGPU="1"
+          IGPU_NAME="$line"
+        else
+          HAS_EGPU="1"
+          EGPU_NAME="$line"
+        fi
+        ;;
+    esac
+  done < <(lspci -Dnn 2>/dev/null || true)
+}
+
+detect_egpu_vulkan() {
+  [ "$HAS_EGPU" = "1" ] || return 0
+  have vulkaninfo || return 0
+  EGPU_VULKAN="$(vulkaninfo --summary 2>/dev/null | awk '
+    /GPU[0-9]+:/ { idx=$1; gsub(/[^0-9]/, "", idx) }
+    /deviceName/ {
+      name=$0
+      sub(/^.*deviceName *= */, "", name)
+      if (name !~ /780M|Phoenix|Radeon 780M/) { print "Vulkan" idx "|" name; exit }
+    }
+  ' || true)"
+}
+
+detect_gpu
+detect_egpu_vulkan
+
+effective_runtime() {
+  case "${1:-auto}" in
+    auto)
+      if [ "$HAS_EGPU" = "1" ]; then printf 'llamacpp'
+      elif [ -x "$SHIFTER_START" ]; then printf 'shifter'
+      else printf 'llamacpp'
+      fi
+      ;;
+    shifter|shifter-780m) printf 'shifter' ;;
+    llama.cpp|llamacpp|llama|vulkan) printf 'llamacpp' ;;
+    *) die "unknown runtime: $1 (auto|shifter|llamacpp)" ;;
+  esac
+}
+
+selected_runtime() {
+  if [ -f "$RUNTIME_FILE" ]; then
+    tr -d '[:space:]' < "$RUNTIME_FILE"
+  else
+    printf 'auto'
+  fi
+}
+
+runtime_settings() {
+  if [ "$1" = "shifter" ]; then
+    printf 'shifter|shifter|qwen4-35b-a3b-shifter|%s|%s\n' "$SHIFTER_PORT" "$SHIFTER_START"
+  else
+    printf 'llamacpp|llamacpp|qwen4-35b-a3b|%s|%s\n' "$LLAMA_PORT" "$LLAMA_START"
+  fi
+}
+
+device_for_llama() {
+  if [ -n "$FREE_PI_LLAMA_DEVICE" ]; then
+    printf '%s' "$FREE_PI_LLAMA_DEVICE"
+  elif [ -n "$EGPU_VULKAN" ]; then
+    printf '%s' "${EGPU_VULKAN%%|*}"
+  fi
+}
+
+# ---------------------------------------------------------------- config
+
+write_env() {
+  local requested="$1" resolved="$2" provider model port start device
+  IFS='|' read -r _ provider model port start <<< "$(runtime_settings "$resolved")"
+  device="$(device_for_llama)"
+  if [ "$resolved" = "llamacpp" ] && [ "$HAS_EGPU" = "1" ] && [ -z "$device" ]; then
+    warn "eGPU detected but no Vulkan device index; set FREE_PI_LLAMA_DEVICE=VulkanN to avoid using the iGPU too"
+  fi
+  if [ "$DRY_RUN" = "1" ]; then
+    say "would select: $requested (resolved: $resolved)"
+    say "  provider: $provider"
+    say "  model:    $model"
+    say "  baseUrl:  http://127.0.0.1:$port/v1"
+    say "  start:    $start"
+    [ -n "$device" ] && say "  device:   $device"
+    return 0
+  fi
+  mkdir -p "$DATA_DIR"
+  printf '%s\n' "$requested" > "$RUNTIME_FILE"
+  {
+    printf '# generated by free-pi-llm runtime.sh\n'
+    printf 'export FREE_PI_RUNTIME_SELECTION="%s"\n' "$requested"
+    printf 'export FREE_PI_RUNTIME="%s"\n' "$resolved"
+    printf 'export FREE_PI_PROVIDER="%s"\n' "$provider"
+    printf 'export FREE_PI_MODEL_ID="%s"\n' "$model"
+    printf 'export FREE_PI_PORT="%s"\n' "$port"
+    printf 'export PORT="%s"\n' "$port"
+    printf 'export FREE_PI_BASE_URL="http://127.0.0.1:%s/v1"\n' "$port"
+    printf 'export FREE_PI_START_SCRIPT="%s"\n' "$start"
+    printf 'export FREE_PI_EGPU="%s"\n' "$HAS_EGPU"
+    printf 'export FREE_PI_IGPU="%s"\n' "$HAS_IGPU"
+    [ -n "$device" ] && printf 'export LLAMA_DEVICE="%s"\n' "$device"
+  } > "$ENV_FILE"
+  cat > "$ACTIVE_START" <<ACTIVE
+#!/usr/bin/env bash
+set -euo pipefail
+. "$ENV_FILE"
+exec "\$FREE_PI_START_SCRIPT" "\$@"
+ACTIVE
+  chmod +x "$ACTIVE_START"
+  [ "$QUIET" = "1" ] || {
+    say "selected: $requested (resolved: $resolved)"
+    say "provider: $provider"
+    say "model:    $model"
+    say "baseUrl:  http://127.0.0.1:$port/v1"
+    say "start:    $ACTIVE_START"
+    if [ -n "$device" ]; then say "device:   $device"; fi
+  }
+}
+
+ensure_pi_provider() {
+  local provider="$1" model="$2" port="$3" cfg
+  have python3 || { warn "python3 missing; cannot update agent models.json"; return 0; }
+  for cfg in "$HOME/.pi/agent/models.json" "$HOME/.omp/agent/models.json"; do
+    [ -f "$cfg" ] || continue
+    python3 - "$cfg" "$provider" "$model" "$port" <<'PY'
+import json, sys
+path, provider, model, port = sys.argv[1:5]
+try:
+    with open(path, encoding="utf-8") as fh:
+        data = json.load(fh)
+except Exception:
+    raise SystemExit(0)
+providers = data.setdefault("providers", {})
+p = providers.setdefault(provider, {})
+p.setdefault("api", "openai-completions")
+p.setdefault("apiKey", "local")
+p["baseUrl"] = f"http://127.0.0.1:{port}/v1"
+models = p.setdefault("models", [])
+for m in models:
+    if m.get("id") == model:
+        break
+else:
+    models.append({"id": model, "name": "Qwen4-35B-A3B (local)", "contextWindow": 131072, "maxTokens": 8192})
+with open(path, "w", encoding="utf-8") as fh:
+    json.dump(data, fh, indent=2)
+    fh.write("\n")
+PY
+  done
+}
+# ---------------------------------------------------------------- process
+
+port_from_env() {
+  [ -f "$ENV_FILE" ] || { printf '%s' "$LLAMA_PORT"; return; }
+  # shellcheck disable=SC1090
+  . "$ENV_FILE"
+  printf '%s' "${FREE_PI_PORT:-$LLAMA_PORT}"
+}
+
+health_url() {
+  printf 'http://127.0.0.1:%s/health' "$(port_from_env)"
+}
+
+is_healthy() {
+  have curl || return 1
+  curl -fsS --max-time 2 "$(health_url)" >/dev/null 2>&1
+}
+
+listener_pids() {
+  local port="$1"
+  if have lsof; then
+    lsof -t -iTCP:"$port" -sTCP:LISTEN 2>/dev/null || true
+  elif have fuser; then
+    fuser -n tcp "$port" 2>/dev/null || true
+  elif have ss; then
+    ss -ltnp 2>/dev/null | awk -v p=":$port" '$4 ~ p { if (match($0, /pid=[0-9]+/)) print substr($0, RSTART + 4, RLENGTH - 4) }'
+  fi
+}
+
+stop_active() {
+  local port pids pid cmd i
+  port="$(port_from_env)"
+  pids="$(listener_pids "$port" | tr '\n' ' ')"
+  [ -n "${pids// /}" ] || { say "no listener on port $port"; return 0; }
+  for pid in $pids; do
+    [ -n "$pid" ] || continue
+    if [ -r "/proc/$pid/cmdline" ]; then
+      cmd="$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null || true)"
+    else
+      cmd="$(ps -p "$pid" -o command= 2>/dev/null || true)"
+    fi
+    case "$cmd" in
+      *llama*|*shifter*|*serve.py*|*mlx_lm*) ;;
+      *)
+        [ "$FORCE" = "1" ] || die "port $port is held by an unrecognized process (pid $pid); use --force to stop it"
+        ;;
+    esac
+    say "stopping pid $pid on port $port"
+    kill "$pid" 2>/dev/null || true
+  done
+  i=0
+  while [ "$i" -lt 30 ]; do
+    pids="$(listener_pids "$port" | tr '\n' ' ')"
+    [ -z "${pids// /}" ] && return 0
+    sleep 1
+    i=$((i + 1))
+  done
+  warn "listener on port $port did not stop within 30s"
+}
+
+refresh_runtime() {
+  local requested resolved current
+  requested="$(selected_runtime)"
+  [ "$requested" = "auto" ] || return 0
+  resolved="$(effective_runtime auto)"
+  current=""
+  [ -f "$ENV_FILE" ] && current="$(. "$ENV_FILE"; printf '%s' "${FREE_PI_RUNTIME:-}")"
+  [ "$current" = "$resolved" ] || write_env auto "$resolved"
+}
+
+start_active() {
+  local i
+  [ -f "$ENV_FILE" ] || die "no runtime selected; run: $0 select auto"
+  refresh_runtime
+  if is_healthy; then
+    say "already healthy: $(health_url)"
+    return 0
+  fi
+  [ -x "$ACTIVE_START" ] || die "missing start script: $ACTIVE_START"
+  if [ "$FOREGROUND" = "1" ]; then
+    exec "$ACTIVE_START"
+  fi
+  mkdir -p "$DATA_DIR"
+  say "starting $(. "$ENV_FILE"; printf '%s' "$FREE_PI_RUNTIME") on $(health_url)"
+  nohup "$ACTIVE_START" >"$LOG_FILE" 2>&1 &
+  echo "$!" > "$PID_FILE"
+  i=0
+  while [ "$i" -lt "$START_TIMEOUT" ]; do
+    if is_healthy; then
+      say "ready: $(health_url) (log: $LOG_FILE)"
+      return 0
+    fi
+    sleep 2
+    i=$((i + 2))
+  done
+  warn "server did not become healthy within ${START_TIMEOUT}s; tail of $LOG_FILE:"
+  tail -30 "$LOG_FILE" >&2 || true
+  return 1
+}
+
+# ---------------------------------------------------------------- actions
+
+case "$ACTION" in
+  status)
+    SEL="$(selected_runtime)"
+    EFF="$(effective_runtime "$SEL")"
+    say "free-pi-llm runtime $VERSION"
+    say "data:       $DATA_DIR"
+    say "selected:   $SEL"
+    say "effective:  $EFF"
+    say "iGPU:       ${IGPU_NAME:-not detected}"
+    say "eGPU:       ${EGPU_NAME:-not detected}"
+    [ -n "$EGPU_VULKAN" ] && say "eGPU Vulkan:${EGPU_VULKAN%%|*} (${EGPU_VULKAN#*|})"
+    say "llama.cpp:  $([ -x "$LLAMA_START" ] && echo yes || echo no) ($LLAMA_START)"
+    say "shifter:    $([ -x "$SHIFTER_START" ] && echo yes || echo no) ($SHIFTER_START)"
+    if [ -f "$ENV_FILE" ]; then
+      say "provider:   $(. "$ENV_FILE"; printf '%s' "$FREE_PI_PROVIDER")"
+      say "model:      $(. "$ENV_FILE"; printf '%s' "$FREE_PI_MODEL_ID")"
+      say "baseUrl:    $(. "$ENV_FILE"; printf '%s' "$FREE_PI_BASE_URL")"
+      DEVICE_SHOWN="$(. "$ENV_FILE"; printf '%s' "${LLAMA_DEVICE:-}")"
+      if [ -n "$DEVICE_SHOWN" ]; then say "device:     $DEVICE_SHOWN"; fi
+      say "health:     $(is_healthy && echo ok || echo down)"
+    else
+      say "health:     not configured"
+    fi
+    if [ -r /sys/module/ttm/parameters/pages_limit ]; then
+      P="$(cat /sys/module/ttm/parameters/pages_limit)"
+      say "GTT cap:    $((P * 4096 / 1073741824)) GiB"
+    fi
+    ;;
+
+  select)
+    [ -n "$RUNTIME_ARG" ] || die "select needs auto|shifter|llamacpp"
+    RESOLVED="$(effective_runtime "$RUNTIME_ARG")"
+    if [ "$RESOLVED" = "shifter" ] && [ ! -x "$SHIFTER_START" ]; then
+      die "Shifter is not installed: $SHIFTER_START"
+    fi
+    if [ "$RESOLVED" = "llamacpp" ] && [ ! -x "$LLAMA_START" ]; then
+      die "llama.cpp start script is missing: $LLAMA_START"
+    fi
+    write_env "$RUNTIME_ARG" "$RESOLVED"
+    if [ "$DRY_RUN" = "0" ]; then
+      IFS='|' read -r _ provider model port _ <<< "$(runtime_settings "$RESOLVED")"
+      if [ "$NO_CONFIG" = "0" ]; then
+        ensure_pi_provider "$provider" "$model" "$port"
+      fi
+      say ""
+      say "Next:"
+      say "  source \"$ENV_FILE\""
+      say "  \"$ACTIVE_START\"          # starts $RESOLVED on port $port"
+      say "  ./scripts/runtime.sh run -- pi"
+    fi
+    ;;
+
+  start)
+    start_active
+    ;;
+
+  stop)
+    stop_active
+    ;;
+
+  run)
+    if [ -n "$RUNTIME_ARG" ]; then
+      RESOLVED="$(effective_runtime "$RUNTIME_ARG")"
+      write_env "$RUNTIME_ARG" "$RESOLVED"
+    elif [ ! -f "$ENV_FILE" ]; then
+      RESOLVED="$(effective_runtime auto)"
+      write_env auto "$RESOLVED"
+    else
+      refresh_runtime
+    fi
+    STARTED="0"
+    if [ "$NO_START" = "0" ]; then
+      if ! is_healthy; then
+        start_active
+        STARTED="1"
+      fi
+    fi
+    # shellcheck disable=SC1090
+    . "$ENV_FILE"
+    case "$AGENT" in
+      pi_rust|pi-rust|pi) AGENT_CMD="${PI_BIN:-pi}" ;;
+      omp|oh-my-pi) AGENT_CMD="${OMP_BIN:-omp}" ;;
+      opencode_rust|opencode-rust) AGENT_CMD="${OPENCODE_RUST_BIN:-opencode-rust}" ;;
+      opencode) AGENT_CMD="${OPENCODE_BIN:-opencode}" ;;
+      *) die "unknown agent: $AGENT" ;;
+    esac
+    if [ "$AGENT" = "pi_rust" ] && ! have "$AGENT_CMD" && [ -x "$HOME/.pi/agent/bin/pi" ]; then
+      AGENT_CMD="$HOME/.pi/agent/bin/pi"
+    fi
+    have "$AGENT_CMD" || die "agent command not found: $AGENT_CMD (set PI_BIN/OMP_BIN/...)"
+    if [ "$AGENT" = "pi_rust" ]; then
+      set -- --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID" "${AGENT_ARGS[@]}"
+    else
+      set -- "${AGENT_ARGS[@]}"
+    fi
+    set +e
+    "$AGENT_CMD" "$@"
+    rc=$?
+    set -e
+    if [ "$STARTED" = "1" ] && [ "$KEEP" = "0" ]; then
+      stop_active
+    fi
+    exit "$rc"
+    ;;
+esac

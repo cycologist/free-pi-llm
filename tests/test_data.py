@@ -6,7 +6,10 @@ Run: python3 -m unittest discover -s tests -v
 from __future__ import annotations
 
 import json
+import os
 import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -68,7 +71,14 @@ class DataContract(unittest.TestCase):
         self.assertEqual(sizes, sorted(sizes, reverse=True))
 
     def test_install_script_syntax(self) -> None:
-        for script in ("scripts/install.sh", "scripts/verify.sh"):
+        for script in (
+            "scripts/install.sh",
+            "scripts/verify.sh",
+            "scripts/amd-uma.sh",
+            "scripts/install-shifter.sh",
+            "scripts/runtime.sh",
+            "scripts/models.sh",
+        ):
             result = subprocess.run(
                 ["bash", "-n", str(ROOT / script)],
                 capture_output=True,
@@ -76,6 +86,91 @@ class DataContract(unittest.TestCase):
                 check=False,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_new_docs_exist(self) -> None:
+        for name in ("amd-uma.md", "shifter.md", "runtime.md", "models.md"):
+            self.assertTrue((ROOT / "docs" / name).is_file(), name)
+
+    def test_install_help_mentions_framework_stack(self) -> None:
+        result = subprocess.run(
+            ["bash", str(ROOT / "scripts" / "install.sh"), "--help"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--with-shifter", result.stdout)
+        self.assertIn("--tune-uma", result.stdout)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "AMD GTT check is Linux-only")
+    def test_amd_uma_check_is_read_only(self) -> None:
+        result = subprocess.run(
+            ["bash", str(ROOT / "scripts" / "amd-uma.sh"), "--check"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("ttm.pages_limit", result.stdout)
+
+    def test_shifter_help(self) -> None:
+        result = subprocess.run(
+            ["bash", str(ROOT / "scripts" / "install-shifter.sh"), "--help"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--no-model", result.stdout)
+
+    def test_runtime_help(self) -> None:
+        result = subprocess.run(
+            ["bash", str(ROOT / "scripts" / "runtime.sh"), "--help"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("select auto|shifter|llamacpp", result.stdout)
+        self.assertIn("--device", result.stdout)
+
+    def test_models_help(self) -> None:
+        result = subprocess.run(
+            ["bash", str(ROOT / "scripts" / "models.sh"), "--help"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("never downloads", result.stdout)
+
+    def test_runtime_switch_writes_env_without_downloading(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmpdir = Path(tmp)
+            for name in ("start-llm.sh", "start-shifter.sh"):
+                script = tmpdir / name
+                script.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+                script.chmod(0o755)
+            env = os.environ.copy()
+            env["HOME"] = str(tmpdir)
+            result = subprocess.run(
+                ["bash", str(ROOT / "scripts" / "runtime.sh"), "--data-dir", str(tmpdir),
+                 "--no-config", "select", "auto"],
+                capture_output=True, text=True, check=False, env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((tmpdir / "runtime").read_text(encoding="utf-8").strip(), "auto")
+            runtime_env = (tmpdir / "runtime.env").read_text(encoding="utf-8")
+            self.assertIn('FREE_PI_RUNTIME="shifter"', runtime_env)
+            self.assertIn("export PORT=", runtime_env)
+            result = subprocess.run(
+                ["bash", str(ROOT / "scripts" / "runtime.sh"), "--data-dir", str(tmpdir),
+                 "--no-config", "select", "llamacpp", "--device", "Vulkan0"],
+                capture_output=True, text=True, check=False, env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('LLAMA_DEVICE="Vulkan0"',
+                          (tmpdir / "runtime.env").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

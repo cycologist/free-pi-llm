@@ -1,0 +1,116 @@
+# Model files: where they live and why they are not re-downloaded
+
+The installer downloads Qwen4‑35B‑A3B **once** into a persistent local
+directory. Starting llama.cpp, Shifter, Pi, OMP, or OpenCode never downloads a
+model. Restarting the machine, the agent, or the server only opens the existing
+files.
+
+## Default locations
+
+Everything is under `FREE_PI_DATA`, which defaults to:
+
+```text
+~/.local/share/free-pi-llm
+```
+
+The model store is:
+
+```text
+~/.local/share/free-pi-llm/models
+```
+
+### llama.cpp / GGUF
+
+```text
+~/.local/share/free-pi-llm/models/Qwen4-35B-A3B-GGUF/
+├── UD-Q6_K_XL/                         # profile safe64 (default on 64 GB+)
+│   ├── Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf
+│   ├── Qwen4-35B-A3B-UD-Q6_K_XL-00002-of-00002.gguf   # Q8 Engram shard
+│   └── mmproj-BF16.gguf
+├── UD-IQ4_XS/                          # profile safe32 (32 GB)
+├── UD-Q4_K_XL/                         # profile balanced32
+├── UD-Q8_K_XL/                         # profile max64
+└── Qwen4-35B-A3B-GSQ-RCO-GGUF/         # profile amd32/gsq (32 GB 780M)
+```
+
+The exact main file is exported as `FREE_PI_MODEL` in
+`~/.local/share/free-pi-llm/env.sh`.
+
+### Shifter‑780M / SHI4
+
+```text
+~/.local/share/free-pi-llm/models/qwen4-shifter/
+├── Qwen4-35B-A3B-SHI4.gguf
+├── engram/
+│   └── Qwen4-35B-A3B-engram-Q8_0.gguf_file
+└── mmproj-F16.gguf
+```
+
+Shifter uses a custom SHI4 file. `llama-server` cannot load it, and the Shifter
+engine cannot load the Unsloth GGUF. Keeping both paths therefore means keeping
+two model sets on disk. The llama.cpp set is the fallback and works on iGPU or
+eGPU; Shifter is the 780M‑specific fast path.
+
+## Recommended download size
+
+`--profile auto` chooses:
+
+| RAM | Profile | File set | Resident | Download |
+|---|---|---|---:|---:|
+| 32 GB AMD 7040 | `amd32` | GSQ‑RCO IQ3_XXS + Q8 Engram | ≈15.5 GB | 37.3 GB |
+| 32 GB other / Mac | `safe32` | Unsloth UD‑IQ4_XS | 20.5 GB | 32.0 GB |
+| 64 GB+ | `safe64` | Unsloth **UD‑Q6_K_XL** + Q8 Engram | 30.5 GB | 52.2 GB |
+| 64 GB+, optional max | `max64` | Unsloth UD‑Q8_K_XL | 40.5 GB | 62.3 GB |
+| 96 GB Framework, Shifter | `--with-shifter` | SHI4 + Q8 Engram + mmproj | ≈22.9 GB | ≈44 GB |
+
+**Why Q6 and not Q8 by default on 96 GB?** Q6_K_XL is the quality/speed balance:
+KLD 0.0247 versus 0.0171 for Q8, but roughly 10 GB less resident weight and much
+more headroom for 128K context, page cache, and desktop apps. On a 780M the
+decode rate is memory-bandwidth-bound, so Q6 is the practical default. Use
+`--profile max64` if you want the lowest published KLD and accept the extra
+memory and download.
+
+Shifter is selected for the integrated 780M. Attach an eGPU and the auto rule
+switches to llama.cpp Vulkan, which uses the same GGUF files listed above.
+Nothing needs to be downloaded again.
+
+## Verify what is on disk
+
+```bash
+./scripts/models.sh status
+./scripts/models.sh verify
+./scripts/models.sh path
+```
+
+`status` prints every expected file with its size. `verify` exits non-zero if a
+required file is missing. Neither command downloads anything.
+
+## Re-running the installer
+
+Both installers check for a complete model first:
+
+```bash
+./scripts/install.sh --profile safe64
+./scripts/install-shifter.sh
+```
+
+If the main file (and split shard, where applicable) already exists, the
+installer prints `Model already present; skipping download` and continues with
+tooling/configuration. If a download was interrupted, re-run the same command;
+Hugging Face resumes/repairs the missing files instead of starting over.
+
+To use a different disk:
+
+```bash
+./scripts/install.sh --model-dir /mnt/models/free-pi --profile safe64
+```
+
+Then the generated `env.sh` points at that directory and `models.sh` follows it.
+
+## What not to delete
+
+- Do not delete `~/.local/share/free-pi-llm/models` unless you intend to
+  re-download.
+- Do not point `FREE_PI_MODEL` at a temporary directory.
+- The Hugging Face cache (`~/.cache/huggingface`) is only an intermediate copy;
+  the runnable files are the ones in the model store above.

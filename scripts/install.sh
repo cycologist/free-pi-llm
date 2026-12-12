@@ -7,7 +7,8 @@
 # Bash 3.2 compatible (macOS default). No associative arrays.
 set -euo pipefail
 
-VERSION="1.0.0"
+VERSION="1.1.0"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DATA_DIR="${HOME}/.local/share/free-pi-llm"
 BIN_DIR="${HOME}/.local/bin"
 MODEL_DIR="${DATA_DIR}/models"
@@ -28,6 +29,10 @@ DRY_RUN="0"
 ASSUME_YES="0"
 FORCE="0"
 VERIFY="0"
+WITH_SHIFTER="0"
+TUNE_UMA="0"
+SHIFTER_PORT="8081"
+SHIFTER_CONTEXT="131072"
 
 # Selected model fields
 M_REPO=""
@@ -76,6 +81,9 @@ free-pi-llm installer ${VERSION}
 Usage:
   ./scripts/install.sh [options]
 
+Models are downloaded once into the model directory and reused. Starting a
+server or re-running the installer with a complete model does not re-download.
+
 Options:
   --agent NAME        pi_rust (default), omp, opencode_rust, opencode
   --profile NAME      auto (default), safe32, balanced32, max32, amd32, gsq,
@@ -90,6 +98,9 @@ Options:
   --no-config         do not write the agent models.json
   --skip-llama        do not install/build llama.cpp
   --verify            start the server and check /health
+  --with-shifter      also build/install shifter-780m (AMD 7040, 64 GB+)
+  --shifter-port N    Shifter server port (default: 8081)
+  --tune-uma          apply 64/40/16 GiB GTT boot settings (AMD 7040, sudo)
   --dry-run           print actions, change nothing
   --yes               non-interactive; accept the download
   --force             reinstall even if a binary exists
@@ -123,6 +134,9 @@ while [ "$#" -gt 0 ]; do
     --no-config) NO_CONFIG="1"; shift ;;
     --skip-llama) SKIP_LLAMA="1"; shift ;;
     --verify) VERIFY="1"; shift ;;
+    --with-shifter) WITH_SHIFTER="1"; shift ;;
+    --shifter-port) SHIFTER_PORT="${2:-}"; shift 2 ;;
+    --tune-uma) TUNE_UMA="1"; shift ;;
     --dry-run) DRY_RUN="1"; shift ;;
     --yes) ASSUME_YES="1"; shift ;;
     --force) FORCE="1"; shift ;;
@@ -144,6 +158,11 @@ case "$RUNTIME" in
   mlx) RUNTIME="mlx" ;;
   *) die "unsupported runtime: $RUNTIME" ;;
 esac
+
+if [ "$WITH_SHIFTER" = "1" ] && [ "$RUNTIME" != "llama.cpp" ]; then
+  die "--with-shifter requires --runtime llama.cpp"
+fi
+case "$SHIFTER_PORT" in *[!0-9]*|"") die "--shifter-port must be an integer" ;; esac
 
 case "$ENGRAM" in
   bundled|q8|q5|iq4|bf16) ;;
@@ -481,8 +500,25 @@ install_mlx_runtime() {
   run python3 -m pip install --user --upgrade mlx-lm
 }
 
+model_complete() {
+  [ -f "$M_MAIN" ] || return 1
+  case "$M_MAIN" in
+    *-00001-of-00002.gguf)
+      [ -f "${M_MAIN%-00001-of-00002.gguf}-00002-of-00002.gguf" ] || return 1 ;;
+  esac
+  if [ -n "$M_PLE" ]; then
+    [ -f "$M_PLE" ] || return 1
+  fi
+  return 0
+}
+
 download_model() {
   [ "$NO_MODEL" = "1" ] && return
+  if model_complete; then
+    say "Model already present; skipping download: $M_MAIN"
+    say "Model directory: $M_DIR"
+    return
+  fi
   install_hf
   CHECK_DIR="$MODEL_DIR"
   while [ ! -d "$CHECK_DIR" ] && [ "$CHECK_DIR" != "/" ]; do
@@ -535,9 +571,9 @@ merge_models_json() {
   if [ -f "$TARGET_CFG" ]; then
     cp "$TARGET_CFG" "${TARGET_CFG}.bak.$(date +%Y%m%d%H%M%S)"
   fi
-  python3 - "$TARGET_CFG" "$PORT" "$MODEL_ALIAS" "$CONTEXT" <<'PY'
+  python3 - "$TARGET_CFG" "$PORT" "$MODEL_ALIAS" "$CONTEXT" "$WITH_SHIFTER" "$SHIFTER_PORT" "$SHIFTER_CONTEXT" <<'PY'
 import json, os, sys
-path, port, alias, context = sys.argv[1:5]
+path, port, alias, context, with_shifter, shifter_port, shifter_context = sys.argv[1:8]
 data = {}
 if os.path.exists(path):
     try:
@@ -564,6 +600,25 @@ else:
         "contextWindow": int(context),
         "maxTokens": 8192,
     })
+if with_shifter == "1":
+    sp = providers.setdefault("shifter", {})
+    sp.setdefault("api", "openai-completions")
+    sp.setdefault("apiKey", "local")
+    sp["baseUrl"] = f"http://127.0.0.1:{shifter_port}/v1"
+    smodels = sp.setdefault("models", [])
+    sid = f"{alias}-shifter"
+    for model in smodels:
+        if model.get("id") == sid:
+            model["contextWindow"] = int(shifter_context)
+            model["maxTokens"] = 8192
+            break
+    else:
+        smodels.append({
+            "id": sid,
+            "name": "Qwen4-35B-A3B SHI4 (shifter-780m)",
+            "contextWindow": int(shifter_context),
+            "maxTokens": 8192,
+        })
 with open(path, "w", encoding="utf-8") as fh:
     json.dump(data, fh, indent=2)
     fh.write("\n")
@@ -580,11 +635,19 @@ write_env() {
   cat > "$ENV_SCRIPT" <<EOF
 # free-pi-llm environment
 export PATH="${HOME}/.bun/bin:${HOME}/.local/bin:$PATH"
+# Model files are persistent and are NOT re-downloaded by start scripts.
+# They live under FREE_PI_MODEL_DIR / FREE_PI_SHIFTER_MODEL_DIR.
 export FREE_PI_DATA="${DATA_DIR}"
+export FREE_PI_MODEL_DIR="${M_DIR}"
 export FREE_PI_MODEL="${M_MAIN}"
+export FREE_PI_SHIFTER_MODEL_DIR="${MODEL_DIR}/qwen4-shifter"
+export FREE_PI_PLE="${M_PLE}"
 export LLAMA_BASE_URL="http://127.0.0.1:${PORT}/v1"
 export FREE_PI_MODEL_ID="${MODEL_ALIAS}"
 export FREE_PI_PROFILE="${PROFILE}"
+export SHIFTER_BASE_URL="http://127.0.0.1:${SHIFTER_PORT}/v1"
+export SHIFTER_MODEL_ID="${MODEL_ALIAS}-shifter"
+export SHIFTER_START_SCRIPT="${DATA_DIR}/start-shifter.sh"
 EOF
 }
 
@@ -593,6 +656,7 @@ detect_llama_caps() {
   LLAMA_DEFER_PLE="0"
   LLAMA_OLD_LOAD_MODE="0"
   LLAMA_MTP_STYLE="none"
+  LLAMA_HAS_DEVICE="0"
   if ! have "$LLAMA_SERVER" 2>/dev/null; then
     return
   fi
@@ -603,6 +667,9 @@ detect_llama_caps() {
   esac
   case "$LLAMA_HELP" in
     *"--defer-ple"*) LLAMA_DEFER_PLE="1" ;;
+  esac
+  case "$LLAMA_HELP" in
+    *"--device dev1,dev2"*) LLAMA_HAS_DEVICE="1" ;;
   esac
   case "$LLAMA_HELP" in
     *"--load-mode"*) LLAMA_OLD_LOAD_MODE="1" ;;
@@ -663,6 +730,7 @@ PORT="\${PORT:-${PORT}}"
 CTX="\${CTX:-${CONTEXT}}"
 NGL="\${NGL:-${NGL}}"
 MTP="\${MTP:-${M_MTP}}"
+LLAMA_HAS_DEVICE="${LLAMA_HAS_DEVICE}"
 DEFAULT_LLAMA="${LLAMA_SERVER:-llama-server}"
 LLAMA="\${LLAMA_SERVER_BIN:-\$DEFAULT_LLAMA}"
 
@@ -673,6 +741,9 @@ if [ "${LLAMA_DEFER_PLE}" = "1" ]; then args+=(--defer-ple); fi
 if [ "${LLAMA_OLD_LOAD_MODE}" = "1" ]; then args+=(--load-mode mmap --lazy-mode on); fi
 if [ -n "\$PLE" ]; then args+=("${LLAMA_SHARD_FLAG}" "\$PLE"); fi
 if [ -n "\$MMPROJ" ]; then args+=(--mmproj "\$MMPROJ"); fi
+if [ -n "\${LLAMA_DEVICE:-}" ] && [ "\$LLAMA_HAS_DEVICE" = "1" ]; then
+  args+=(--device "\$LLAMA_DEVICE")
+fi
 if [ "\$MTP" = "1" ]; then
   if [ "${LLAMA_MTP_STYLE}" = "old" ]; then
     args+=(--spec-type draft-mtp --spec-draft-n-max 2)
@@ -698,12 +769,20 @@ Download:  ${M_DOWNLOAD} GB
 Engram:    ${M_ENGRAAM}
 Notes:     ${M_NOTES}
 
-Next:
-  source "${ENV_SCRIPT}"
-  "${START_SCRIPT}"          # starts llama-server on 127.0.0.1:${PORT}
-  curl http://127.0.0.1:${PORT}/health
+Model files (persistent; NOT re-downloaded on restart):
+  ${MODEL_DIR}
+  llama.cpp: ${M_DIR}
+  Shifter:   ${MODEL_DIR}/qwen4-shifter
 
-Then run the agent:
+Switch runtime (auto: eGPU -> llama.cpp, iGPU -> Shifter if installed):
+  ./scripts/runtime.sh status
+  ./scripts/runtime.sh select auto
+  ./scripts/runtime.sh run -- pi
+
+Or start one directly:
+  source "${ENV_SCRIPT}"
+  "${START_SCRIPT}"          # llama-server on 127.0.0.1:${PORT}
+  "${DATA_DIR}/start-active.sh"  # whichever runtime is selected
 EOF
   case "$AGENT" in
     pi_rust) echo "  pi --provider llamacpp --model ${MODEL_ALIAS}" ;;
@@ -711,9 +790,21 @@ EOF
     opencode_rust) echo "  opencode-rust   # add an OpenAI-compatible provider at http://127.0.0.1:${PORT}/v1" ;;
     opencode) echo "  opencode   # add an OpenAI-compatible provider at http://127.0.0.1:${PORT}/v1" ;;
   esac
+  if [ "$WITH_SHIFTER" = "1" ]; then
+    cat <<EOF
+
+Shifter (second runtime, same Mesa RADV Vulkan stack):
+  source "${DATA_DIR}/shifter-env.sh"
+  "${DATA_DIR}/start-shifter.sh"   # OpenAI-compatible server on 127.0.0.1:${SHIFTER_PORT}
+  model: qwen4-35b-a3b-shifter
+EOF
+  fi
+  if [ "$TUNE_UMA" = "1" ]; then
+    echo "  UMA: run ./scripts/amd-uma.sh --check after reboot"
+  fi
   cat <<EOF
 
-Docs: docs/laptops.md, docs/quantizations.md, docs/agents.md
+Docs: docs/laptops.md, docs/quantizations.md, docs/agents.md, docs/shifter.md, docs/amd-uma.md, docs/models.md
 ────────────────────────────────────────────────────────────
 EOF
 }
@@ -726,6 +817,14 @@ main() {
   say "free-pi-llm ${VERSION}"
   say "Platform: ${PLATFORM} · RAM: ${RAM_GB} GB · Agent: ${AGENT} · Runtime: ${RUNTIME}"
   [ "$AMD7040" = "1" ] && say "Detected Framework 13 AMD 7040 / Radeon 780M"
+
+  if [ "$WITH_SHIFTER" = "1" ]; then
+    [ "$AMD7040" = "1" ] || die "--with-shifter needs an AMD 7040 / Radeon 780M"
+    [ "$RAM_GB" -ge 64 ] || die "--with-shifter needs at least 64 GB RAM; detected ${RAM_GB} GB"
+  fi
+  if [ "$TUNE_UMA" = "1" ]; then
+    [ "$AMD7040" = "1" ] || die "--tune-uma needs an AMD 7040 / Radeon 780M"
+  fi
 
   if [ "$RUNTIME" = "mlx" ]; then
     choose_profile
@@ -757,9 +856,43 @@ main() {
   write_env
   write_start_script
 
+  if [ "$WITH_SHIFTER" = "1" ]; then
+    say "Installing shifter-780m alongside llama.cpp..."
+    SHIFTER_ARGS=(--model-dir "${MODEL_DIR}/qwen4-shifter" --port "$SHIFTER_PORT")
+    [ "$NO_MODEL" = "1" ] && SHIFTER_ARGS+=(--no-model)
+    [ "$DRY_RUN" = "1" ] && SHIFTER_ARGS+=(--dry-run)
+    [ "$ASSUME_YES" = "1" ] && SHIFTER_ARGS+=(--yes)
+    [ "$FORCE" = "1" ] && SHIFTER_ARGS+=(--force)
+    run "$ROOT/scripts/install-shifter.sh" "${SHIFTER_ARGS[@]}"
+  fi
+
+  if [ "$RUNTIME" != "mlx" ]; then
+    say "Selecting runtime (auto: eGPU -> llama.cpp, iGPU -> Shifter when installed)..."
+    RUNTIME_ARGS=(--data-dir "$DATA_DIR" --llama-port "$PORT" --shifter-port "$SHIFTER_PORT" select auto)
+    [ "$DRY_RUN" = "1" ] && RUNTIME_ARGS+=(--dry-run)
+    [ "$NO_CONFIG" = "1" ] && RUNTIME_ARGS+=(--no-config)
+    run "$ROOT/scripts/runtime.sh" "${RUNTIME_ARGS[@]}"
+  fi
+
+  if [ "$TUNE_UMA" = "1" ]; then
+    say "Applying unified-memory boot settings..."
+    if [ "$DRY_RUN" = "1" ]; then
+      run "$ROOT/scripts/amd-uma.sh" --apply --yes --dry-run
+    else
+      run "$ROOT/scripts/amd-uma.sh" --apply --yes
+    fi
+  fi
+
   if [ "$VERIFY" = "1" ] && [ "$DRY_RUN" = "0" ]; then
-    say "Starting server for verification..."
-    "$START_SCRIPT" >"${DATA_DIR}/server.log" 2>&1 &
+    if [ -f "$DATA_DIR/runtime.env" ]; then
+      # shellcheck disable=SC1090
+      . "$DATA_DIR/runtime.env"
+      PORT="${FREE_PI_PORT:-$PORT}"
+    fi
+    VERIFY_START="$DATA_DIR/start-active.sh"
+    [ -x "$VERIFY_START" ] || VERIFY_START="$START_SCRIPT"
+    say "Starting selected runtime for verification..."
+    "$VERIFY_START" >"${DATA_DIR}/server.log" 2>&1 &
     SERVER_PID="$!"
     HEALTH_OK="0"
     i=0
