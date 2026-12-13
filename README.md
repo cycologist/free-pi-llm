@@ -37,15 +37,17 @@ Qwen4‑35B‑A3B is **35B total / 3B active**, plus a **20.48B‑parameter n‑
 |---|---|---:|---:|---|
 | **32 GB, Framework 13 AMD** | **GSQ‑RCO `IQ3_XXS`** + Q8 Engram on SSD | ≈15.5 GB | 37.3 GB total | 100.2% of BF16 benchmark average; fits a 16 GB iGPU UMA buffer. |
 | **32 GB, Mac** | **Unsloth `UD-IQ4_XS`** | 20.5 GB | 32.0 GB | Safe with macOS wired-memory limits; KLD 0.0532. |
-| **32 GB, max quality** | **Unsloth `UD-Q4_K_XL`** | 24.7 GB | 36.2 GB | KLD 0.0375; tight on 32 GB, raise the macOS wired limit or close apps. |
+| **32 GB, max quality** | **Unsloth `UD-Q4_K_XL`** | 24.7 GB | 36.2 GB | KLD 0.0375 with IQ4_NL; tight on 32 GB, raise the macOS wired limit or close apps. |
+| **32 GB, high-accuracy Engram** | **Unsloth `UD-Q4_K_XL` + Q8** | 24.7 GB | 46.4 GB | KLD 0.0352; +10.2 GB download, same resident RAM. Below Q4, spend the bytes on the backbone instead. |
 | **64 GB, balanced** | **Unsloth `UD-Q6_K_XL`** | 30.5 GB | 52.2 GB | KLD 0.0247; Q8 Engram already bundled. |
+| **64 GB, headroom** | **Unsloth `UD-Q4_K_XL` + Q8** | 24.7 GB | 46.4 GB | KLD 0.0352; 5.8 GB less resident/download than Q6 if context/headroom matters. |
 | **64 GB, max quality** | **Unsloth `UD-Q8_K_XL`** | 40.5 GB | 62.3 GB | KLD 0.0171; best GGUF quality in the published table. |
 | **64 GB, Apple MLX** | **oQ6e** or **oQ8e** | 30.8 / 39.0 GB with SSD Engram offload | 48.7 / 62.1 GB | oQ is Apple-only; mixed precision with a separate Engram policy. |
 | **96 GB, Framework AMD** | **Unsloth `UD-Q6_K_XL`** + 64 GiB GTT | 30.5 GB | 52.2 GB | **Recommended default:** KLD 0.0247 with speed/headroom for 128K context. |
 | **96 GB, max quality** | **Unsloth `UD-Q8_K_XL`** | 40.5 GB | 62.3 GB | Lowest KLD 0.0171; use if you accept lower decode speed and less headroom. |
 | **96 GB, Framework AMD, speed** | **Shifter `SHI4` + Q8 Engram** | ~22.9 GB | ~44 GB | 780M-specific Vulkan kernels; custom format, keep llama.cpp as fallback. |
 
-**Engram rule of thumb:** **Q8_0 (21.76 GB) is the sweet spot.** BF16 (40.96 GB) showed no measurable KLD gain over Q8_0 in Unsloth’s tests. IQ4_NL (11.52 GB) costs about +6% mean KLD on a Q4 model. Keep the Engram on SSD unless you have RAM to spare.
+**Engram rule of thumb:** **Q8_0 (21.76 GB) is the highest useful precision.** BF16 (40.96 GB) showed no measurable KLD gain over Q8_0 in Unsloth’s tests. IQ4_NL (11.52 GB) costs about +6% mean KLD on a Q4 model. Upgrade the Engram only at Q4 or above; below Q4 the same bytes are better spent moving the backbone up a tier. GSQ‑RCO + Q8 is the validated sub‑4‑bit exception. Keep the Engram on SSD unless you have RAM to spare.
 
 **Speed rule of thumb:** use **MTP speculative decoding**. On current upstream llama.cpp that is `--spec-type mtp:n_max=2`; older builds use `--spec-type draft-mtp --spec-draft-n-max 2`. Unsloth measured 1.2–1.4× decode speedups; Qwen’s updated MTP weights are in current GGUF/MLX builds.
 

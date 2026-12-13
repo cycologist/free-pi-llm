@@ -48,6 +48,7 @@ M_EXCLUDE=""
 M_RESIDENT=""
 M_DOWNLOAD=""
 M_ENGRAAM=""
+M_EXTERNAL_ENGRAM="0"
 M_MTP="1"
 M_NOTES=""
 
@@ -90,6 +91,8 @@ Options:
                       safe64, max64, mac32, mac64
   --runtime NAME      llama.cpp (default) or mlx (Apple Silicon, 64 GB+)
   --engram NAME       bundled (default), q8, q5, iq4, bf16
+                      q8 is the highest useful precision; bf16 adds 19.2 GB
+                      with no measured quality gain over q8
   --model-dir DIR     default: ~/.local/share/free-pi-llm/models
   --port N            default: 8080
   --context N         default: 32768
@@ -115,6 +118,12 @@ Profiles:
   max64       Unsloth UD-Q8_K_XL (40.5 GB resident, 62.3 GB download)
   mac32       same as safe32
   mac64       same as safe64
+
+Engram-upgrade combos (add --engram q8):
+  safe32      20.5 GB resident / 42.2 GB download (UD-IQ4_XS + Q8)
+  balanced32  24.7 GB resident / 46.4 GB download (UD-Q4_K_XL + Q8)
+  safe64      already bundled Q8 (30.5 GB resident / 52.2 GB download)
+  amd32       already ships Q8 (15.5 GB resident / 37.3 GB download)
 EOF
 }
 
@@ -211,7 +220,7 @@ disk_free_gb() {
 select_model() {
   M_REPO=""; M_SUBDIR=""; M_VARIANT=""; M_MAIN_REL=""; M_PLE_REL=""
   M_INC1=""; M_INC2=""; M_INC3=""; M_EXCLUDE=""; M_RESIDENT=""; M_DOWNLOAD=""
-  M_ENGRAAM=""; M_MTP="1"; M_NOTES=""
+  M_ENGRAAM=""; M_EXTERNAL_ENGRAM="0"; M_MTP="1"; M_NOTES=""
 
   case "$PROFILE" in
     safe32|mac32)
@@ -271,6 +280,7 @@ select_model() {
       iq4) M_ENGRAAM="IQ4_NL 11.52 GB"; M_PLE_REL="engram/Qwen4-35B-A3B-engram-IQ4_NL.gguf_file" ;;
       bf16) M_ENGRAAM="BF16 40.96 GB"; M_PLE_REL="engram/Qwen4-35B-A3B-engram-BF16.gguf_file" ;;
     esac
+    M_EXTERNAL_ENGRAM="1"
     M_EXCLUDE="${M_VARIANT}/*-00002-of-00002.gguf"
     M_INC2="engram/*$(echo "$M_PLE_REL" | sed 's|.*engram-||; s|\.gguf_file||')*"
     M_PLE="${M_DIR}/${M_PLE_REL}"
@@ -502,10 +512,12 @@ install_mlx_runtime() {
 
 model_complete() {
   [ -f "$M_MAIN" ] || return 1
-  case "$M_MAIN" in
-    *-00001-of-00002.gguf)
-      [ -f "${M_MAIN%-00001-of-00002.gguf}-00002-of-00002.gguf" ] || return 1 ;;
-  esac
+  if [ "$M_EXTERNAL_ENGRAM" != "1" ]; then
+    case "$M_MAIN" in
+      *-00001-of-00002.gguf)
+        [ -f "${M_MAIN%-00001-of-00002.gguf}-00002-of-00002.gguf" ] || return 1 ;;
+    esac
+  fi
   if [ -n "$M_PLE" ]; then
     [ -f "$M_PLE" ] || return 1
   fi
@@ -527,7 +539,11 @@ download_model() {
   FREE_GB="$(disk_free_gb "$CHECK_DIR" || true)"
   NEED_GB="$(printf '%s' "$M_DOWNLOAD" | awk '{printf "%d", $1 + 10}')"
   if [ -n "$FREE_GB" ] && [ "$FREE_GB" -lt "$NEED_GB" ]; then
-    die "not enough disk: ${FREE_GB} GB free, need about ${NEED_GB} GB in $MODEL_DIR"
+    if [ "$DRY_RUN" = "1" ]; then
+      warn "dry-run: only ${FREE_GB} GB free, need about ${NEED_GB} GB in $MODEL_DIR"
+    else
+      die "not enough disk: ${FREE_GB} GB free, need about ${NEED_GB} GB in $MODEL_DIR"
+    fi
   fi
   if [ "$ASSUME_YES" = "0" ] && [ "$DRY_RUN" = "0" ]; then
     printf 'Download %s GB for %s (%s)? [y/N] ' "$M_DOWNLOAD" "$PROFILE" "$M_ENGRAAM"
@@ -836,6 +852,13 @@ main() {
         [ "$RAM_GB" -ge 64 ] || die "profile $PROFILE needs 64 GB; detected ${RAM_GB} GB (use safe32/amd32)" ;;
     esac
     select_model
+  fi
+
+  if [ "$ENGRAM" = "bf16" ]; then
+    warn "BF16 Engram adds 19.2 GB over Q8_0 with no measured KLD gain; use --engram q8."
+  fi
+  if [ "$ENGRAM" != "bundled" ] && [ "$M_REPO" != "unsloth/Qwen4-35B-A3B-GGUF" ]; then
+    warn "--engram ${ENGRAM} is ignored for profile ${PROFILE}; it already ships a Q8 Engram."
   fi
 
   say "Profile: ${PROFILE}"

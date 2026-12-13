@@ -101,6 +101,51 @@ class DataContract(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--with-shifter", result.stdout)
         self.assertIn("--tune-uma", result.stdout)
+        self.assertIn("Engram-upgrade combos", result.stdout)
+
+    def test_install_engram_upgrade_sizes_and_external_shard(self) -> None:
+        cases = (("safe32", "42.2"), ("balanced32", "46.4"))
+        for profile, download in cases:
+            with tempfile.TemporaryDirectory() as tmp:
+                env = os.environ.copy()
+                env["HOME"] = tmp
+                result = subprocess.run(
+                    [
+                        "bash", str(ROOT / "scripts" / "install.sh"),
+                        "--dry-run", "--profile", profile, "--engram", "q8",
+                        "--model-dir", str(Path(tmp) / "models"),
+                        "--no-config", "--skip-llama",
+                    ],
+                    capture_output=True, text=True, check=False, env=env,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"Download: {download} GB", result.stdout)
+                self.assertIn("engram/*Q8_0*", result.stdout)
+                self.assertIn("--exclude", result.stdout)
+
+    def test_external_engram_is_complete_without_bundled_second_shard(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            model = Path(tmp) / "models" / "Qwen4-35B-A3B-GGUF"
+            main = model / "UD-IQ4_XS" / "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
+            engram = model / "engram" / "Qwen4-35B-A3B-engram-Q8_0.gguf_file"
+            main.parent.mkdir(parents=True)
+            engram.parent.mkdir(parents=True)
+            main.touch()
+            engram.touch()
+            env = os.environ.copy()
+            env["HOME"] = tmp
+            result = subprocess.run(
+                [
+                    "bash", str(ROOT / "scripts" / "install.sh"),
+                    "--dry-run", "--profile", "safe32", "--engram", "q8",
+                    "--model-dir", str(Path(tmp) / "models"),
+                    "--no-config", "--skip-llama",
+                ],
+                capture_output=True, text=True, check=False, env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Model already present; skipping download", result.stdout)
+            self.assertNotIn("hf download", result.stdout)
 
     @unittest.skipUnless(sys.platform.startswith("linux"), "AMD GTT check is Linux-only")
     def test_amd_uma_check_is_read_only(self) -> None:

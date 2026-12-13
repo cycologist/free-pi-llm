@@ -30,8 +30,16 @@ The model store is:
 ├── UD-IQ4_XS/                          # profile safe32 (32 GB)
 ├── UD-Q4_K_XL/                         # profile balanced32
 ├── UD-Q8_K_XL/                         # profile max64
+├── engram/                             # external Engram (only with --engram)
+│   └── Qwen4-35B-A3B-engram-Q8_0.gguf_file
 └── Qwen4-35B-A3B-GSQ-RCO-GGUF/         # profile amd32/gsq (32 GB 780M)
 ```
+
+When you use `--engram q8` (or `q5`, `iq4`, `bf16`), the Engram is a separate
+file under `engram/`, and the bundled `*-00002-of-00002.gguf` shard is not
+downloaded. `FREE_PI_MODEL` points at the main shard; `FREE_PI_PLE` points at
+the external Engram. The installer recognises that combination as complete on
+later runs, so it does not re-download.
 
 The exact main file is exported as `FREE_PI_MODEL` in
 `~/.local/share/free-pi-llm/env.sh`.
@@ -73,6 +81,36 @@ memory and download.
 Shifter is selected for the integrated 780M. Attach an eGPU and the auto rule
 switches to llama.cpp Vulkan, which uses the same GGUF files listed above.
 Nothing needs to be downloaded again.
+
+### Higher-accuracy Engram combinations
+
+The installer can replace the bundled IQ4_NL/Q5_1 Engram without changing the
+resident RAM, because the table stays on SSD:
+
+```bash
+# 32 GB, safe resident set: UD-IQ4_XS + Q8_0
+./scripts/install.sh --profile safe32 --engram q8
+#   20.5 GB resident, 42.2 GB download, estimated KLD ~0.050
+
+# 32 GB, quality-first if 24.7 GB resident fits: UD-Q4_K_XL + Q8_0
+./scripts/install.sh --profile balanced32 --engram q8
+#   24.7 GB resident, 46.4 GB download, KLD 0.0352
+
+# 64 GB default already ships Q8_0 (no flag needed)
+./scripts/install.sh --profile safe64
+#   30.5 GB resident, 52.2 GB download, KLD 0.0247
+
+# AMD 7040 default already ships Q8_0 (no flag needed)
+./scripts/install.sh --profile amd32
+#   15.5 GB resident, 37.3 GB download
+```
+
+Use `q8` as the highest useful precision. `--engram bf16` adds 19.2 GB over
+Q8_0 with no measured KLD gain and is not recommended. `--engram q5` is
+available for a middle ground. On a 32 GB machine, upgrading the Engram only
+pays at Q4 or above; below Q4, spend the bytes on the backbone. See
+[quantizations.md](quantizations.md#41-lower-bit-layers--a-higher-accuracy-engram-does-it-pay)
+for the full combination table.
 
 ## Verify what is on disk
 

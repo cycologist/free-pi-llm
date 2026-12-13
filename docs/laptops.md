@@ -93,14 +93,19 @@ The Engram on SSD does **not** count against the resident budget, but the page c
 | **Framework 13 AMD 7040** | **GSQ‑RCO IQ3_XXS** | Q8_0 SSD | 15.5 GB | 37.3 GB | Fits 16 GB UMA; 100.2% benchmark recovery. |
 | Framework 13 AMD, quality-first | Unsloth UD‑IQ4_XS | IQ4_NL | 20.5 GB | 32.0 GB | Better KLD; may split to CPU if the iGPU can’t hold it. |
 | **Mac, safe** | **Unsloth UD‑IQ4_XS** | IQ4_NL | 20.5 GB | 32.0 GB | Leaves ~11 GB for macOS/context. |
+| Mac, high-accuracy Engram | Unsloth UD‑IQ4_XS | **Q8_0** | 20.5 GB | 42.2 GB | Best table at the same resident RAM; +10.2 GB download. |
 | Mac, max 4-bit | Unsloth UD‑Q4_K_XL | IQ4_NL | 24.7 GB | 36.2 GB | Best 4-bit GGUF; tight. |
+| **Mac, max 4-bit + Q8** | **Unsloth UD‑Q4_K_XL** | **Q8_0** | 24.7 GB | 46.4 GB | KLD 0.0352; the best 32 GB quality combo if 24.7 GB resident fits. |
 | Mac, MLX | oQ4e | 4-bit SSD offload | 22.4 GB | 35.2 GB | Slightly better than UD‑Q4_K_XL; Apple-only. |
+
+**Engram upgrade rule for 32 GB:** going from IQ4_NL to Q8_0 adds **10.24 GB of download and zero resident RAM**. It is worth it at **Q4 or above**; below Q4 the bytes are better spent moving the backbone up. The practical choices are `UD-Q4_K_XL + Q8_0` (24.7 GB resident, 46.4 GB download) if the resident set fits, `UD-IQ4_XS + Q8_0` (20.5 GB / 42.2 GB) if it does not, and **GSQ IQ3_XXS + Q8_0** on the Framework AMD (15.5 GB / 37.3 GB) as the default. BF16 is not worth it: it ties Q8_0 on KLD and adds 19.2 GB.
 
 ### 64 GB
 
 | Platform | Model | Engram | Resident | Download | Why |
 |---|---|---|---:|---:|---|
 | **Any GGUF** | **Unsloth UD‑Q6_K_XL** | Q8_0 bundled | 30.5 GB | 52.2 GB | Best balance; KLD 0.0247. |
+| Any GGUF, headroom | Unsloth UD‑Q4_K_XL | Q8_0 | 24.7 GB | 46.4 GB | KLD 0.0352; 5.8 GB less resident/download than Q6. |
 | Any GGUF, max | Unsloth UD‑Q8_K_XL | Q8_0 bundled | 40.5 GB | 62.3 GB | Lowest KLD 0.0171. |
 | **Mac MLX** | **oQ6e** | 6-bit SSD offload | 30.8 GB | 48.7 GB | Best Apple-only balance. |
 | Mac MLX, max | oQ8e | 8-bit SSD offload | 39.0 GB | 62.1 GB | Highest Apple-only quality. |

@@ -97,9 +97,40 @@ Unsloth’s own summary:
 
 **Recommendation:**
 
-- 32 GB: **IQ4_NL or Q5_1**. The 11.5/15.4 GB table is the difference between fitting and swapping. If you have 4–6 GB of headroom, use Q8_0.
+- 32 GB: **IQ4_NL or Q5_1** if you are memory/disk constrained. If you have 4–6 GB of headroom, use Q8_0.
 - 64 GB: **Q8_0**. It is the quality/disk sweet spot; BF16 is not worth 19 GB extra.
 - Do **not** use a sub-4-bit Engram for coding/agentic work unless you are deliberately trading quality for memory (LookAtMyQuant’s 2.66-bit table is the extreme example).
+
+### 4.1 Lower-bit layers + a higher-accuracy Engram: does it pay?
+
+The tempting combination is “spend less on the backbone, spend more on the Engram.” The sizes below replace the bundled IQ4_NL/Q5_1 table with Q8_0 or BF16; **resident RAM does not change**, because the Engram stays on SSD. Download changes by the difference in table size.
+
+| Backbone + Engram | Download | Resident | Mean KLD | Evidence | Verdict |
+|---|---:|---:|---|---|---|
+| UD‑IQ2_M + Q8_0 | 36.8 GB | 15.1 GB | 0.102–0.106 | est. | Reject: backbone too noisy; IQ1/IQ2 loop. |
+| UD‑Q2_K_XL + Q8_0 | 37.9 GB | 16.2 GB | 0.087–0.091 | est. | Reject. |
+| UD‑IQ3_XXS + Q8_0 | 38.9 GB | 17.2 GB | 0.071–0.074 | est. | Dominated by Q3_K_XL + IQ4_NL. |
+| UD‑Q3_K_XL + Q8_0 | 41.1 GB | 19.4 GB | 0.053–0.055 | est. | No advantage over IQ4_XS + IQ4_NL; +9 GB download. |
+| UD‑IQ4_XS + Q8_0 | 42.2 GB | 20.5 GB | 0.050–0.051 | est. | Only if 20.5 GB resident is the hard limit. |
+| **UD‑Q4_K_XL + Q8_0** | **46.4 GB** | **24.7 GB** | **0.0352** | measured | **Best low-layer + high-Engram combo if 24.7 GB fits.** |
+| UD‑Q5_K_XL + Q8_0 | 49.6 GB | 27.8 GB | ≈0.026–0.027 | est. | Dominated by Q6_K_XL + Q8_0. |
+| **UD‑Q6_K_XL + Q8_0** | **52.2 GB** | **30.5 GB** | **0.0247** | measured | **64 GB default.** |
+| UD‑Q8_K_XL + Q8_0 | 62.3 GB | 40.5 GB | 0.0171 | measured | Maximum GGUF quality; 64 GB with headroom. |
+| UD‑Q4_K_XL + BF16 | 65.6 GB | 24.7 GB | 0.0352 | measured | Reject: +19.2 GB download for no gain over Q8_0. |
+| **GSQ‑RCO IQ3_XXS + Q8_0** | **37.3 GB** | **15.5 GB** | 100.2% benchmark recovery | publisher | **32 GB AMD default.** The 3.25 bpw backbone is the exception: it is validated with Q8, not IQ4. |
+
+KLD estimates use the measured UD‑Q4_K_XL Engram delta as a bracket: 6% relative (0.0375 → 0.0352) and 0.0023 absolute. They are **not** measured for the lower-bit backbones, and the true Engram gain is likely smaller there because backbone error dominates. The ordering and the “reject/dominated” calls do not depend on the exact estimate.
+
+What the combination table says:
+
+- **Q8_0 is the highest useful Engram.** BF16 ties Q8_0 on KLD and costs 19.2 GB more. There is no reason to choose BF16 on a laptop.
+- **The crossover is Q4.** At Q4, upgrading IQ4_NL → Q8_0 cuts KLD from 0.0375 to 0.0352 for +10.24 GB of disk and zero resident RAM. Below Q4, the same +10.24 GB is better spent moving the backbone up a tier:
+  - Q3_K_XL + Q8_0 (41.1 GB download, 19.4 GB resident, ~0.053–0.055) is not better than IQ4_XS + IQ4_NL (32.0 GB, 20.5 GB, 0.0532), and costs 9 GB more download.
+  - IQ4_XS + Q8_0 (42.2 GB, 20.5 GB, ~0.050–0.051) is not better than Q4_K_XL + IQ4_NL (36.2 GB, 24.7 GB, 0.0375). The Q4+IQ4 build is 6 GB smaller and materially better if its 24.7 GB resident set fits.
+  - Q5_K_XL + Q8_0 is squeezed: Q6_K_XL + Q8_0 is only +2.7 GB resident and +2.6 GB download, with lower KLD.
+- **Q4_K_XL + Q8_0 is the sweet spot** when 24.7 GB resident is acceptable: KLD 0.0352, download 46.4 GB, and no extra RAM over Q4+IQ4. On 32 GB it is tight; on 64 GB it is a headroom option.
+- **Q6_K_XL + Q8_0 remains the 64 GB default.** It is 5.8 GB larger resident and download than Q4+Q8, and cuts KLD by 30%.
+- **GSQ‑RCO is the exception below 4 bits.** Its per-tensor search is validated with a Q8 Engram and recovers 100.2% of BF16 on the publisher’s benchmark average; that is why it is the 32 GB Framework AMD default. Do not “upgrade” it to BF16.
 
 ### Why not put the Engram in VRAM?
 
