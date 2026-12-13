@@ -103,3 +103,8 @@ are already in `~/.local/share/free-pi-llm/models/`. They never download.
   `./scripts/runtime.sh select llamacpp`.
 - `stop` refuses to kill an unrecognized process on the port unless `--force`
   is given.
+- If `127.0.0.1:8080` refuses connections, the server exited. Check
+  `~/.local/share/free-pi-llm/server-active.log`. A common cause is a distro
+  `llama-server` that is too old for Qwen4:
+  `unknown pre-tokenizer type: 'qwen4'`. The installer now detects this and
+  builds current llama.cpp from source; on Arch install `vulkan-headers` first.

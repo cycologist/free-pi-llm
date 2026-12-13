@@ -145,7 +145,7 @@ Below IQ3, expect looping on agentic tasks; use `min_p=0.01`, `presence_penalty=
 4. On a 96 GB machine, target **64 GiB GTT**; on 64 GB, **40 GiB**; on 32 GB, **16 GiB**. See [amd-uma.md](amd-uma.md).
 5. The installer counts the 780M UMA carve-out back into installed RAM, so a 64 GB Framework with an 8 GB carve-out is treated as 64 GB, not 60 GB. `--profile safe64` therefore works on a 64 GB Framework without lowering the profile threshold.
 
-### 4.2 Linux prerequisites (Ubuntu/Fedora)
+### 4.2 Linux prerequisites (Ubuntu/Fedora/Arch)
 
 Ubuntu/Debian:
 
@@ -158,8 +158,16 @@ sudo apt install -y build-essential cmake git libvulkan-dev glslc \
 Fedora:
 
 ```bash
-sudo dnf install -y gcc-c++ cmake git vulkan-loader-devel glslc \
-  vulkan-tools python3 python3-pip curl minisign
+sudo dnf install -y gcc-c++ cmake git vulkan-loader-devel vulkan-headers \
+  glslc vulkan-tools python3 python3-pip curl minisign
+```
+
+Arch/CachyOS:
+
+```bash
+sudo pacman -Syu --needed base-devel cmake git curl minisign \
+  vulkan-icd-loader vulkan-headers vulkan-tools vulkan-radeon shaderc \
+  python python-huggingface-hub
 ```
 
 Verify Vulkan:

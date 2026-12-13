@@ -64,6 +64,11 @@ sudo apt update
 sudo apt install -y build-essential cmake git libvulkan-dev glslc \
   vulkan-tools python3 python3-pip curl minisign
 
+# Arch/CachyOS prerequisites
+# sudo pacman -Syu --needed base-devel cmake git curl minisign \
+#   vulkan-icd-loader vulkan-headers vulkan-tools vulkan-radeon shaderc \
+#   python python-huggingface-hub
+
 # Show the plan without changing anything
 ./scripts/install.sh --dry-run
 

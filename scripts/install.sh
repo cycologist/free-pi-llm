@@ -400,11 +400,26 @@ install_hf() {
   fi
 }
 
+llama_supports_qwen4() {
+  local bin="$1"
+  [ -x "$bin" ] || return 1
+  if have strings; then
+    strings "$bin" 2>/dev/null | grep -qx 'qwen4'
+  else
+    tr '\0' '\n' < "$bin" 2>/dev/null | grep -qx 'qwen4'
+  fi
+}
+
 install_llama() {
   if have llama-server && [ "$FORCE" = "0" ]; then
-    LLAMA_SERVER="$(command -v llama-server)"; return
+    LLAMA_SERVER="$(command -v llama-server)"
+    if llama_supports_qwen4 "$LLAMA_SERVER"; then
+      return
+    fi
+    warn "existing llama-server lacks Qwen4 tokenizer support: $LLAMA_SERVER"
+    warn "building current llama.cpp from source; this may take several minutes"
   fi
-  [ "$SKIP_LLAMA" = "1" ] && { warn "--skip-llama set; assuming llama-server is on PATH"; LLAMA_SERVER="llama-server"; return; }
+  [ "$SKIP_LLAMA" = "1" ] && { warn "--skip-llama set; assuming llama-server is on PATH"; LLAMA_SERVER="$(command -v llama-server || echo llama-server)"; return; }
 
   if [ "$APPLE" = "1" ] && have brew; then
     say "Installing llama.cpp via Homebrew..."
@@ -427,7 +442,10 @@ install_llama() {
   if [ "$(uname -s)" = "Linux" ] && [ "$NGL" != "0" ]; then
     VULKAN="ON"
     if ! have glslc; then
-      warn "glslc not found; Vulkan build may fail. Install glslc (glslang-tools) or use --cpu."
+      warn "glslc not found; Vulkan build may fail. Install shaderc/glslang-tools or use --cpu."
+    fi
+    if ! { pkg-config --exists vulkan 2>/dev/null || [ -f /usr/include/vulkan/vulkan.h ]; }; then
+      die "Vulkan headers not found; install vulkan-headers (Arch) or libvulkan-dev (Debian) and retry"
     fi
   fi
   run cmake -S "$SRC" -B "$SRC/build" -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN="$VULKAN" -DGGML_NATIVE=ON
