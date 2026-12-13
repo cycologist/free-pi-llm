@@ -106,7 +106,7 @@ class DataContract(unittest.TestCase):
         self.assertIn("Engram-upgrade combos", result.stdout)
 
     def test_install_engram_upgrade_sizes_and_external_shard(self) -> None:
-        cases = (("safe32", "42.2"), ("balanced32", "46.4"))
+        cases = (("safe32", "42.2"), ("balanced32", "46.4"), ("q5_64", "49.6"))
         for profile, download in cases:
             with tempfile.TemporaryDirectory() as tmp:
                 env = os.environ.copy()

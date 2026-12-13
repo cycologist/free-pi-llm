@@ -118,6 +118,7 @@ Profiles:
   max32       same as balanced32; 32 GB is not enough for Q6/Q8
   amd32/gsq   GSQ-RCO IQ3_XXS + Q8 Engram on SSD (15.5 GB resident)
   safe64      Unsloth UD-Q6_K_XL (30.5 GB resident, 52.2 GB download)
+  q5_64       Unsloth UD-Q5_K_XL (27.8 GB resident, 43.2 GB download)
   max64       Unsloth UD-Q8_K_XL (40.5 GB resident, 62.3 GB download)
   mac32       same as safe32
   mac64       same as safe64
@@ -125,6 +126,7 @@ Profiles:
 Engram-upgrade combos (add --engram q8):
   safe32      20.5 GB resident / 42.2 GB download (UD-IQ4_XS + Q8)
   balanced32  24.7 GB resident / 46.4 GB download (UD-Q4_K_XL + Q8)
+  q5_64       27.8 GB resident / 49.6 GB download (UD-Q5_K_XL + Q8)
   safe64      already bundled Q8 (30.5 GB resident / 52.2 GB download)
   amd32       already ships Q8 (15.5 GB resident / 37.3 GB download)
 EOF
@@ -283,6 +285,14 @@ select_model() {
       M_INC1="UD-Q6_K_XL/*"; M_INC3="mmproj-BF16.gguf"
       M_RESIDENT="30.5"; M_DOWNLOAD="52.2"; M_ENGRAAM="Q8_0 21.76 GB (bundled)"
       M_NOTES="Best 64 GB balance; Q8 Engram bundled."
+      ;;
+    q5_64)
+      M_REPO="unsloth/Qwen4-35B-A3B-GGUF"; M_SUBDIR="Qwen4-35B-A3B-GGUF"
+      M_VARIANT="UD-Q5_K_XL"
+      M_MAIN_REL="UD-Q5_K_XL/Qwen4-35B-A3B-UD-Q5_K_XL-00001-of-00002.gguf"
+      M_INC1="UD-Q5_K_XL/*"; M_INC3="mmproj-BF16.gguf"
+      M_RESIDENT="27.8"; M_DOWNLOAD="43.2"; M_ENGRAAM="Q5_1 15.36 GB (bundled)"
+      M_NOTES="Q5 comparison profile; Q6_K_XL is only +2.7 GB and has lower KLD."
       ;;
     max64)
       M_REPO="unsloth/Qwen4-35B-A3B-GGUF"; M_SUBDIR="Qwen4-35B-A3B-GGUF"
@@ -929,7 +939,7 @@ main() {
   else
     choose_profile
     case "$PROFILE" in
-      safe64|max64)
+      safe64|q5_64|max64)
         [ "$RAM_GB" -ge 64 ] || die "profile $PROFILE needs 64 GB; detected ${RAM_GB} GB (use safe32/amd32)" ;;
     esac
     select_model

@@ -96,6 +96,11 @@ resident RAM, because the table stays on SSD:
 ./scripts/install.sh --profile balanced32 --engram q8
 #   24.7 GB resident, 46.4 GB download, KLD 0.0352
 
+# 64 GB Q5 comparison: UD-Q5_K_XL + Q8_0
+./scripts/install.sh --profile q5_64 --engram q8
+#   27.8 GB resident, 49.6 GB download, estimated KLD ~0.026-0.027
+#   Q6+Q8 is only +2.7 GB and has lower measured KLD; use this only to compare.
+
 # 64 GB default already ships Q8_0 (no flag needed)
 ./scripts/install.sh --profile safe64
 #   30.5 GB resident, 52.2 GB download, KLD 0.0247
