@@ -5,7 +5,7 @@ The repo installs **two servers** that expose the same OpenAI-compatible API:
 | Runtime | Hardware | Port | Provider id | Model id |
 |---|---|---:|---|---|
 | **Shifter‑780M** | Radeon 780M iGPU only | 8081 | `shifter` | `qwen4-35b-a3b-shifter` |
-| **llama.cpp Vulkan** | 780M iGPU **or** eGPU | 8080 | `llamacpp` | `qwen4-35b-a3b` |
+| **llama.cpp Vulkan** | 780M iGPU, eGPU, or both | 8080 | `llamacpp` | `qwen4-35b-a3b` |
 
 `scripts/runtime.sh` chooses one, writes it to
 `~/.local/share/free-pi-llm/runtime.env`, and creates
@@ -29,6 +29,12 @@ The repo installs **two servers** that expose the same OpenAI-compatible API:
 
 # Force llama.cpp onto a specific Vulkan device
 ./scripts/runtime.sh select llamacpp --device Vulkan0
+
+# Use the iGPU and an 8 GB eGPU together (layer split 6:1)
+./scripts/runtime.sh select llamacpp --device Vulkan0,Vulkan1 --tensor-split 6,1
+
+# Change the split: 7,1 gives the eGPU less; 5,1 gives it more
+./scripts/runtime.sh select llamacpp --device Vulkan0,Vulkan1 --tensor-split 7,1
 
 # Start the selected server in the background and wait for /health
 ./scripts/runtime.sh start
@@ -60,13 +66,37 @@ after `--` go to the agent.
 2. Otherwise, if `start-shifter.sh` exists, select `shifter`.
 3. Otherwise select `llamacpp`.
 
-Vulkan device indices are read from `vulkaninfo --summary`. The eGPU is written
-as `LLAMA_DEVICE=Vulkan1` (or whichever index it has), so llama.cpp does not
-split layers across the iGPU and eGPU.
+Vulkan device indices are read from `vulkaninfo --summary`. When both the 780M
+and an eGPU are present, `select auto` writes both devices, for example:
 
-If you attach or detach the eGPU, just start/run again, or re-run
-`./scripts/runtime.sh select auto`. The model files are unchanged and are not
-downloaded again.
+```bash
+LLAMA_DEVICE="Vulkan0,Vulkan1"
+LLAMA_TENSOR_SPLIT="6,1"
+LLAMA_SPLIT_MODE="layer"
+```
+
+The split is derived from the memory reported by
+`llama-server --list-devices`: an 8 GB eGPU gets roughly one seventh of the
+layers, while the 780M keeps the rest in GTT. This is useful for a 30 GB Qwen4
+model, which does not fit in 8 GB alone.
+
+An eGPU with enough VRAM can still be selected alone:
+
+```bash
+./scripts/runtime.sh select llamacpp --device Vulkan1
+```
+
+An 8 GB eGPU cannot hold the 30 GB Qwen4 model by itself; use the hybrid split.
+
+If you attach or detach the eGPU, stop the server, re-run
+`./scripts/runtime.sh select auto`, then start it again. The model files are
+unchanged and are not downloaded again.
+
+To ignore eGPU detection on a machine where it is unreliable:
+
+```bash
+FREE_PI_IGNORE_EGPU=1 ./scripts/runtime.sh select auto
+```
 
 If `vulkaninfo` is unavailable or the index is wrong, override it:
 
@@ -81,6 +111,9 @@ To deliberately use the iGPU while an eGPU is attached:
 ```bash
 ./scripts/runtime.sh select llamacpp --device Vulkan0
 ```
+
+`runtime.sh status` shows the selected devices and split. The interactive
+`mypi` launcher detects an iGPU/eGPU pair and asks whether to use both.
 
 ## Manual equivalent
 

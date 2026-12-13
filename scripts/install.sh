@@ -787,7 +787,7 @@ detect_llama_caps() {
     *"--defer-ple"*) LLAMA_DEFER_PLE="1" ;;
   esac
   case "$LLAMA_HELP" in
-    *"--device dev1,dev2"*) LLAMA_HAS_DEVICE="1" ;;
+    *"--device"*) LLAMA_HAS_DEVICE="1" ;;
   esac
   case "$LLAMA_HELP" in
     *"--load-mode"*) LLAMA_OLD_LOAD_MODE="1" ;;
@@ -848,6 +848,9 @@ PORT="\${PORT:-${PORT}}"
 CTX="\${CTX:-${CONTEXT}}"
 NGL="\${NGL:-${NGL}}"
 MTP="\${MTP:-${M_MTP}}"
+LLAMA_TENSOR_SPLIT="\${LLAMA_TENSOR_SPLIT:-}"
+LLAMA_SPLIT_MODE="\${LLAMA_SPLIT_MODE:-layer}"
+LLAMA_MAIN_GPU="\${LLAMA_MAIN_GPU:-}"
 LLAMA_HAS_DEVICE="${LLAMA_HAS_DEVICE}"
 DEFAULT_LLAMA="${LLAMA_SERVER:-llama-server}"
 LLAMA="\${LLAMA_SERVER_BIN:-\$DEFAULT_LLAMA}"
@@ -861,6 +864,15 @@ if [ -n "\$PLE" ]; then args+=("${LLAMA_SHARD_FLAG}" "\$PLE"); fi
 if [ -n "\$MMPROJ" ]; then args+=(--mmproj "\$MMPROJ"); fi
 if [ -n "\${LLAMA_DEVICE:-}" ] && [ "\$LLAMA_HAS_DEVICE" = "1" ]; then
   args+=(--device "\$LLAMA_DEVICE")
+fi
+if [ -n "\${LLAMA_TENSOR_SPLIT:-}" ] && [ "\$LLAMA_HAS_DEVICE" = "1" ]; then
+  args+=(--tensor-split "\$LLAMA_TENSOR_SPLIT")
+fi
+if [ -n "\${LLAMA_SPLIT_MODE:-}" ] && [ "\$LLAMA_HAS_DEVICE" = "1" ]; then
+  args+=(--split-mode "\$LLAMA_SPLIT_MODE")
+fi
+if [ -n "\${LLAMA_MAIN_GPU:-}" ] && [ "\$LLAMA_HAS_DEVICE" = "1" ]; then
+  args+=(--main-gpu "\$LLAMA_MAIN_GPU")
 fi
 if [ "\$MTP" = "1" ]; then
   if [ "${LLAMA_MTP_STYLE}" = "old" ]; then

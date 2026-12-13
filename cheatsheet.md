@@ -35,6 +35,81 @@ tail -f ~/.local/share/free-pi-llm/server-active.log
 
 `runtime.sh start` starts the currently selected runtime. `runtime.sh stop` stops the process listening on port 8080.
 
+## Use the 8 GB eGPU as well
+
+With the RX 7600M eGPU attached, list the Vulkan devices:
+
+```bash
+llama-server --list-devices
+```
+
+On this Framework setup:
+
+```text
+Vulkan0: AMD Radeon 780M Graphics (iGPU)
+Vulkan1: AMD Radeon RX 7600M (eGPU)
+```
+
+Use both with a layer split:
+
+```bash
+cd ~/python/free_pi_llm
+./scripts/runtime.sh stop
+./scripts/runtime.sh select llamacpp \
+  --device Vulkan0,Vulkan1 \
+  --tensor-split 6,1
+./scripts/runtime.sh start
+```
+
+`6,1` gives the eGPU about one seventh of the model layers, roughly 4–5 GB,
+and leaves the rest on the 780M/GTT. This is the safe split for a 30 GB Qwen4
+model on an 8 GB eGPU.
+
+Adjust the split if needed:
+
+```bash
+# Less eGPU memory: 7/8 of layers on the iGPU
+./scripts/runtime.sh select llamacpp --device Vulkan0,Vulkan1 --tensor-split 7,1
+
+# More eGPU memory: 5/6 of layers on the iGPU
+./scripts/runtime.sh select llamacpp --device Vulkan0,Vulkan1 --tensor-split 5,1
+```
+
+Use the iGPU only:
+
+```bash
+./scripts/runtime.sh select llamacpp --device Vulkan0
+```
+
+Do not select the 8 GB eGPU alone for this model:
+
+```bash
+# This will not fit a 30 GB Qwen4 Q6 model.
+# ./scripts/runtime.sh select llamacpp --device Vulkan1
+```
+
+Check the active devices and split:
+
+```bash
+./scripts/runtime.sh status
+grep -E 'LLAMA_DEVICE|LLAMA_TENSOR_SPLIT|LLAMA_SPLIT_MODE' \
+  ~/.local/share/free-pi-llm/runtime.env
+```
+
+Verify both GPUs received layers:
+
+```bash
+grep 'assigned to device Vulkan' \
+  ~/.local/share/free-pi-llm/server-active.log
+```
+
+`mypi` detects the iGPU/eGPU pair automatically and asks whether to use both.
+Override the automatic split for one launch:
+
+```bash
+FREE_PI_EGPU_SPLIT=7,1 mypi
+```
+
 ## Run regular Pi with local Qwen4
 
 The model is already registered as provider `llamacpp`:

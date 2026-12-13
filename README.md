@@ -116,6 +116,9 @@ sudo reboot
 ./scripts/runtime.sh select shifter
 ./scripts/runtime.sh select llamacpp
 
+# eGPU attached: use the 780M and the eGPU together with a layer split
+./scripts/runtime.sh select llamacpp --device Vulkan0,Vulkan1 --tensor-split 6,1
+
 # Already have llama.cpp? Add only the second runtime
 ./scripts/install-shifter.sh
 

@@ -15,6 +15,11 @@ RUNTIME="$REPO/scripts/runtime.sh"
 DATA_DIR="${FREE_PI_DATA:-$HOME/.local/share/free-pi-llm}"
 RUNTIME_ENV="$DATA_DIR/runtime.env"
 RUST_PI_EXT="$HOME/.local/share/free-pi-llm/rust-pi-extensions/pi-context-paging/src/index.ts"
+LLAMA_LIST_BIN="${LLAMA_SERVER_BIN:-}"
+[ -n "$LLAMA_LIST_BIN" ] || LLAMA_LIST_BIN="$(command -v llama-server 2>/dev/null || true)"
+EGPU_SPLIT="${FREE_PI_EGPU_SPLIT:-}"
+IGPU_DEV=""
+EGPU_DEV=""
 
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -49,6 +54,25 @@ healthy() {
 	curl -fsS --max-time 2 "$HEALTH_URL" >/dev/null 2>&1
 }
 
+detect_vulkan_pair() {
+	IGPU_DEV=""
+	EGPU_DEV=""
+	[ -n "$LLAMA_LIST_BIN" ] && [ -x "$LLAMA_LIST_BIN" ] || return 0
+	local out line dev
+	out="$("$LLAMA_LIST_BIN" --list-devices 2>/dev/null || true)"
+	while IFS= read -r line; do
+		case "$line" in *Vulkan[0-9]*:*) ;; *) continue ;; esac
+		dev="${line%%:*}"
+		dev="${dev//[[:space:]]/}"
+		case "$dev" in Vulkan[0-9]*) ;; *) continue ;; esac
+		if printf '%s' "$line" | grep -qiE '780M|Phoenix'; then
+			[ -n "$IGPU_DEV" ] || IGPU_DEV="$dev"
+		else
+			[ -n "$EGPU_DEV" ] || EGPU_DEV="$dev"
+		fi
+	done <<< "$out"
+}
+
 [ -x "$RUNTIME" ] || die "runtime.sh not found at $RUNTIME (set FREE_PI_LLM_HOME)"
 
 load_runtime_env
@@ -56,6 +80,8 @@ load_runtime_env
 printf 'free-pi-llm launcher\n'
 printf '  server: %s\n' "$HEALTH_URL"
 printf '  model:  %s / %s\n\n' "$PROVIDER" "$MODEL"
+
+detect_vulkan_pair
 
 STARTED=0
 if healthy; then
@@ -65,6 +91,18 @@ if healthy; then
 	fi
 else
 	if ask_yes "Start the local model server?" y; then
+		if [ -n "$IGPU_DEV" ] && [ -n "$EGPU_DEV" ]; then
+			printf 'Detected iGPU %s and eGPU %s.\n' "$IGPU_DEV" "$EGPU_DEV"
+			if ask_yes "Use the eGPU together with the iGPU?" y; then
+				if [ -n "$EGPU_SPLIT" ]; then
+					"$RUNTIME" select llamacpp --device "$IGPU_DEV,$EGPU_DEV" --tensor-split "$EGPU_SPLIT" --quiet
+				else
+					"$RUNTIME" select llamacpp --device "$IGPU_DEV,$EGPU_DEV" --quiet
+				fi
+			else
+				"$RUNTIME" select llamacpp --device "$IGPU_DEV" --quiet
+			fi
+		fi
 		"$RUNTIME" start
 		STARTED=1
 		load_runtime_env

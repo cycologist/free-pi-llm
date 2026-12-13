@@ -27,6 +27,9 @@ LLAMA_PORT="${FREE_PI_LLAMA_PORT:-8080}"
 SHIFTER_PORT="${FREE_PI_SHIFTER_PORT:-8081}"
 START_TIMEOUT="${FREE_PI_START_TIMEOUT:-420}"
 FREE_PI_LLAMA_DEVICE="${FREE_PI_LLAMA_DEVICE:-}"
+FREE_PI_LLAMA_TENSOR_SPLIT="${FREE_PI_LLAMA_TENSOR_SPLIT:-}"
+FREE_PI_LLAMA_SPLIT_MODE="${FREE_PI_LLAMA_SPLIT_MODE:-}"
+FREE_PI_LLAMA_MAIN_GPU="${FREE_PI_LLAMA_MAIN_GPU:-}"
 
 say()  { [ "$QUIET" = "1" ] || printf '%s\n' "$*"; }
 warn() { printf 'warning: %s\n' "$*" >&2; }
@@ -49,7 +52,10 @@ Options:
   --data-dir DIR       runtime data directory (default: ~/.local/share/free-pi-llm)
   --llama-port N       llama.cpp port (default: 8080)
   --shifter-port N     Shifter port (default: 8081)
-  --device NAME        llama.cpp Vulkan device, e.g. Vulkan0 or Vulkan1
+  --device LIST        llama.cpp Vulkan devices, e.g. Vulkan0 or Vulkan0,Vulkan1
+  --tensor-split LIST  layer proportions for multiple devices, e.g. 6,1
+  --split-mode MODE    layer (default), row, tensor, or none
+  --main-gpu N         main Vulkan device index
   --runtime NAME       select/override runtime for run
   --agent NAME         pi (reference, default), rust-pi, omp,
                        opencode_rust, opencode
@@ -64,6 +70,7 @@ Options:
 
 Auto rule:
   * eGPU / second discrete GPU detected -> llama.cpp Vulkan
+  * with iGPU + eGPU, both are used with an automatic layer split
   * integrated 780M only -> Shifter when installed, otherwise llama.cpp
   * override at any time with: runtime.sh select shifter|llamacpp
 
@@ -77,6 +84,7 @@ Examples:
   ./scripts/runtime.sh run --agent rust-pi
   ./scripts/runtime.sh run --agent rust-pi -- --model qwen4-35b-a3b
   ./scripts/runtime.sh select llamacpp --device Vulkan0
+  ./scripts/runtime.sh select llamacpp --device Vulkan0,Vulkan1 --tensor-split 6,1
   ./scripts/runtime.sh stop
 USAGE
 }
@@ -92,6 +100,9 @@ while [ "$#" -gt 0 ]; do
     --llama-port) LLAMA_PORT="${2:-}"; shift 2 ;;
     --shifter-port) SHIFTER_PORT="${2:-}"; shift 2 ;;
     --device) FREE_PI_LLAMA_DEVICE="${2:-}"; shift 2 ;;
+    --tensor-split) FREE_PI_LLAMA_TENSOR_SPLIT="${2:-}"; shift 2 ;;
+    --split-mode) FREE_PI_LLAMA_SPLIT_MODE="${2:-}"; shift 2 ;;
+    --main-gpu) FREE_PI_LLAMA_MAIN_GPU="${2:-}"; shift 2 ;;
     --runtime) RUNTIME_ARG="${2:-}"; shift 2 ;;
     --agent) AGENT="${2:-}"; shift 2 ;;
     --no-start) NO_START="1"; shift ;;
@@ -126,9 +137,11 @@ IGPU_NAME=""
 EGPU_NAME=""
 HAS_IGPU="0"
 HAS_EGPU="0"
+IGPU_VULKAN=""
 EGPU_VULKAN=""
 
 detect_gpu() {
+  [ "${FREE_PI_IGNORE_EGPU:-0}" = "1" ] && return 0
   [ "$(uname -s)" = "Linux" ] || return 0
   have lspci || return 0
   while IFS= read -r line; do
@@ -146,21 +159,29 @@ detect_gpu() {
   done < <(lspci -Dnn 2>/dev/null || true)
 }
 
-detect_egpu_vulkan() {
-  [ "$HAS_EGPU" = "1" ] || return 0
+detect_vulkan_devices() {
+  [ "$HAS_IGPU$HAS_EGPU" != "00" ] || return 0
   have vulkaninfo || return 0
-  EGPU_VULKAN="$(vulkaninfo --summary 2>/dev/null | awk '
+  local idx name
+  while IFS='|' read -r idx name; do
+    [ -n "$idx" ] || continue
+    if printf '%s' "$name" | grep -qiE '780M|Phoenix|Radeon 780M'; then
+      [ -n "$IGPU_VULKAN" ] || IGPU_VULKAN="Vulkan$idx"
+    else
+      [ -n "$EGPU_VULKAN" ] || EGPU_VULKAN="Vulkan$idx"
+    fi
+  done < <(vulkaninfo --summary 2>/dev/null | awk '
     /GPU[0-9]+:/ { idx=$1; gsub(/[^0-9]/, "", idx) }
     /deviceName/ {
       name=$0
       sub(/^.*deviceName *= */, "", name)
-      if (name !~ /780M|Phoenix|Radeon 780M/) { print "Vulkan" idx "|" name; exit }
+      print idx "|" name
     }
-  ' || true)"
+  ' || true)
 }
 
 detect_gpu
-detect_egpu_vulkan
+detect_vulkan_devices
 
 effective_runtime() {
   case "${1:-auto}" in
@@ -195,19 +216,62 @@ runtime_settings() {
 device_for_llama() {
   if [ -n "$FREE_PI_LLAMA_DEVICE" ]; then
     printf '%s' "$FREE_PI_LLAMA_DEVICE"
+  elif [ -n "$IGPU_VULKAN" ] && [ -n "$EGPU_VULKAN" ]; then
+    printf '%s,%s' "$IGPU_VULKAN" "$EGPU_VULKAN"
   elif [ -n "$EGPU_VULKAN" ]; then
-    printf '%s' "${EGPU_VULKAN%%|*}"
+    printf '%s' "$EGPU_VULKAN"
+  elif [ -n "$IGPU_VULKAN" ]; then
+    printf '%s' "$IGPU_VULKAN"
   fi
+}
+
+auto_tensor_split() {
+  local bin out igpu_mib egpu_mib ratio
+  [ -n "$IGPU_VULKAN" ] && [ -n "$EGPU_VULKAN" ] || return 0
+  bin="${LLAMA_SERVER_BIN:-}"
+  [ -n "$bin" ] || bin="$(command -v llama-server 2>/dev/null || true)"
+  [ -n "$bin" ] && [ -x "$bin" ] || return 0
+  out="$("$bin" --list-devices 2>/dev/null || true)"
+  igpu_mib="$(printf '%s\n' "$out" | sed -nE "s/^[[:space:]]*${IGPU_VULKAN}:.*\(([0-9]+) MiB,.*/\1/p" | head -1)"
+  egpu_mib="$(printf '%s\n' "$out" | sed -nE "s/^[[:space:]]*${EGPU_VULKAN}:.*\(([0-9]+) MiB,.*/\1/p" | head -1)"
+  case "$igpu_mib:$egpu_mib" in *[!0-9:]*|:|*:|:*) return 0 ;; esac
+  [ "$igpu_mib" -gt 0 ] && [ "$egpu_mib" -gt 0 ] || return 0
+  ratio=$((igpu_mib / egpu_mib))
+  [ "$ratio" -ge 1 ] || ratio=1
+  printf '%s,1' "$ratio"
+}
+
+tensor_split_for_llama() {
+  local device="$1" split
+  if [ -n "$FREE_PI_LLAMA_TENSOR_SPLIT" ]; then
+    printf '%s' "$FREE_PI_LLAMA_TENSOR_SPLIT"
+    return 0
+  fi
+  case "$device" in
+    *,*)
+      split="$(auto_tensor_split)"
+      [ -n "$split" ] || split="6,1"
+      printf '%s' "$split"
+      ;;
+  esac
 }
 
 # ---------------------------------------------------------------- config
 
 write_env() {
-  local requested="$1" resolved="$2" provider model port start device
+  local requested="$1" resolved="$2" provider model port start device split mode main
   IFS='|' read -r _ provider model port start <<< "$(runtime_settings "$resolved")"
   device="$(device_for_llama)"
+  split=""
+  mode=""
+  main=""
+  if [ "$resolved" = "llamacpp" ]; then
+    split="$(tensor_split_for_llama "$device")"
+    mode="${FREE_PI_LLAMA_SPLIT_MODE:-layer}"
+    main="${FREE_PI_LLAMA_MAIN_GPU:-}"
+  fi
   if [ "$resolved" = "llamacpp" ] && [ "$HAS_EGPU" = "1" ] && [ -z "$device" ]; then
-    warn "eGPU detected but no Vulkan device index; set FREE_PI_LLAMA_DEVICE=VulkanN to avoid using the iGPU too"
+    warn "eGPU detected but no Vulkan device index; set FREE_PI_LLAMA_DEVICE=VulkanN to choose devices explicitly"
   fi
   if [ "$DRY_RUN" = "1" ]; then
     say "would select: $requested (resolved: $resolved)"
@@ -216,6 +280,9 @@ write_env() {
     say "  baseUrl:  http://127.0.0.1:$port/v1"
     say "  start:    $start"
     [ -n "$device" ] && say "  device:   $device"
+    [ -n "$split" ] && say "  split:    $split"
+    [ -n "$mode" ] && say "  mode:     $mode"
+    [ -n "$main" ] && say "  main-gpu: $main"
     return 0
   fi
   mkdir -p "$DATA_DIR"
@@ -233,6 +300,9 @@ write_env() {
     printf 'export FREE_PI_EGPU="%s"\n' "$HAS_EGPU"
     printf 'export FREE_PI_IGPU="%s"\n' "$HAS_IGPU"
     [ -n "$device" ] && printf 'export LLAMA_DEVICE="%s"\n' "$device"
+    [ -n "$split" ] && printf 'export LLAMA_TENSOR_SPLIT="%s"\n' "$split"
+    [ -n "$mode" ] && printf 'export LLAMA_SPLIT_MODE="%s"\n' "$mode"
+    [ -n "$main" ] && printf 'export LLAMA_MAIN_GPU="%s"\n' "$main"
   } > "$ENV_FILE"
   cat > "$ACTIVE_START" <<ACTIVE
 #!/usr/bin/env bash
@@ -248,6 +318,8 @@ ACTIVE
     say "baseUrl:  http://127.0.0.1:$port/v1"
     say "start:    $ACTIVE_START"
     if [ -n "$device" ]; then say "device:   $device"; fi
+    if [ -n "$split" ]; then say "split:    $split"; fi
+    if [ -n "$mode" ]; then say "mode:     $mode"; fi
   }
 }
 
@@ -393,7 +465,8 @@ case "$ACTION" in
     say "effective:  $EFF"
     say "iGPU:       ${IGPU_NAME:-not detected}"
     say "eGPU:       ${EGPU_NAME:-not detected}"
-    [ -n "$EGPU_VULKAN" ] && say "eGPU Vulkan:${EGPU_VULKAN%%|*} (${EGPU_VULKAN#*|})"
+    [ -n "$IGPU_VULKAN" ] && say "iGPU Vulkan:$IGPU_VULKAN"
+    [ -n "$EGPU_VULKAN" ] && say "eGPU Vulkan:$EGPU_VULKAN"
     say "llama.cpp:  $([ -x "$LLAMA_START" ] && echo yes || echo no) ($LLAMA_START)"
     say "shifter:    $([ -x "$SHIFTER_START" ] && echo yes || echo no) ($SHIFTER_START)"
     if [ -f "$ENV_FILE" ]; then
@@ -402,6 +475,8 @@ case "$ACTION" in
       say "baseUrl:    $(. "$ENV_FILE"; printf '%s' "$FREE_PI_BASE_URL")"
       DEVICE_SHOWN="$(. "$ENV_FILE"; printf '%s' "${LLAMA_DEVICE:-}")"
       if [ -n "$DEVICE_SHOWN" ]; then say "device:     $DEVICE_SHOWN"; fi
+      SPLIT_SHOWN="$(. "$ENV_FILE"; printf '%s' "${LLAMA_TENSOR_SPLIT:-}")"
+      if [ -n "$SPLIT_SHOWN" ]; then say "split:      $SPLIT_SHOWN"; fi
       say "health:     $(is_healthy && echo ok || echo down)"
     else
       say "health:     not configured"

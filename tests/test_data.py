@@ -242,6 +242,7 @@ class DataContract(unittest.TestCase):
                 script.chmod(0o755)
             env = os.environ.copy()
             env["HOME"] = str(tmpdir)
+            env["FREE_PI_IGNORE_EGPU"] = "1"
             result = subprocess.run(
                 ["bash", str(ROOT / "scripts" / "runtime.sh"), "--data-dir", str(tmpdir),
                  "--no-config", "select", "auto"],
@@ -260,6 +261,17 @@ class DataContract(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('LLAMA_DEVICE="Vulkan0"',
                           (tmpdir / "runtime.env").read_text(encoding="utf-8"))
+            result = subprocess.run(
+                ["bash", str(ROOT / "scripts" / "runtime.sh"), "--data-dir", str(tmpdir),
+                 "--no-config", "select", "llamacpp", "--device", "Vulkan0,Vulkan1",
+                 "--tensor-split", "6,1"],
+                capture_output=True, text=True, check=False, env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            hybrid_env = (tmpdir / "runtime.env").read_text(encoding="utf-8")
+            self.assertIn('LLAMA_DEVICE="Vulkan0,Vulkan1"', hybrid_env)
+            self.assertIn('LLAMA_TENSOR_SPLIT="6,1"', hybrid_env)
+            self.assertIn('LLAMA_SPLIT_MODE="layer"', hybrid_env)
 
 
 if __name__ == "__main__":
