@@ -94,8 +94,8 @@ Architecture:
 v0.9.0, 2026-11-21). `oh-my-pi` has ~41k stars and a faster release cadence,
 but scores 78 here because upstream `@earendil-works/pi-tui` imports fail.
 `pi_agent_rust` was selected for the measured extension corpus, not for
-popularity. The repo installer adopts it as `pi` and preserves a detected
-TypeScript `pi` as `legacy-pi`.
+popularity. The repo installer installs it as `rust-pi` and leaves the
+reference `pi` as the default harness.
 
 ### 2.2 `oh-my-pi` — best mature Pi fork
 
@@ -200,7 +200,7 @@ Install the **reference** implementation (`pi` or `opencode`) and run your exten
 
 ### If you want a native binary and Pi extensions
 
-1. **`pi_agent_rust`** — start here. Run your extensions; if Tier 3/4 failures appear, port the imports or use the reference.
+1. **`pi_agent_rust`** — install it as `rust-pi`; keep the reference `pi` as the default. Run your extensions on both; if Tier 3/4 failures appear on the Rust port, use the reference.
 2. **`oh-my-pi`** — fallback if you need a larger ecosystem and your extensions avoid upstream `pi-tui` imports.
 3. **`PI-Desktop`** — if you want a GUI and the actual Pi harness.
 
@@ -225,7 +225,7 @@ For Pi:
 pi -e ./my-extension.ts
 
 # pi_agent_rust
-pi -e ./my-extension.ts
+rust-pi -e ./my-extension.ts
 
 # oh-my-pi
 omp -e ./my-extension.ts

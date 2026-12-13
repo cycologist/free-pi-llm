@@ -33,18 +33,22 @@ The repo installs **two servers** that expose the same OpenAI-compatible API:
 # Start the selected server in the background and wait for /health
 ./scripts/runtime.sh start
 
-# Run Pi against the selected server; starts it if needed, stops it afterwards
-./scripts/runtime.sh run -- pi
+# Run regular Pi against the selected server; starts it if needed, stops it
+./scripts/runtime.sh run
+
+# Run the Rust Pi instead
+./scripts/runtime.sh run --agent rust-pi
 
 # Leave a server started by `run` running
-./scripts/runtime.sh run --keep -- pi
+./scripts/runtime.sh run --keep
 
 # Stop whatever is listening on the selected port
 ./scripts/runtime.sh stop
 ```
 
-`run` supports `--agent pi_rust` (default), `omp`, `opencode_rust`, and
-`opencode`. Extra arguments after `--` go to the agent.
+`run` uses regular `pi` by default. `--agent rust-pi` selects the Rust port;
+`omp`, `opencode_rust`, and `opencode` are also supported. Extra arguments
+after `--` go to the agent.
 
 ## Auto rule and eGPU hot-plug
 
@@ -84,7 +88,8 @@ To deliberately use the iGPU while an eGPU is attached:
 source ~/.local/share/free-pi-llm/runtime.env
 ~/.local/share/free-pi-llm/start-active.sh &
 curl http://127.0.0.1:$FREE_PI_PORT/health
-pi --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"
+pi      --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"  # reference
+rust-pi --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"  # Rust port
 ```
 
 `start-shifter.sh`, `start-llm.sh`, and `start-active.sh` only load files that

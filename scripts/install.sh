@@ -7,7 +7,7 @@
 # Bash 3.2 compatible (macOS default). No associative arrays.
 set -euo pipefail
 
-VERSION="1.1.0"
+VERSION="1.2.0"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DATA_DIR="${HOME}/.local/share/free-pi-llm"
 BIN_DIR="${HOME}/.local/bin"
@@ -17,7 +17,7 @@ ENV_SCRIPT="${DATA_DIR}/env.sh"
 MODEL_ALIAS="qwen4-35b-a3b"
 PORT="8080"
 CONTEXT="32768"
-AGENT="pi_rust"
+AGENT="pi"
 PROFILE="auto"
 RUNTIME="llama.cpp"
 ENGRAM="bundled"
@@ -30,6 +30,7 @@ ASSUME_YES="0"
 FORCE="0"
 VERIFY="0"
 WITH_SHIFTER="0"
+WITH_RUST_PI="0"
 TUNE_UMA="0"
 SHIFTER_PORT="8081"
 SHIFTER_CONTEXT="131072"
@@ -86,7 +87,9 @@ Models are downloaded once into the model directory and reused. Starting a
 server or re-running the installer with a complete model does not re-download.
 
 Options:
-  --agent NAME        pi_rust (default), omp, opencode_rust, opencode
+  --agent NAME        pi (reference, default), rust-pi, omp,
+                      opencode_rust, opencode
+  --with-rust-pi      also install pi_agent_rust as `rust-pi` (keeps `pi`)
   --profile NAME      auto (default), safe32, balanced32, max32, amd32, gsq,
                       safe64, max64, mac32, mac64
   --runtime NAME      llama.cpp (default) or mlx (Apple Silicon, 64 GB+)
@@ -144,6 +147,7 @@ while [ "$#" -gt 0 ]; do
     --skip-llama) SKIP_LLAMA="1"; shift ;;
     --verify) VERIFY="1"; shift ;;
     --with-shifter) WITH_SHIFTER="1"; shift ;;
+    --with-rust-pi) WITH_RUST_PI="1"; shift ;;
     --shifter-port) SHIFTER_PORT="${2:-}"; shift 2 ;;
     --tune-uma) TUNE_UMA="1"; shift ;;
     --dry-run) DRY_RUN="1"; shift ;;
@@ -155,11 +159,17 @@ while [ "$#" -gt 0 ]; do
 done
 
 case "$AGENT" in
-  pi_rust|pi-rust|pi) AGENT="pi_rust" ;;
+  pi|reference|pi-ts) AGENT="pi" ;;
+  rust-pi|rust_pi|pi_rust|pi-rust) AGENT="pi_rust" ;;
   omp|oh-my-pi) AGENT="omp" ;;
   opencode_rust|opencode-rust) AGENT="opencode_rust" ;;
   opencode) AGENT="opencode" ;;
   *) die "unsupported agent: $AGENT" ;;
+esac
+case "$AGENT" in
+  pi) AGENT_LABEL="pi" ;;
+  pi_rust) AGENT_LABEL="rust-pi" ;;
+  *) AGENT_LABEL="$AGENT" ;;
 esac
 
 case "$RUNTIME" in
@@ -420,18 +430,51 @@ install_llama() {
   fi
 }
 
+install_reference_pi() {
+  if have pi; then
+    say "Using reference pi: $(command -v pi)"
+    return
+  fi
+  say "Installing reference pi..."
+  if [ "$DRY_RUN" = "1" ]; then
+    say '+ curl -fsSL https://pi.dev/install.sh | sh'
+  else
+    curl -fsSL https://pi.dev/install.sh | sh
+  fi
+}
+
+install_rust_pi() {
+  say "Installing pi_agent_rust as rust-pi..."
+  if ! have minisign; then
+    if [ "$DRY_RUN" = "1" ]; then
+      warn "minisign is required to verify pi_agent_rust releases"
+    else
+      die "minisign is required to verify pi_agent_rust releases; install it (e.g. sudo apt install minisign) and retry"
+    fi
+  fi
+  RUST_PI_DEST="${DATA_DIR}/rust-pi/bin"
+  PI_RUST_ARGS=(--yes --keep-existing-pi --dest "$RUST_PI_DEST")
+  [ "$FORCE" = "1" ] && PI_RUST_ARGS+=(--force)
+  if [ "$DRY_RUN" = "1" ]; then
+    say "+ curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/pi_agent_rust/main/install.sh | bash -s -- ${PI_RUST_ARGS[*]}"
+    say "+ ln -sf <installed pi or pi-rust> ${BIN_DIR}/rust-pi"
+    return
+  fi
+  run mkdir -p "$RUST_PI_DEST" "$BIN_DIR"
+  curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/pi_agent_rust/main/install.sh | bash -s -- "${PI_RUST_ARGS[@]}"
+  RUST_PI_BIN=""
+  for candidate in "${RUST_PI_DEST}/pi" "${RUST_PI_DEST}/pi-rust"; do
+    if [ -x "$candidate" ]; then RUST_PI_BIN="$candidate"; break; fi
+  done
+  [ -n "$RUST_PI_BIN" ] || die "pi_agent_rust installed, but no binary was found in $RUST_PI_DEST"
+  ln -sf "$RUST_PI_BIN" "${BIN_DIR}/rust-pi"
+  say "Rust Pi: ${BIN_DIR}/rust-pi -> ${RUST_PI_BIN}"
+}
+
 install_agent() {
   case "$AGENT" in
-    pi_rust)
-      say "Installing pi_agent_rust..."
-      PI_RUST_ARGS=(--yes --adopt)
-      [ "$FORCE" = "1" ] && PI_RUST_ARGS+=(--force)
-      if [ "$DRY_RUN" = "1" ]; then
-        say "+ curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/pi_agent_rust/main/install.sh | bash -s -- ${PI_RUST_ARGS[*]}"
-      else
-        curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/pi_agent_rust/main/install.sh | bash -s -- "${PI_RUST_ARGS[@]}"
-      fi
-      ;;
+    pi) install_reference_pi ;;
+    pi_rust) install_rust_pi ;;
     omp)
       if have omp && [ "$FORCE" = "0" ]; then say "omp already installed: $(command -v omp)"; return; fi
       say "Installing oh-my-pi (omp)..."
@@ -598,7 +641,7 @@ download_model() {
 merge_models_json() {
   [ "$NO_CONFIG" = "1" ] && return
   case "$AGENT" in
-    pi_rust) TARGET_CFG="${HOME}/.pi/agent/models.json" ;;
+    pi|pi_rust) TARGET_CFG="${HOME}/.pi/agent/models.json" ;;
     omp) TARGET_CFG="${HOME}/.omp/agent/models.json" ;;
     *) return ;;
   esac
@@ -802,16 +845,21 @@ EOF
 }
 
 print_summary() {
+  PI_SUMMARY="${AGENT_LABEL}"
+  if [ "$WITH_RUST_PI" = "1" ] || [ "$AGENT" = "pi_rust" ]; then
+    PI_SUMMARY="${PI_SUMMARY}; rust-pi"
+  fi
   cat <<EOF
 
 ────────────────────────────────────────────────────────────
-Installed: ${AGENT} + ${RUNTIME}
+Installed: ${AGENT_LABEL} + ${RUNTIME}
 Profile:   ${PROFILE}
 Model:     ${M_MAIN}
 Resident:  ${M_RESIDENT} GB (Engram on SSD)
 Download:  ${M_DOWNLOAD} GB
 Engram:    ${M_ENGRAAM}
 Notes:     ${M_NOTES}
+Pi:        ${PI_SUMMARY}
 
 Model files (persistent; NOT re-downloaded on restart):
   ${MODEL_DIR}
@@ -821,7 +869,8 @@ Model files (persistent; NOT re-downloaded on restart):
 Switch runtime (auto: eGPU -> llama.cpp, iGPU -> Shifter if installed):
   ./scripts/runtime.sh status
   ./scripts/runtime.sh select auto
-  ./scripts/runtime.sh run -- pi
+  ./scripts/runtime.sh run
+  ./scripts/runtime.sh run --agent rust-pi
 
 Or start one directly:
   source "${ENV_SCRIPT}"
@@ -829,7 +878,11 @@ Or start one directly:
   "${DATA_DIR}/start-active.sh"  # whichever runtime is selected
 EOF
   case "$AGENT" in
-    pi_rust) echo "  pi --provider llamacpp --model ${MODEL_ALIAS}" ;;
+    pi)
+      echo "  pi --provider llamacpp --model ${MODEL_ALIAS}"
+      [ "$WITH_RUST_PI" = "1" ] && echo "  rust-pi --provider llamacpp --model ${MODEL_ALIAS}"
+      ;;
+    pi_rust) echo "  rust-pi --provider llamacpp --model ${MODEL_ALIAS}" ;;
     omp) echo "  omp   # configure the llamacpp provider at http://127.0.0.1:${PORT}/v1" ;;
     opencode_rust) echo "  opencode-rust   # add an OpenAI-compatible provider at http://127.0.0.1:${PORT}/v1" ;;
     opencode) echo "  opencode   # add an OpenAI-compatible provider at http://127.0.0.1:${PORT}/v1" ;;
@@ -859,7 +912,7 @@ main() {
   detect_platform
   detect_ram
   say "free-pi-llm ${VERSION}"
-  say "Platform: ${PLATFORM} · RAM: ${RAM_DISPLAY} · Agent: ${AGENT} · Runtime: ${RUNTIME}"
+  say "Platform: ${PLATFORM} · RAM: ${RAM_DISPLAY} · Agent: ${AGENT_LABEL} · Runtime: ${RUNTIME}"
   [ "$AMD7040" = "1" ] && say "Detected Framework 13 AMD 7040 / Radeon 780M"
 
   if [ "$WITH_SHIFTER" = "1" ]; then
@@ -902,6 +955,9 @@ main() {
     detect_llama_caps
   fi
   install_agent
+  if [ "$WITH_RUST_PI" = "1" ] && [ "$AGENT" != "pi_rust" ]; then
+    install_rust_pi
+  fi
   download_model
   merge_models_json
   write_env

@@ -27,7 +27,7 @@ This repository answers three questions:
 | **OpenCode plugins, Rust** | **`Eternal130/OpenCode-Rust`** | Bun plugin host; claims unmodified community plugins, V1/V2 formats, verified flagship plugin. Young project, so keep upstream as fallback. |
 | **OpenCode plugins, reference** | **`anomalyco/opencode`** | The source of truth for `@opencode/plugin` V2. |
 
-**Recommended default for this repo:** `pi_agent_rust` for the Pi track, `Eternal130/OpenCode-Rust` for the OpenCode track, with `oh-my-pi` / upstream `opencode` as mature fallbacks.
+**Recommended default for this repo:** regular `pi` (the reference harness) for the Pi track, with `pi_agent_rust` installed as `rust-pi` for native speed; `Eternal130/OpenCode-Rust` for the OpenCode track, with `oh-my-pi` / upstream `opencode` as mature fallbacks.
 
 ### Model encodings
 
@@ -59,21 +59,29 @@ Qwen4‑35B‑A3B is **35B total / 3B active**, plus a **20.48B‑parameter n‑
 git clone https://github.com/cycologist/free-pi-llm.git
 cd free-pi-llm
 
+# Ubuntu/Debian prerequisites (Framework 13 AMD)
+sudo apt update
+sudo apt install -y build-essential cmake git libvulkan-dev glslc \
+  vulkan-tools python3 python3-pip curl minisign
+
 # Show the plan without changing anything
 ./scripts/install.sh --dry-run
 
-# Install the Pi-compatible Rust agent + llama.cpp + a 32/64 GB profile.
+# Install regular pi + llama.cpp + a 32/64 GB profile.
+# Add --with-rust-pi to also install pi_agent_rust as `rust-pi`.
 # Models are downloaded once into ~/.local/share/free-pi-llm/models/.
-./scripts/install.sh --agent pi_rust --profile auto
+./scripts/install.sh --profile auto --with-rust-pi
 
-# pi_agent_rust becomes `pi`. If an existing TypeScript `pi` is detected,
-# it is preserved as `legacy-pi` so you can fall back to the reference harness.
+# `pi` stays the reference harness. `rust-pi` is the Rust port.
 
 # Check which runtime is active (auto: eGPU -> llama.cpp, iGPU -> Shifter)
 ./scripts/runtime.sh status
 
-# Start the selected server and run Pi (starts/stops it for you)
-./scripts/runtime.sh run -- pi
+# Start the selected server and run regular Pi (starts/stops it for you)
+./scripts/runtime.sh run
+
+# Run the Rust Pi instead
+./scripts/runtime.sh run --agent rust-pi
 ```
 
 Or start the server yourself:
@@ -81,7 +89,8 @@ Or start the server yourself:
 ```bash
 source ~/.local/share/free-pi-llm/env.sh
 ~/.local/share/free-pi-llm/start-active.sh
-pi --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"
+pi      --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"   # reference
+rust-pi --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"   # Rust port
 ```
 
 Useful variants:
@@ -92,7 +101,7 @@ Useful variants:
 sudo reboot
 ./scripts/amd-uma.sh --check
 ./scripts/runtime.sh select auto
-./scripts/runtime.sh run -- pi
+./scripts/runtime.sh run
 
 # Switch to the 780M Shifter path, or back to llama.cpp/Vulkan
 ./scripts/runtime.sh select shifter
@@ -101,8 +110,11 @@ sudo reboot
 # Already have llama.cpp? Add only the second runtime
 ./scripts/install-shifter.sh
 
-# Mature Pi fork instead of the Rust port
+# Mature Pi fork instead of regular pi
 ./scripts/install.sh --agent omp
+
+# Install only the Rust Pi as rust-pi, without changing regular pi
+./scripts/install.sh --agent rust-pi --profile safe64
 
 # OpenCode track
 ./scripts/install.sh --agent opencode-rust

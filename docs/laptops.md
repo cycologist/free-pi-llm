@@ -151,13 +151,15 @@ Ubuntu/Debian:
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential cmake git libvulkan-dev glslc vulkan-tools
+sudo apt install -y build-essential cmake git libvulkan-dev glslc \
+  vulkan-tools python3 python3-pip curl minisign
 ```
 
 Fedora:
 
 ```bash
-sudo dnf install -y gcc-c++ cmake git vulkan-loader-devel glslc vulkan-tools
+sudo dnf install -y gcc-c++ cmake git vulkan-loader-devel glslc \
+  vulkan-tools python3 python3-pip curl minisign
 ```
 
 Verify Vulkan:
@@ -256,7 +258,7 @@ on 8080. Switch with:
 ./scripts/runtime.sh select auto     # eGPU -> llama.cpp, iGPU -> Shifter
 ./scripts/runtime.sh select shifter  # force 780M Shifter
 ./scripts/runtime.sh select llamacpp # force Vulkan (iGPU or eGPU)
-./scripts/runtime.sh run -- pi
+./scripts/runtime.sh run
 ```
 
 With an eGPU attached, auto selects llama.cpp and pins the Vulkan device; with

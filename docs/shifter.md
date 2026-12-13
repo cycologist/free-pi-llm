@@ -187,7 +187,7 @@ id. Keep llama.cpp on port 8080; switch providers per task or per agent.
 ./scripts/runtime.sh select auto      # eGPU -> llama.cpp; 780M -> Shifter
 ./scripts/runtime.sh select shifter   # force Shifter on the 780M
 ./scripts/runtime.sh select llamacpp  # force Vulkan, iGPU or eGPU
-./scripts/runtime.sh run -- pi
+./scripts/runtime.sh run
 ```
 
 Both providers stay in `models.json`; only `runtime.env` and

@@ -9,13 +9,13 @@
 # providers stay in models.json, so switching does not destroy the other path.
 set -euo pipefail
 
-VERSION="1.0.0"
+VERSION="1.1.0"
 DATA_DIR="${FREE_PI_DATA:-$HOME/.local/share/free-pi-llm}"
 LOG_FILE="$DATA_DIR/server-active.log"
 PID_FILE="$DATA_DIR/server-active.pid"
 ACTION="status"
 RUNTIME_ARG=""
-AGENT="pi_rust"
+AGENT="pi"
 FOREGROUND="0"
 NO_START="0"
 KEEP="0"
@@ -51,7 +51,8 @@ Options:
   --shifter-port N     Shifter port (default: 8081)
   --device NAME        llama.cpp Vulkan device, e.g. Vulkan0 or Vulkan1
   --runtime NAME       select/override runtime for run
-  --agent NAME         pi_rust (default), omp, opencode_rust, opencode
+  --agent NAME         pi (reference, default), rust-pi, omp,
+                       opencode_rust, opencode
   --no-start           do not start a server in run mode
   --keep               leave a server started by run mode running
   --foreground         exec the server instead of backgrounding it
@@ -72,8 +73,9 @@ the files already in ~/.local/share/free-pi-llm/models/.
 Examples:
   ./scripts/runtime.sh select auto
   ./scripts/runtime.sh start
-  ./scripts/runtime.sh run -- pi
-  ./scripts/runtime.sh run --agent pi_rust -- --model qwen4-35b-a3b
+  ./scripts/runtime.sh run
+  ./scripts/runtime.sh run --agent rust-pi
+  ./scripts/runtime.sh run --agent rust-pi -- --model qwen4-35b-a3b
   ./scripts/runtime.sh select llamacpp --device Vulkan0
   ./scripts/runtime.sh stop
 USAGE
@@ -429,7 +431,8 @@ case "$ACTION" in
       say "Next:"
       say "  source \"$ENV_FILE\""
       say "  \"$ACTIVE_START\"          # starts $RESOLVED on port $port"
-      say "  ./scripts/runtime.sh run -- pi"
+      say "  ./scripts/runtime.sh run"
+      say "  ./scripts/runtime.sh run --agent rust-pi"
     fi
     ;;
 
@@ -461,21 +464,27 @@ case "$ACTION" in
     # shellcheck disable=SC1090
     . "$ENV_FILE"
     case "$AGENT" in
-      pi_rust|pi-rust|pi) AGENT_CMD="${PI_BIN:-pi}" ;;
-      omp|oh-my-pi) AGENT_CMD="${OMP_BIN:-omp}" ;;
-      opencode_rust|opencode-rust) AGENT_CMD="${OPENCODE_RUST_BIN:-opencode-rust}" ;;
-      opencode) AGENT_CMD="${OPENCODE_BIN:-opencode}" ;;
+      pi|reference|pi-ts) AGENT_FAMILY="pi"; AGENT_CMD="${PI_BIN:-pi}" ;;
+      rust-pi|rust_pi|pi_rust|pi-rust) AGENT_FAMILY="pi_rust"; AGENT_CMD="${RUST_PI_BIN:-rust-pi}" ;;
+      omp|oh-my-pi) AGENT_FAMILY="omp"; AGENT_CMD="${OMP_BIN:-omp}" ;;
+      opencode_rust|opencode-rust) AGENT_FAMILY="opencode_rust"; AGENT_CMD="${OPENCODE_RUST_BIN:-opencode-rust}" ;;
+      opencode) AGENT_FAMILY="opencode"; AGENT_CMD="${OPENCODE_BIN:-opencode}" ;;
       *) die "unknown agent: $AGENT" ;;
     esac
-    if [ "$AGENT" = "pi_rust" ] && ! have "$AGENT_CMD" && [ -x "$HOME/.pi/agent/bin/pi" ]; then
+    if [ "$AGENT_FAMILY" = "pi" ] && ! have "$AGENT_CMD" && [ -x "$HOME/.pi/agent/bin/pi" ]; then
       AGENT_CMD="$HOME/.pi/agent/bin/pi"
     fi
-    have "$AGENT_CMD" || die "agent command not found: $AGENT_CMD (set PI_BIN/OMP_BIN/...)"
-    if [ "$AGENT" = "pi_rust" ]; then
-      set -- --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID" "${AGENT_ARGS[@]}"
-    else
-      set -- "${AGENT_ARGS[@]}"
+    if [ "$AGENT_FAMILY" = "pi_rust" ] && ! have "$AGENT_CMD"; then
+      for candidate in "$HOME/.local/bin/rust-pi" "$HOME/.local/bin/pi-rust" \
+                       "$DATA_DIR/rust-pi/bin/pi" "$DATA_DIR/rust-pi/bin/pi-rust"; do
+        if [ -x "$candidate" ]; then AGENT_CMD="$candidate"; break; fi
+      done
     fi
+    have "$AGENT_CMD" || die "agent command not found: $AGENT_CMD (set PI_BIN/RUST_PI_BIN/OMP_BIN/...)"
+    case "$AGENT_FAMILY" in
+      pi|pi_rust) set -- --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID" "${AGENT_ARGS[@]}" ;;
+      *) set -- "${AGENT_ARGS[@]}" ;;
+    esac
     set +e
     "$AGENT_CMD" "$@"
     rc=$?

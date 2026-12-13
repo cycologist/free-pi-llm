@@ -101,6 +101,8 @@ class DataContract(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--with-shifter", result.stdout)
         self.assertIn("--tune-uma", result.stdout)
+        self.assertIn("--with-rust-pi", result.stdout)
+        self.assertIn("rust-pi", result.stdout)
         self.assertIn("Engram-upgrade combos", result.stdout)
 
     def test_install_engram_upgrade_sizes_and_external_shard(self) -> None:
@@ -178,6 +180,7 @@ class DataContract(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("select auto|shifter|llamacpp", result.stdout)
         self.assertIn("--device", result.stdout)
+        self.assertIn("rust-pi", result.stdout)
 
     def test_models_help(self) -> None:
         result = subprocess.run(
@@ -188,6 +191,47 @@ class DataContract(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("never downloads", result.stdout)
+
+    def test_runtime_defaults_to_reference_pi_and_rust_pi_alias(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmpdir = Path(tmp)
+            bindir = tmpdir / "bin"
+            datadir = tmpdir / "data"
+            bindir.mkdir()
+            datadir.mkdir()
+            for name, label in (("pi", "REFERENCE"), ("rust-pi", "RUST")):
+                script = bindir / name
+                script.write_text(
+                    f'#!/usr/bin/env bash\nprintf "{label}:%s\\n" "$*"\n',
+                    encoding="utf-8",
+                )
+                script.chmod(0o755)
+            for name in ("start-llm.sh", "start-shifter.sh"):
+                script = datadir / name
+                script.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+                script.chmod(0o755)
+            env = os.environ.copy()
+            env["HOME"] = str(tmpdir)
+            env["PATH"] = f"{bindir}:{env.get('PATH', '')}"
+            base = [
+                "bash", str(ROOT / "scripts" / "runtime.sh"),
+                "--data-dir", str(datadir), "--no-config", "--quiet",
+            ]
+            subprocess.run(base + ["select", "llamacpp"], check=True, env=env,
+                           capture_output=True, text=True)
+            default = subprocess.run(
+                base + ["--no-start", "run"], check=False, env=env,
+                capture_output=True, text=True,
+            )
+            self.assertEqual(default.returncode, 0, default.stderr)
+            self.assertIn("REFERENCE:--provider llamacpp --model qwen4-35b-a3b",
+                          default.stdout)
+            rust = subprocess.run(
+                base + ["--no-start", "--agent", "rust-pi", "run"], check=False,
+                env=env, capture_output=True, text=True,
+            )
+            self.assertEqual(rust.returncode, 0, rust.stderr)
+            self.assertIn("RUST:--provider llamacpp --model qwen4-35b-a3b", rust.stdout)
 
     def test_runtime_switch_writes_env_without_downloading(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
