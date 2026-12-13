@@ -10,7 +10,8 @@ This repository answers three questions:
 
 > **Live results:** <https://cycologist.github.io/free-pi-llm/>  
 > Snapshot date: **2026‑12‑12**. Published results are refreshed by `.github/workflows/monthly.yml`.  
-> Framework addendum: [AMD unified memory](docs/amd-uma.md) and [Shifter‑780M](docs/shifter.md).
+> Framework addendum: [AMD unified memory](docs/amd-uma.md) and [Shifter‑780M](docs/shifter.md).  
+> **Daily-use commands:** [cheatsheet.md](cheatsheet.md) · interactive launcher: `./scripts/mypi.sh`
 > Compatibility is evidence-based, not a guarantee. Test your own extension/plugin set.
 
 ---
@@ -87,6 +88,9 @@ sudo apt install -y build-essential cmake git libvulkan-dev glslc \
 
 # Run the Rust Pi instead
 ./scripts/runtime.sh run --agent rust-pi
+
+# Interactive launcher: asks whether to start the server, then pi or rust-pi
+./scripts/mypi.sh
 ```
 
 Or start the server yourself:
