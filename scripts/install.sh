@@ -204,11 +204,38 @@ detect_ram() {
     RAM_KB="$(awk '/MemTotal/ {print $2}' /proc/meminfo)"
     RAM_BYTES=$((RAM_KB * 1024))
   fi
+  RAM_VISIBLE_GB=$((RAM_BYTES / 1073741824))
+  RAM_UMA_GB="0"
+  # MemTotal excludes the BIOS UMA carve-out. On the Framework 13 AMD 7040,
+  # add the 780M's VRAM back so a 64 GB machine is not mistaken for 60 GB.
+  if [ "$(uname -s)" = "Linux" ] && [ "$AMD7040" = "1" ]; then
+    for VRAM_FILE in /sys/class/drm/card*/device/mem_info_vram_total; do
+      [ -r "$VRAM_FILE" ] || continue
+      VRAM_DIR="${VRAM_FILE%/*}"
+      # Only the integrated 780M (1002:15bf), not an attached eGPU.
+      [ "$(cat "$VRAM_DIR/vendor" 2>/dev/null || true)" = "0x1002" ] || continue
+      case "$(cat "$VRAM_DIR/device" 2>/dev/null || true)" in
+        0x15bf|0x15c8|0x15c9) ;;
+        *) continue ;;
+      esac
+      VRAM_BYTES="$(cat "$VRAM_FILE" 2>/dev/null || echo 0)"
+      case "$VRAM_BYTES" in ""|*[!0-9]*) VRAM_BYTES=0 ;; esac
+      if [ "$VRAM_BYTES" -gt 0 ]; then
+        RAM_BYTES=$((RAM_BYTES + VRAM_BYTES))
+        RAM_UMA_GB=$(( (VRAM_BYTES + 1073741823) / 1073741824 ))
+      fi
+      break
+    done
+  fi
   RAM_GB=$((RAM_BYTES / 1073741824))
   if [ "$RAM_GB" -lt 1 ]; then
     RAM_GB="$(awk '/MemTotal/ {printf "%d", $2/1024/1024}' /proc/meminfo 2>/dev/null || echo 0)"
   fi
   [ "$RAM_GB" -ge 1 ] || die "could not detect RAM"
+  RAM_DISPLAY="${RAM_GB} GB"
+  if [ "$RAM_UMA_GB" -gt 0 ]; then
+    RAM_DISPLAY="${RAM_GB} GB (${RAM_VISIBLE_GB} visible + ${RAM_UMA_GB} UMA)"
+  fi
 }
 
 disk_free_gb() {
@@ -396,12 +423,13 @@ install_llama() {
 install_agent() {
   case "$AGENT" in
     pi_rust)
-      if have pi && [ "$FORCE" = "0" ]; then say "pi already installed: $(command -v pi)"; return; fi
       say "Installing pi_agent_rust..."
+      PI_RUST_ARGS=(--yes --adopt)
+      [ "$FORCE" = "1" ] && PI_RUST_ARGS+=(--force)
       if [ "$DRY_RUN" = "1" ]; then
-        say '+ curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/pi_agent_rust/main/install.sh | bash'
+        say "+ curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/pi_agent_rust/main/install.sh | bash -s -- ${PI_RUST_ARGS[*]}"
       else
-        curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/pi_agent_rust/main/install.sh | bash
+        curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/pi_agent_rust/main/install.sh | bash -s -- "${PI_RUST_ARGS[@]}"
       fi
       ;;
     omp)
@@ -831,7 +859,7 @@ main() {
   detect_platform
   detect_ram
   say "free-pi-llm ${VERSION}"
-  say "Platform: ${PLATFORM} · RAM: ${RAM_GB} GB · Agent: ${AGENT} · Runtime: ${RUNTIME}"
+  say "Platform: ${PLATFORM} · RAM: ${RAM_DISPLAY} · Agent: ${AGENT} · Runtime: ${RUNTIME}"
   [ "$AMD7040" = "1" ] && say "Detected Framework 13 AMD 7040 / Radeon 780M"
 
   if [ "$WITH_SHIFTER" = "1" ]; then

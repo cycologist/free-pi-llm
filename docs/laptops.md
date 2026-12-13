@@ -143,6 +143,7 @@ Below IQ3, expect looping on agentic tasks; use `min_p=0.01`, `presence_penalty=
 2. **8 GB UMA is enough.** The BIOS carve-out is not the model budget; the dynamic **GTT** window is. A 16 GB carve-out removes RAM from Linux and is not required for a 20–30 GB model. Keep the carve-out at 8 GB unless you have a specific display/game reason.
 3. Keep dual-channel memory installed (2×16, 2×32, or 2×48 GB). Single-channel halves bandwidth.
 4. On a 96 GB machine, target **64 GiB GTT**; on 64 GB, **40 GiB**; on 32 GB, **16 GiB**. See [amd-uma.md](amd-uma.md).
+5. The installer counts the 780M UMA carve-out back into installed RAM, so a 64 GB Framework with an 8 GB carve-out is treated as 64 GB, not 60 GB. `--profile safe64` therefore works on a 64 GB Framework without lowering the profile threshold.
 
 ### 4.2 Linux prerequisites (Ubuntu/Fedora)
 

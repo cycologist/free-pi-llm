@@ -66,6 +66,9 @@ cd free-pi-llm
 # Models are downloaded once into ~/.local/share/free-pi-llm/models/.
 ./scripts/install.sh --agent pi_rust --profile auto
 
+# pi_agent_rust becomes `pi`. If an existing TypeScript `pi` is detected,
+# it is preserved as `legacy-pi` so you can fall back to the reference harness.
+
 # Check which runtime is active (auto: eGPU -> llama.cpp, iGPU -> Shifter)
 ./scripts/runtime.sh status
 

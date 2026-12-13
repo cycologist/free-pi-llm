@@ -89,6 +89,14 @@ Architecture:
 
 **Verdict:** the strongest evidence-based choice if you need a native binary and accept that Tier 3/4 extensions may need porting. Keep the reference `pi` for anything mission-critical.
 
+**Why this one, not the most-starred fork:** at the 2026-12-11 snapshot
+`pi_agent_rust` had 2.1k stars and had been pushed that day (latest release
+v0.9.0, 2026-11-21). `oh-my-pi` has ~41k stars and a faster release cadence,
+but scores 78 here because upstream `@earendil-works/pi-tui` imports fail.
+`pi_agent_rust` was selected for the measured extension corpus, not for
+popularity. The repo installer adopts it as `pi` and preserves a detected
+TypeScript `pi` as `legacy-pi`.
+
 ### 2.2 `oh-my-pi` — best mature Pi fork
 
 `oh-my-pi` is a fork of Pi, not a from-scratch port. Its compatibility strategy is import rewriting:
