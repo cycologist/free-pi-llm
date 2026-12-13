@@ -447,6 +447,9 @@ install_llama() {
     if ! { pkg-config --exists vulkan 2>/dev/null || [ -f /usr/include/vulkan/vulkan.h ]; }; then
       die "Vulkan headers not found; install vulkan-headers (Arch) or libvulkan-dev (Debian) and retry"
     fi
+    if ! find /usr/share/cmake /usr/lib/cmake -name 'SPIRV-HeadersConfig.cmake' -print -quit 2>/dev/null | grep -q .; then
+      die "SPIRV headers not found; install spirv-headers (Arch) or spirv-headers (Fedora/Debian) and retry"
+    fi
   fi
   run cmake -S "$SRC" -B "$SRC/build" -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN="$VULKAN" -DGGML_NATIVE=ON
   run cmake --build "$SRC/build" --config Release -j"$( (have nproc && nproc) || sysctl -n hw.ncpu 2>/dev/null || echo 4 )"

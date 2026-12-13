@@ -166,8 +166,8 @@ Arch/CachyOS:
 
 ```bash
 sudo pacman -Syu --needed base-devel cmake git curl minisign \
-  vulkan-icd-loader vulkan-headers vulkan-tools vulkan-radeon shaderc \
-  python python-huggingface-hub
+  vulkan-icd-loader vulkan-headers spirv-headers vulkan-tools vulkan-radeon \
+  shaderc python python-huggingface-hub
 ```
 
 Verify Vulkan:
