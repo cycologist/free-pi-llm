@@ -241,6 +241,45 @@ class DataContract(unittest.TestCase):
             self.assertIn("PARITY:--provider llamacpp --model qwen4-35b-a3b",
                           parity.stdout)
 
+    def test_pi_rust_agent_dir_sync(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmpdir = Path(tmp)
+            shared = tmpdir / "shared"
+            shared.mkdir()
+            (shared / "settings.json").write_text(
+                '{"packages": ["npm:@rochecompaan/pi-context-paging@0.3.12", '
+                '"npm:some-other-extension"], "contextPaging": {"enabled": true}}',
+                encoding="utf-8",
+            )
+            (shared / "models.json").write_text("{}", encoding="utf-8")
+            (shared / "sessions").mkdir()
+            datadir = tmpdir / "data"
+            agent = datadir / "pi-rust-agent"
+            env = os.environ.copy()
+            env["PI_CODING_AGENT_SHARED"] = str(shared)
+            env["PI_RUST_AGENT_DIR"] = str(agent)
+            script = str(ROOT / "scripts" / "pi-rust-agent.sh")
+            first = subprocess.run(["bash", script, "sync"], check=True,
+                                   env=env, capture_output=True, text=True)
+            self.assertIn("changed", first.stdout)
+            settings = json.loads((agent / "settings.json").read_text(encoding="utf-8"))
+            self.assertEqual(settings["packages"], [
+                "npm:some-other-extension",
+                "npm:@rochecompaan/pi-context-paging@0.4.0",
+            ])
+            self.assertTrue(settings["contextPaging"]["enabled"])
+            # Shared state is linked, not copied, and the shared pin is untouched.
+            self.assertTrue((agent / "models.json").is_symlink())
+            self.assertTrue((agent / "sessions").is_symlink())
+            self.assertTrue((agent / "npm").is_dir())
+            shared_settings = json.loads((shared / "settings.json").read_text(encoding="utf-8"))
+            self.assertIn("npm:@rochecompaan/pi-context-paging@0.3.12",
+                          shared_settings["packages"])
+            # A second sync is a no-op.
+            second = subprocess.run(["bash", script, "sync"], check=True,
+                                    env=env, capture_output=True, text=True)
+            self.assertIn("unchanged", second.stdout)
+
     def test_runtime_switch_writes_env_without_downloading(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmpdir = Path(tmp)

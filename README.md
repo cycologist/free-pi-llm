@@ -29,6 +29,8 @@ This repository answers three questions:
 | **OpenCode plugins, Rust** | **`Eternal130/OpenCode-Rust`** | Bun plugin host; claims unmodified community plugins, V1/V2 formats, verified flagship plugin. Young project, so keep upstream as fallback. |
 | **OpenCode plugins, reference** | **`anomalyco/opencode`** | The source of truth for `@opencode/plugin` V2. |
 
+`pi-rust` runs on its own mirrored agent dir (`~/.local/share/free-pi-llm/pi-rust-agent`) so it can use context-paging 0.4.0 while the shared setup stays pinned at 0.3.12 for `rust-pi`.
+
 **Recommended default for this repo:** regular `pi` (the reference harness) for the Pi track, with `pi-rust` for the closest drop-in behaviour and `pi_agent_rust` installed as `rust-pi` for the measured corpus; `Eternal130/OpenCode-Rust` for the OpenCode track, with `oh-my-pi` / upstream `opencode` as mature fallbacks.
 
 ### Model encodings

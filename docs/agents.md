@@ -162,10 +162,13 @@ sources with **1:1 parity as the stated goal**, not a compatibility layer.
 - Ships a release per day or two (v0.12.51 at the time of writing), MIT, 60 stars,
   static musl binaries for Linux x86_64/aarch64/armv7 and Apple/Windows builds.
 
-**Measured (2026-12-14, v0.12.51, this repo's setup):** `@rochecompaan/pi-context-paging`
+**Measured (2026-12-14, v0.12.51/52, this repo's setup):** `@rochecompaan/pi-context-paging`
 **0.4.0** — which needs `getCurrentSystemMessage`, `calculateContextTokens`, and the
 `context_with_system` hook — installs, loads, and runs against the local llama.cpp
-Qwen4 server with no patch and no warning. Proof that the hook actually fires: the
+Qwen4 server with no patch and no warning. Because reference `pi`/`rust-pi` stay pinned
+to 0.3.12, this repo gives `pi-rust` a mirrored agent directory
+(`~/.local/share/free-pi-llm/pi-rust-agent`, `PI_CODING_AGENT_DIR`) with symlinked
+models/auth/sessions and its own npm store; see `cheatsheet.md`. Proof that the hook actually fires: the
 extension only appends its `context-paging-request-size` session entry when
 `context_with_system` sets `pendingSentTokens`, and that entry appears in the session
 JSONL of a `pi-rust` turn.

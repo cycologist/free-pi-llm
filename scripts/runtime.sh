@@ -565,8 +565,8 @@ case "$ACTION" in
     say "llama.cpp:  $([ -x "$LLAMA_START" ] && echo yes || echo no) ($LLAMA_START)"
     say "shifter:    $([ -x "$SHIFTER_START" ] && echo yes || echo no) ($SHIFTER_START)"
     PI_RUST_SHOWN="$(command -v pi-rust 2>/dev/null || true)"
-    if [ -z "$PI_RUST_SHOWN" ] && [ -x "${DATA_DIR}/pi-rust/bin/pi" ]; then
-      PI_RUST_SHOWN="${DATA_DIR}/pi-rust/bin/pi"
+    if [ -z "$PI_RUST_SHOWN" ] && [ -x "${DATA_DIR}/pi-rust/run" ]; then
+      PI_RUST_SHOWN="${DATA_DIR}/pi-rust/run"
     fi
     if [ -n "$PI_RUST_SHOWN" ]; then
       say "pi-rust:    yes ($PI_RUST_SHOWN)"
@@ -677,7 +677,7 @@ case "$ACTION" in
       done
     fi
     if [ "$AGENT_FAMILY" = "pi_rust_parity" ] && ! have "$AGENT_CMD"; then
-      for candidate in "$HOME/.local/bin/pi-rust" "$DATA_DIR/pi-rust/bin/pi"; do
+      for candidate in "$HOME/.local/bin/pi-rust" "$DATA_DIR/pi-rust/run"; do
         if [ -x "$candidate" ]; then AGENT_CMD="$candidate"; break; fi
       done
     fi

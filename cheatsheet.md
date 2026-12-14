@@ -10,9 +10,12 @@ Server log:        ~/.local/share/free-pi-llm/server-active.log
 Pi model config:   ~/.pi/agent/models.json
 Pi settings:       ~/.pi/agent/settings.json (contextPaging lives here)
 Rust Pi (a):       ~/.local/share/free-pi-llm/rust-pi/bin/pi-rust (pi_agent_rust main build; 0.9.0 kept as pi-rust-0.9.0)
-Rust Pi (b):       ~/.local/share/free-pi-llm/pi-rust/bin/pi (yannelli/pi-rust release) -> ~/.local/bin/pi-rust
+Rust Pi (b):       ~/.local/share/free-pi-llm/pi-rust/bin/pi (yannelli/pi-rust release)
+pi-rust wrapper:   ~/.local/bin/pi-rust -> ~/.local/share/free-pi-llm/pi-rust/run
+pi-rust agent dir: ~/.local/share/free-pi-llm/pi-rust-agent (own settings.json + npm store)
+pi-rust helper:    ~/.local/share/free-pi-llm/pi-rust-agent.sh (install | sync | status)
 Context paging:    rust-pi: ~/.local/lib/node_modules/@rochecompaan/pi-context-paging (0.3.12, pinned)
-                   pi-rust: ~/.pi/agent/npm/node_modules/@rochecompaan/pi-context-paging (0.4.0 ok)
+                   pi-rust: ~/.local/share/free-pi-llm/pi-rust-agent/npm/... (0.4.0)
 ```
 
 ## Start and stop the local Qwen4 server
@@ -229,20 +232,49 @@ cd ~/python/free_pi_llm
 ./scripts/install.sh --agent pi --with-pi-rust --profile safe64 --no-model --skip-llama
 ```
 
-It installs `~/.local/bin/pi-rust` -> `~/.local/share/free-pi-llm/pi-rust/bin/pi`.
-Pin or move a version with `PI_RUST_VERSION=v0.12.51 ./scripts/install.sh ...`;
-update later with `pi-rust update --self`.
+It installs the release binary at `~/.local/share/free-pi-llm/pi-rust/bin/pi` and a
+wrapper at `~/.local/bin/pi-rust` -> `~/.local/share/free-pi-llm/pi-rust/run` (the
+wrapper selects pi-rust's own agent dir, see below). Pin or move a version with
+`PI_RUST_VERSION=v0.12.52 ./scripts/install.sh ...`; update later with
+`pi-rust update --self`.
 
-Context paging there:
+### Why pi-rust gets its own agent dir
 
-```bash
-pi-rust install "npm:@rochecompaan/pi-context-paging"   # 0.4.0 is fine
-pi-rust list
+`rust-pi` cannot run context-paging 0.4.0 (it never fires `context_with_system`), so the
+shared `~/.pi/agent/settings.json` stays pinned at **0.3.12**. Two pins cannot live in one
+settings file, so the `pi-rust` command is a small wrapper that sets
+`PI_CODING_AGENT_DIR=~/.local/share/free-pi-llm/pi-rust-agent`:
+
+```text
+~/.pi/agent/                      shared: pi, rust-pi    packages: 0.3.12
+~/.local/share/free-pi-llm/pi-rust-agent/
+  settings.json                   generated from the shared one, packages: 0.4.0
+  npm/                            pi-rust's own store -> 0.3.12 elsewhere untouched
+  models.json, auth.json, sessions/, cache/, logs/  -> symlinks into ~/.pi/agent
 ```
 
-Both Rust agents share `~/.pi/agent/settings.json`, so the `packages` entry stays
-pinned at **0.3.12** for `rust-pi` compatibility; `pi-rust` runs that same 0.3.12
-happily. Only bump to 0.4.0 globally if you stop using `rust-pi`.
+The wrapper re-syncs `settings.json` before each launch, so edits to the shared
+settings (budgets, `modelOverrides`, model list, extra packages) carry over, and
+sessions stay shared (`pi -r` and `pi-rust -r` see the same history).
+
+Manage it:
+
+```bash
+~/.local/share/free-pi-llm/pi-rust-agent.sh status     # pins + installed version
+~/.local/share/free-pi-llm/pi-rust-agent.sh install    # (re)install 0.4.0 in its store
+~/.local/share/free-pi-llm/pi-rust-agent.sh sync       # refresh settings.json now
+```
+
+Inside the agent dir, `pi-rust list` shows 0.4.0:
+
+```text
+[x] .../pi-rust-agent/npm/node_modules/@rochecompaan/pi-context-paging/src/index.ts (0.4.0)
+```
+
+Options: `PI_RUST_PAGING_VERSION=0.4.1 pi-rust-agent.sh install` to move the pin,
+`PI_RUST_NO_SYNC=1 pi-rust ...` to skip the settings sync, and
+`PI_CODING_AGENT_DIR=~/.pi/agent pi-rust ...` to run it against the shared setup
+(0.3.12, useful for comparing behaviour).
 
 Let the launcher start and stop the server:
 

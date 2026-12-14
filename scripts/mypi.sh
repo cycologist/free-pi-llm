@@ -193,6 +193,11 @@ if [ "$AGENT" = "pi" ]; then
 	CMD=(pi --provider "$PROVIDER" --model "$MODEL")
 elif [ "$AGENT" = "pi-rust" ]; then
 	PI_RUST_BIN="$(command -v pi-rust 2>/dev/null || true)"
+	# Prefer the wrapper: it points pi-rust at its own agent dir, where
+	# context-paging 0.4.0 lives (the shared ~/.pi/agent stays pinned at 0.3.12).
+	if [ -z "$PI_RUST_BIN" ] && [ -x "$DATA_DIR/pi-rust/run" ]; then
+		PI_RUST_BIN="$DATA_DIR/pi-rust/run"
+	fi
 	[ -n "$PI_RUST_BIN" ] || PI_RUST_BIN="$DATA_DIR/pi-rust/bin/pi"
 	[ -x "$PI_RUST_BIN" ] || die "pi-rust not found (install with: ./scripts/install.sh --agent pi-rust)"
 	# pi-rust is a 1:1 port of upstream pi: it reads the same ~/.pi/agent setup,
