@@ -124,6 +124,46 @@
       ]
     },
     {
+      "id": "pi-rust",
+      "name": "pi-rust (yannelli)",
+      "family": "pi",
+      "repo": "yannelli/pi-rust",
+      "language": "Rust + QuickJS",
+      "license": "MIT",
+      "status": "active",
+      "stars_snapshot": 60,
+      "pushed_at_snapshot": "2026-12-14",
+      "compatibility": {
+        "score": 88,
+        "abi": 36,
+        "discovery": 14,
+        "ui": 12,
+        "evidence": 17,
+        "maturity": 9,
+        "level": "high",
+        "notes": "From-scratch Rust port of upstream pi aiming at 1:1 parity, not a compat layer. Original TypeScript extensions run on embedded QuickJS with all Node built-ins (zlib, net/tls/http(s)/http2, worker_threads, node:sqlite, vm); extensionRuntime=\"node\" switches to Node 22. Reads the same ~/.pi/agent layout as pi, so one config serves pi, pi-rust and local models. Daily Parity workflow diffs CLI flags, settings keys, RPC/JSON events, session files and HTML export against upstream main and publishes a parity-report issue; accepted differences in allowlist.json, open ones in docs/parity/GAPS.md. Measured here 2026-12-14 on v0.12.51: pi-context-paging 0.4.0 (needs getCurrentSystemMessage, calculateContextTokens and the context_with_system hook) installs, loads and runs against the local llama.cpp Qwen4 server unpatched, and its request-size session entry proves context_with_system fires."
+      },
+      "install": "curl -fsSL https://raw.githubusercontent.com/yannelli/pi-rust/main/install.sh | sh",
+      "evidence": [
+        "docs/parity/README.md: daily parity workflow compares CLI flags, settings keys, slash commands, built-in tools, extension API, Node built-ins, model catalog and packages against upstream main.",
+        "docs/parity/GAPS.md: itemized open gaps with issue links (extension fullscreen layout tree #320, MCP 2026-07-28 extension hooks #370, tool-argument coercion).",
+        "README: extensions, skills, prompts, themes and pi packages work as-is; QuickJS + Node built-ins, no Node.js runtime required; optional extensionRuntime=\"node\".",
+        "README: drop-in claim includes session files, settings keys, config paths, RPC and JSON events; PI_CODING_AGENT_DIR supported.",
+        "Measured in free-pi-llm (2026-12-14, v0.12.51, Qwen4-35B-A3B on llama.cpp): context-paging 0.4.0 loads and the context-paging-request-size entry appears in the session JSONL, which only happens when the context_with_system handler runs."
+      ],
+      "sources": [
+        "https://github.com/yannelli/pi-rust",
+        "https://github.com/yannelli/pi-rust/blob/main/docs/parity/README.md",
+        "https://github.com/yannelli/pi-rust/blob/main/docs/parity/GAPS.md"
+      ],
+      "caveats": [
+        "No published extension-corpus pass rate; the parity harness compares host surfaces, not an extension corpus. Extension confidence comes from parity-by-construction plus individual tests.",
+        "Extension fullscreen layout tree is not exposed (#320): sidebar-style extensions cannot place components beside the chat.",
+        "MCP 2026-07-28 extension hooks are missing (#370), so extension result types such as upload_required fail.",
+        "Tool-argument validation skips unevaluatedProperties/unevaluatedItems and $dynamicRef, and ignores an invalid pattern where upstream throws."
+      ]
+    },
+    {
       "id": "oh-my-pi",
       "name": "oh-my-pi (omp)",
       "family": "pi",
@@ -533,6 +573,7 @@
     "pi_reference": "pi",
     "opencode_native": "opencode-rust-eternal",
     "opencode_reference": "opencode",
-    "notes": "Use the reference implementation when an extension/plugin is business-critical. Use the Rust ports when startup time, RSS, and single-binary distribution matter, and keep the reference as a fallback."
+    "notes": "Use the reference implementation when an extension/plugin is business-critical. Use the Rust ports when startup time, RSS, and single-binary distribution matter, and keep the reference as a fallback.",
+    "pi_dropin": "pi-rust"
   }
 }

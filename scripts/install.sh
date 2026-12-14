@@ -31,6 +31,7 @@ FORCE="0"
 VERIFY="0"
 WITH_SHIFTER="0"
 WITH_RUST_PI="0"
+WITH_PI_RUST="0"
 TUNE_UMA="0"
 SHIFTER_PORT="8081"
 SHIFTER_CONTEXT="131072"
@@ -87,9 +88,10 @@ Models are downloaded once into the model directory and reused. Starting a
 server or re-running the installer with a complete model does not re-download.
 
 Options:
-  --agent NAME        pi (reference, default), rust-pi, omp,
+  --agent NAME        pi (reference, default), rust-pi, pi-rust, omp,
                       opencode_rust, opencode
   --with-rust-pi      also install pi_agent_rust as `rust-pi` (keeps `pi`)
+  --with-pi-rust      also install yannelli/pi-rust as `pi-rust` (parity port)
   --profile NAME      auto (default), safe32, balanced32, max32, amd32, gsq,
                       safe64, max64, mac32, mac64
   --runtime NAME      llama.cpp (default) or mlx (Apple Silicon, 64 GB+)
@@ -150,6 +152,7 @@ while [ "$#" -gt 0 ]; do
     --verify) VERIFY="1"; shift ;;
     --with-shifter) WITH_SHIFTER="1"; shift ;;
     --with-rust-pi) WITH_RUST_PI="1"; shift ;;
+    --with-pi-rust) WITH_PI_RUST="1"; shift ;;
     --shifter-port) SHIFTER_PORT="${2:-}"; shift 2 ;;
     --tune-uma) TUNE_UMA="1"; shift ;;
     --dry-run) DRY_RUN="1"; shift ;;
@@ -162,7 +165,8 @@ done
 
 case "$AGENT" in
   pi|reference|pi-ts) AGENT="pi" ;;
-  rust-pi|rust_pi|pi_rust|pi-rust) AGENT="pi_rust" ;;
+  rust-pi|rust_pi|pi_rust|pi_agent_rust) AGENT="pi_rust" ;;
+  pi-rust|pi_rust_parity|parity|yannelli) AGENT="pi_rust_parity" ;;
   omp|oh-my-pi) AGENT="omp" ;;
   opencode_rust|opencode-rust) AGENT="opencode_rust" ;;
   opencode) AGENT="opencode" ;;
@@ -171,6 +175,7 @@ esac
 case "$AGENT" in
   pi) AGENT_LABEL="pi" ;;
   pi_rust) AGENT_LABEL="rust-pi" ;;
+  pi_rust_parity) AGENT_LABEL="pi-rust" ;;
   *) AGENT_LABEL="$AGENT" ;;
 esac
 
@@ -502,10 +507,79 @@ install_rust_pi() {
   say "Rust Pi: ${BIN_DIR}/rust-pi -> ${RUST_PI_BIN}"
 }
 
+# yannelli/pi-rust: release binaries are static musl/Apple builds that install as
+# `pi`. We keep the release binary under DATA_DIR and expose it as `pi-rust` so
+# the reference `pi` stays the default command.
+install_pi_rust_parity() {
+  say "Installing yannelli/pi-rust as pi-rust..."
+  case "${PLATFORM}" in
+    Linux-x86_64) PI_RUST_TARGET="x86_64-unknown-linux-musl" ;;
+    Linux-aarch64) PI_RUST_TARGET="aarch64-unknown-linux-musl" ;;
+    Darwin-arm64) PI_RUST_TARGET="aarch64-apple-darwin" ;;
+    Darwin-x86_64) PI_RUST_TARGET="x86_64-apple-darwin" ;;
+    *) warn "no pi-rust release for ${PLATFORM}; build with: cargo install --locked --git https://github.com/yannelli/pi-rust pi-coding-agent"; return 0 ;;
+  esac
+  PI_RUST_DEST="${DATA_DIR}/pi-rust/bin"
+  PI_RUST_VERSION_WANT="${PI_RUST_VERSION:-latest}"
+  if [ "$PI_RUST_VERSION_WANT" = "latest" ]; then
+    # Resolve the tag without the API where possible: /releases/latest redirects.
+    PI_RUST_TAG="$(curl -fsSLI -o /dev/null -w '%{url_effective}' \
+      https://github.com/yannelli/pi-rust/releases/latest 2>/dev/null | sed 's#.*/tag/##')"
+    case "$PI_RUST_TAG" in
+      v*) ;;
+      *) PI_RUST_TAG="$(curl -fsSL https://api.github.com/repos/yannelli/pi-rust/releases/latest \
+           | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p')" ;;
+    esac
+  else
+    case "$PI_RUST_VERSION_WANT" in
+      v*) PI_RUST_TAG="$PI_RUST_VERSION_WANT" ;;
+      *) PI_RUST_TAG="v${PI_RUST_VERSION_WANT}" ;;
+    esac
+  fi
+  if [ -z "$PI_RUST_TAG" ]; then
+    warn "could not resolve the pi-rust release tag (set PI_RUST_VERSION=vX.Y.Z)"
+    return 1
+  fi
+  PI_RUST_BASE="https://github.com/yannelli/pi-rust/releases/download/${PI_RUST_TAG}"
+  if [ "$DRY_RUN" = "1" ]; then
+    say "+ download ${PI_RUST_BASE}/SHA256SUMS and pi-${PI_RUST_TAG}-${PI_RUST_TARGET}.tar.gz, verify sha256"
+    say "+ install ${PI_RUST_DEST}/pi and ln -sf ${BIN_DIR}/pi-rust"
+    return 0
+  fi
+  run mkdir -p "$PI_RUST_DEST" "$BIN_DIR"
+  PI_RUST_TMP="$(mktemp -d)"
+  if ! curl -fsSL -o "${PI_RUST_TMP}/SHA256SUMS" "${PI_RUST_BASE}/SHA256SUMS"; then
+    warn "could not download pi-rust SHA256SUMS"
+    rm -rf "$PI_RUST_TMP"
+    return 1
+  fi
+  PI_RUST_FILE="pi-${PI_RUST_TAG}-${PI_RUST_TARGET}.tar.gz"
+  if ! curl -fsSL -o "${PI_RUST_TMP}/${PI_RUST_FILE}" "https://github.com/yannelli/pi-rust/releases/download/${PI_RUST_TAG}/${PI_RUST_FILE}"; then
+    warn "could not download ${PI_RUST_FILE}"
+    rm -rf "$PI_RUST_TMP"
+    return 1
+  fi
+  PI_RUST_WANT="$(awk -v n="$PI_RUST_FILE" '{m=$2; sub(/^\*/, "", m); if (m == n) {print tolower($1); exit}}' "${PI_RUST_TMP}/SHA256SUMS")"
+  PI_RUST_GOT="$(sha256sum "${PI_RUST_TMP}/${PI_RUST_FILE}" | cut -d' ' -f1)"
+  if [ -z "$PI_RUST_WANT" ] || [ "$PI_RUST_WANT" != "$PI_RUST_GOT" ]; then
+    warn "pi-rust checksum mismatch (want=${PI_RUST_WANT:-none} got=${PI_RUST_GOT})"
+    rm -rf "$PI_RUST_TMP"
+    return 1
+  fi
+  tar xzf "${PI_RUST_TMP}/${PI_RUST_FILE}" -C "$PI_RUST_TMP"
+  PI_RUST_BIN="$(find "$PI_RUST_TMP" -type f -name pi -perm -u+x | head -n1)"
+  [ -n "$PI_RUST_BIN" ] || { warn "pi binary not found in the pi-rust archive"; rm -rf "$PI_RUST_TMP"; return 1; }
+  install -m 0755 "$PI_RUST_BIN" "${PI_RUST_DEST}/pi"
+  ln -sf "${PI_RUST_DEST}/pi" "${BIN_DIR}/pi-rust"
+  rm -rf "$PI_RUST_TMP"
+  say "pi-rust: ${BIN_DIR}/pi-rust -> ${PI_RUST_DEST}/pi (${PI_RUST_TAG})"
+}
+
 install_agent() {
   case "$AGENT" in
     pi) install_reference_pi ;;
     pi_rust) install_rust_pi ;;
+    pi_rust_parity) install_pi_rust_parity ;;
     omp)
       if have omp && [ "$FORCE" = "0" ]; then say "omp already installed: $(command -v omp)"; return; fi
       say "Installing oh-my-pi (omp)..."
@@ -672,7 +746,7 @@ download_model() {
 merge_models_json() {
   [ "$NO_CONFIG" = "1" ] && return
   case "$AGENT" in
-    pi|pi_rust) TARGET_CFG="${HOME}/.pi/agent/models.json" ;;
+    pi|pi_rust|pi_rust_parity) TARGET_CFG="${HOME}/.pi/agent/models.json" ;;
     omp) TARGET_CFG="${HOME}/.omp/agent/models.json" ;;
     *) return ;;
   esac
@@ -889,8 +963,13 @@ EOF
 
 print_summary() {
   PI_SUMMARY="${AGENT_LABEL}"
-  if [ "$WITH_RUST_PI" = "1" ] || [ "$AGENT" = "pi_rust" ]; then
+  if [ "$WITH_RUST_PI" = "1" ] && [ "$AGENT" != "pi_rust" ]; then
     PI_SUMMARY="${PI_SUMMARY}; rust-pi"
+  elif [ "$AGENT" = "pi_rust" ]; then
+    PI_SUMMARY="${PI_SUMMARY}; rust-pi"
+  fi
+  if [ "$WITH_PI_RUST" = "1" ] && [ "$AGENT" != "pi_rust_parity" ]; then
+    PI_SUMMARY="${PI_SUMMARY}; pi-rust"
   fi
   cat <<EOF
 
@@ -924,8 +1003,10 @@ EOF
     pi)
       echo "  pi --provider llamacpp --model ${MODEL_ALIAS}"
       [ "$WITH_RUST_PI" = "1" ] && echo "  rust-pi --provider llamacpp --model ${MODEL_ALIAS}"
+      [ "$WITH_PI_RUST" = "1" ] && echo "  pi-rust --provider llamacpp --model ${MODEL_ALIAS}"
       ;;
     pi_rust) echo "  rust-pi --provider llamacpp --model ${MODEL_ALIAS}" ;;
+    pi_rust_parity) echo "  pi-rust --provider llamacpp --model ${MODEL_ALIAS}" ;;
     omp) echo "  omp   # configure the llamacpp provider at http://127.0.0.1:${PORT}/v1" ;;
     opencode_rust) echo "  opencode-rust   # add an OpenAI-compatible provider at http://127.0.0.1:${PORT}/v1" ;;
     opencode) echo "  opencode   # add an OpenAI-compatible provider at http://127.0.0.1:${PORT}/v1" ;;
@@ -1000,6 +1081,9 @@ main() {
   install_agent
   if [ "$WITH_RUST_PI" = "1" ] && [ "$AGENT" != "pi_rust" ]; then
     install_rust_pi
+  fi
+  if [ "$WITH_PI_RUST" = "1" ] && [ "$AGENT" != "pi_rust_parity" ]; then
+    install_pi_rust_parity || warn "pi-rust install skipped"
   fi
   download_model
   merge_models_json

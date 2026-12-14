@@ -52,6 +52,7 @@ A Rust rewrite with a “TypeScript plugin bridge” is not automatically V2-com
 |---|---|---|---:|---|---|---|---|---:|
 | **`pi`** (reference) | TS / Bun | MIT | 126.7k | **Yes**, by definition | `.pi/extensions`, `pi.extensions` | Full | Reference | **100** |
 | **`pi_agent_rust`** | Rust + QuickJS | MIT + Rider | 2.1k | **Mostly** (205/223 corpus; 208/208 must-pass) | PiJS + `extension.json` | Hostcall-mapped; partial | Published corpus + tiers | **87** |
+| **`pi-rust`** (yannelli) | Rust + QuickJS | MIT | 60 | **Yes**, 1:1 port; Node builtins on QuickJS | Same paths as `pi` | Upstream TUI ported; extension layout tree gap | Daily parity harness + hook-level test | **88** |
 | **`oh-my-pi` (`omp`)** | TS / Bun | MIT | 41.0k | **Mostly** (legacy import shims) | `.omp/extensions`, `pi.extensions` | Upstream `pi-tui` imports fail | Code/docs; no corpus | **78** |
 | **`PI-Desktop`** | Electron + Rust host | LGPL-3.0 | 8.5k | **Yes** (embeds Pi harness) | Pi plugin surface | Desktop-native | By construction | **91†** |
 | **`pi-rs`** | Rust | MIT | 2 | **No** | — | — | 7 tools, no extension API | **5** |
@@ -135,7 +136,46 @@ but scores 78 here because upstream `@earendil-works/pi-tui` imports fail.
 popularity. The repo installer installs it as `rust-pi` and leaves the
 reference `pi` as the default harness.
 
-### 2.2 `oh-my-pi` — best mature Pi fork
+### 2.2 `pi-rust` (yannelli) — closest drop-in port
+
+`yannelli/pi-rust` is a from-scratch Rust port written against the upstream TypeScript
+sources with **1:1 parity as the stated goal**, not a compatibility layer.
+
+- Extensions are the original TypeScript/JavaScript modules, evaluated on an embedded
+  **QuickJS** engine (no Node.js needed). All Node built-in modules load, including
+  `zlib`, `net`/`tls`/`http`/`https`, `worker_threads`, `node:sqlite`, and
+  `vm`; `extensionRuntime: "node"` switches to Node 22 if you prefer.
+- It reads the **same `~/.pi/agent` layout** as `pi` (settings, `models.json`, auth,
+  sessions, `extensions/`, skills, prompts, themes, `packages.lock.json`-free npm
+  store), so one setup serves reference `pi`, `pi-rust`, and the local model config.
+- A daily [Parity workflow](https://github.com/yannelli/pi-rust/blob/main/docs/parity/README.md)
+  diffs CLI flags, settings keys, RPC/JSON events, session files, and the HTML export
+  against upstream `main`, publishing a `parity-report` issue. Accepted differences
+  live in `allowlist.json`; open ones in
+  [`docs/parity/GAPS.md`](https://github.com/yannelli/pi-rust/blob/main/docs/parity/GAPS.md).
+- Known extension gaps: the fullscreen layout tree for extensions is not exposed
+  ([#320](https://github.com/yannelli/pi-rust/issues/320)), so sidebar-style
+  extensions such as gentle-pi's cannot place components beside the chat; the
+  `2026-07-28` MCP extension hooks are missing
+  ([#370](https://github.com/yannelli/pi-rust/issues/370)); tool-argument coercion
+  checks are looser than upstream.
+- Ships a release per day or two (v0.12.51 at the time of writing), MIT, 60 stars,
+  static musl binaries for Linux x86_64/aarch64/armv7 and Apple/Windows builds.
+
+**Measured (2026-12-14, v0.12.51, this repo's setup):** `@rochecompaan/pi-context-paging`
+**0.4.0** — which needs `getCurrentSystemMessage`, `calculateContextTokens`, and the
+`context_with_system` hook — installs, loads, and runs against the local llama.cpp
+Qwen4 server with no patch and no warning. Proof that the hook actually fires: the
+extension only appends its `context-paging-request-size` session entry when
+`context_with_system` sets `pendingSentTokens`, and that entry appears in the session
+JSONL of a `pi-rust` turn.
+
+**Verdict:** the best drop-in Pi for extension work today, and the one to pair with
+context-paging 0.4.0. `pi_agent_rust` still has the larger *published* extension
+corpus; `pi-rust`'s evidence is a parity harness plus this hook-level test, not an
+extension corpus of its own, so test your own extension set.
+
+### 2.3 `oh-my-pi` — best mature Pi fork
 
 `oh-my-pi` is a fork of Pi, not a from-scratch port. Its compatibility strategy is import rewriting:
 
@@ -147,11 +187,11 @@ reference `pi` as the default harness.
 
 **Verdict:** the best choice if you want a large, active Pi ecosystem and mostly non-UI extensions. It has no published corpus pass rate, so test your extension set.
 
-### 2.3 `PI-Desktop` — a host, not a clone
+### 2.4 `PI-Desktop` — a host, not a clone
 
 `PI-Desktop` embeds the actual Pi agent harness in an Electron shell with a Rust host core and user-installable plugins. Non-UI Pi extensions should behave as they do in Pi, because the harness is the same. It is not a terminal agent and is excluded from the CLI ranking. Use it if you want a GUI and Pi compatibility.
 
-### 2.4 The “no” column
+### 2.5 The “no” column
 
 - **`pi-rs`**: independent Rust agent with Pi-like UX, sessions, seven tools, provider support, skills/worktrees. No extension runtime; extensions are on the roadmap.
 - **`rupi`**: deliberately minimal headless agent with four tools plus web search. No extension system.
@@ -238,9 +278,10 @@ Install the **reference** implementation (`pi` or `opencode`) and run your exten
 
 ### If you want a native binary and Pi extensions
 
-1. **`pi_agent_rust`** — install it as `rust-pi`; keep the reference `pi` as the default. Run your extensions on both; if Tier 3/4 failures appear on the Rust port, use the reference.
-2. **`oh-my-pi`** — fallback if you need a larger ecosystem and your extensions avoid upstream `pi-tui` imports.
-3. **`PI-Desktop`** — if you want a GUI and the actual Pi harness.
+1. **`pi-rust`** (`yannelli/pi-rust`) — closest drop-in: same config paths, original extensions on QuickJS, daily parity checks, and it runs context-paging 0.4.0 unpatched. Gaps: extension layout tree (#320), MCP extension hooks (#370).
+2. **`pi_agent_rust`** — install it as `rust-pi`; largest *published* extension corpus (205/223). Its extension host still lacks the `context_with_system` hook, so pin context-paging to 0.3.12 there.
+3. **`oh-my-pi`** — fallback if you need a larger ecosystem and your extensions avoid upstream `pi-tui` imports.
+4. **`PI-Desktop`** — if you want a GUI and the actual Pi harness.
 
 ### If you want a native binary and OpenCode plugins
 
@@ -264,6 +305,9 @@ pi -e ./my-extension.ts
 
 # pi_agent_rust
 rust-pi -e ./my-extension.ts
+
+# pi-rust (yannelli)
+pi-rust -e ./my-extension.ts
 
 # oh-my-pi
 omp -e ./my-extension.ts

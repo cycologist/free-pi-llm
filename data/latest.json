@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-11T13:56:01Z",
+  "generated_at": "2026-12-14T12:36:31Z",
   "snapshot": "2026-12",
-  "started_at": "2026-12-11T13:55:42Z",
+  "started_at": "2026-12-14T12:36:06Z",
   "sources": {
     "github_api": "https://api.github.com",
     "huggingface_api": "https://huggingface.co/api",
@@ -42,64 +42,64 @@
       ],
       "live": {
         "repo": "earendil-works/pi",
-        "fetched_at": "2026-12-11T13:55:42Z",
+        "fetched_at": "2026-12-14T12:36:06Z",
         "full_name": "earendil-works/pi",
         "description": "AI agent toolkit: unified LLM API, agent loop, TUI, coding agent CLI",
         "language": "TypeScript",
-        "stars": 126737,
-        "forks": 16427,
+        "stars": 127090,
+        "forks": 16495,
         "open_issues": 326,
-        "pushed_at": "2026-12-11T13:50:54Z",
+        "pushed_at": "2026-12-14T12:29:59Z",
         "created_at": "2025-08-09T14:03:50Z",
         "archived": false,
         "default_branch": "main",
         "license": "MIT",
         "topics": [],
         "latest_release": {
-          "tag": "v1.9.1",
-          "name": "v1.9.1",
-          "published_at": "2026-12-10T21:52:39Z",
+          "tag": "v1.10.0",
+          "name": "v1.10.0",
+          "published_at": "2026-12-11T22:48:19Z",
           "prerelease": false,
           "assets": [
             {
-              "name": "pi-1.9.1-source.tar.gz",
-              "size": 22437496
+              "name": "pi-1.10.0-source.tar.gz",
+              "size": 22933601
             },
             {
               "name": "pi-coding-agent-install-package-lock.json",
-              "size": 52229
+              "size": 52259
             },
             {
               "name": "pi-coding-agent-install-package.json",
-              "size": 317
+              "size": 319
             },
             {
               "name": "pi-darwin-arm64.tar.gz",
-              "size": 48212422
+              "size": 48220918
             },
             {
               "name": "pi-darwin-x64.tar.gz",
-              "size": 50720122
+              "size": 50728611
             },
             {
               "name": "pi-linux-arm64.tar.gz",
-              "size": 58921120
+              "size": 58927410
             },
             {
               "name": "pi-linux-x64.tar.gz",
-              "size": 59058225
+              "size": 59061180
             },
             {
               "name": "pi-windows-arm64.zip",
-              "size": 56749264
+              "size": 56756807
             },
             {
               "name": "pi-windows-x64.zip",
-              "size": 62073661
+              "size": 62081072
             },
             {
               "name": "SHA256SUMS",
-              "size": 822
+              "size": 823
             }
           ]
         },
@@ -204,14 +204,14 @@
       ],
       "live": {
         "repo": "Dicklesworthstone/pi_agent_rust",
-        "fetched_at": "2026-12-11T13:55:43Z",
+        "fetched_at": "2026-12-14T12:36:08Z",
         "full_name": "Dicklesworthstone/pi_agent_rust",
         "description": "High-performance AI coding agent CLI written in Rust with zero unsafe code",
         "language": "Rust",
-        "stars": 2095,
-        "forks": 243,
-        "open_issues": 6,
-        "pushed_at": "2026-12-11T01:25:27Z",
+        "stars": 2100,
+        "forks": 242,
+        "open_issues": 13,
+        "pushed_at": "2026-12-14T04:43:36Z",
         "created_at": "2026-02-02T20:58:01Z",
         "archived": false,
         "default_branch": "main",
@@ -311,8 +311,8 @@
           ]
         },
         "readme_path": "README.md",
-        "readme_sha256": "3285b64ba53d921c6c0e22929119af7cdb012a0e18dbd5e15b80c338e2358a2f",
-        "readme_bytes": 252537,
+        "readme_sha256": "b72210a236941fc82229a45d160442f22cc1328f321dd955e428868f07ed1b7e",
+        "readme_bytes": 253551,
         "readme_head": "<p align=\"center\"> <img src=\"pi_agent_rust_illustration.webp\" alt=\"Pi Agent Rust\" width=\"600\"/> </p> <h1 align=\"center\">pi_agent_rust</h1> <p align=\"center\"> <strong>pi_agent_rust - Native AI coding agent CLI written in Rust</strong> </p> <p align=\"center\"> <a href=\"#why-should-you-care\">Why Should You Care?</a> \u2022 <a href=\"#tldr-piopenclaw-users\">TL;DR</a> \u2022 <a href=\"#benchmark-methodology-and-claim-integrity\">Methodology</a> \u2022 <a href=\"#quick-start\">Quick Start</a> \u2022 <a href=\"#features\">Features</a> \u2022 <a href=\"#installation\">Installation</a> \u2022 <a href=\"#commands\">Commands</a> \u2022 <a href=\"#configuration\">Configuration</a> \u2022 <a href=\"docs/README.md\">User Guide</a> </p> <p align=\"center\"> <img src=\"https://img.shields.io/badge/rust-2024%20edition-orange?logo=rust\" alt=\"Rust 2024\"> <img src=\"https://img.shields.io/badge/license-MIT%20%2B%20Rider-blue\" alt=\"License: MIT + Rider\"> <img src=\"https://img.shields.io/badge/unsafe-forbidden-brightgreen\" alt=\"No Unsafe Code\"> </p> ```bash # Requires Minisign: brew install minisign (macOS), sudo apt install minisign (Debian/Ubuntu) # Install latest release curl -fsSL \"https://raw.githubusercontent.com/Dickleswor",
         "evidence_snippets": {
           "extension": [
@@ -331,7 +331,7 @@
               "text": "- **Hard to extend**: Closed ecosystems or complex plugin systems"
             },
             {
-              "line": 3503,
+              "line": 3520,
               "text": "traditional plugin systems, extensions run in a **sandboxed, capability-gated**"
             }
           ],
@@ -357,11 +357,11 @@
           ],
           "unmodified": [
             {
-              "line": 3973,
+              "line": 3990,
               "text": "use this matrix to determine whether their extension will run unmodified."
             },
             {
-              "line": 5004,
+              "line": 5021,
               "text": "An independent Linux Node reference exercise of the unmodified"
             }
           ],
@@ -650,6 +650,331 @@
       }
     },
     {
+      "id": "pi-rust",
+      "name": "pi-rust (yannelli)",
+      "family": "pi",
+      "repo": "yannelli/pi-rust",
+      "language": "Rust + QuickJS",
+      "license": "MIT",
+      "status": "active",
+      "stars_snapshot": 60,
+      "pushed_at_snapshot": "2026-12-14",
+      "compatibility": {
+        "score": 88,
+        "abi": 36,
+        "discovery": 14,
+        "ui": 12,
+        "evidence": 17,
+        "maturity": 9,
+        "level": "high",
+        "notes": "From-scratch Rust port of upstream pi aiming at 1:1 parity, not a compat layer. Original TypeScript extensions run on embedded QuickJS with all Node built-ins (zlib, net/tls/http(s)/http2, worker_threads, node:sqlite, vm); extensionRuntime=\"node\" switches to Node 22. Reads the same ~/.pi/agent layout as pi, so one config serves pi, pi-rust and local models. Daily Parity workflow diffs CLI flags, settings keys, RPC/JSON events, session files and HTML export against upstream main and publishes a parity-report issue; accepted differences in allowlist.json, open ones in docs/parity/GAPS.md. Measured here 2026-12-14 on v0.12.51: pi-context-paging 0.4.0 (needs getCurrentSystemMessage, calculateContextTokens and the context_with_system hook) installs, loads and runs against the local llama.cpp Qwen4 server unpatched, and its request-size session entry proves context_with_system fires."
+      },
+      "install": "curl -fsSL https://raw.githubusercontent.com/yannelli/pi-rust/main/install.sh | sh",
+      "evidence": [
+        "docs/parity/README.md: daily parity workflow compares CLI flags, settings keys, slash commands, built-in tools, extension API, Node built-ins, model catalog and packages against upstream main.",
+        "docs/parity/GAPS.md: itemized open gaps with issue links (extension fullscreen layout tree #320, MCP 2026-07-28 extension hooks #370, tool-argument coercion).",
+        "README: extensions, skills, prompts, themes and pi packages work as-is; QuickJS + Node built-ins, no Node.js runtime required; optional extensionRuntime=\"node\".",
+        "README: drop-in claim includes session files, settings keys, config paths, RPC and JSON events; PI_CODING_AGENT_DIR supported.",
+        "Measured in free-pi-llm (2026-12-14, v0.12.51, Qwen4-35B-A3B on llama.cpp): context-paging 0.4.0 loads and the context-paging-request-size entry appears in the session JSONL, which only happens when the context_with_system handler runs."
+      ],
+      "sources": [
+        "https://github.com/yannelli/pi-rust",
+        "https://github.com/yannelli/pi-rust/blob/main/docs/parity/README.md",
+        "https://github.com/yannelli/pi-rust/blob/main/docs/parity/GAPS.md"
+      ],
+      "caveats": [
+        "No published extension-corpus pass rate; the parity harness compares host surfaces, not an extension corpus. Extension confidence comes from parity-by-construction plus individual tests.",
+        "Extension fullscreen layout tree is not exposed (#320): sidebar-style extensions cannot place components beside the chat.",
+        "MCP 2026-07-28 extension hooks are missing (#370), so extension result types such as upload_required fail.",
+        "Tool-argument validation skips unevaluatedProperties/unevaluatedItems and $dynamicRef, and ignores an invalid pattern where upstream throws."
+      ],
+      "live": {
+        "repo": "yannelli/pi-rust",
+        "fetched_at": "2026-12-14T12:36:09Z",
+        "full_name": "yannelli/pi-rust",
+        "description": "A drop-in Rust port of the pi agent harness, with extensions, built for 1:1 parity with pi. ",
+        "language": "Rust",
+        "stars": 60,
+        "forks": 12,
+        "open_issues": 4,
+        "pushed_at": "2026-12-14T12:21:14Z",
+        "created_at": "2026-10-12T19:05:01Z",
+        "archived": false,
+        "default_branch": "main",
+        "license": "MIT",
+        "topics": [
+          "agent-client-protocol",
+          "ai",
+          "ai-agent",
+          "anthropic",
+          "claude",
+          "cli",
+          "coding-agent",
+          "llm",
+          "mcp",
+          "model-context-protocol",
+          "openai",
+          "pi",
+          "rust",
+          "terminal",
+          "tui"
+        ],
+        "latest_release": {
+          "tag": "v0.12.51",
+          "name": "v0.12.51",
+          "published_at": "2026-12-14T06:25:22Z",
+          "prerelease": false,
+          "assets": [
+            {
+              "name": "pi-env-daemons-v0.12.51.tar.gz",
+              "size": 8760504
+            },
+            {
+              "name": "pi-v0.12.51-aarch64-apple-darwin.tar.gz",
+              "size": 31183635
+            },
+            {
+              "name": "pi-v0.12.51-aarch64-pc-windows-msvc.zip",
+              "size": 30745507
+            },
+            {
+              "name": "pi-v0.12.51-aarch64-unknown-linux-musl.tar.gz",
+              "size": 31505602
+            },
+            {
+              "name": "pi-v0.12.51-armv7-unknown-linux-musleabihf.tar.gz",
+              "size": 32051720
+            },
+            {
+              "name": "pi-v0.12.51-x86_64-apple-darwin.tar.gz",
+              "size": 33270154
+            },
+            {
+              "name": "pi-v0.12.51-x86_64-pc-windows-msvc.zip",
+              "size": 33163215
+            },
+            {
+              "name": "pi-v0.12.51-x86_64-unknown-linux-musl.tar.gz",
+              "size": 33489379
+            },
+            {
+              "name": "SHA256SUMS",
+              "size": 858
+            }
+          ]
+        },
+        "readme_path": "README.md",
+        "readme_sha256": "99c0f2b9229311114cbb69a457622cc4b19eb0c5a007531e9a783ee4343a6854",
+        "readme_bytes": 38431,
+        "readme_head": "<p align=\"center\"> <a href=\"https://github.com/yannelli/pi-rust\"> <img alt=\"pi-rust logo\" src=\"docs/assets/pi-rust-logo.svg\" width=\"128\"> </a> </p> # pi-rust pi-rust is a drop-in Rust port of the [pi](https://github.com/earendil-works/pi) coding agent harness, built for 1:1 parity with pi. In this file, \"upstream pi\" is the original pi, which is written in TypeScript. - Drop-in replacement: pi-rust is the same `pi` command, and it reads your `~/.pi/agent` setup. Session files, settings keys, config paths, and RPC and JSON events match upstream pi byte for byte, so the two can use one setup. - Extensions: your TypeScript extensions, skills, prompt templates, themes, and pi packages work as they are. Extensions run on an embedded QuickJS engine with the Node built-in modules, so pi-rust does not need Node.js or another JavaScript runtime. To run them on Node 22 or later, set `extensionRuntime` to `\"node\"`. - 1:1 parity: the [Parity workflow](docs/parity/README.md) compares pi-rust with upstream pi every day and updates the [parity report](https://github.com/yannelli/pi-rust/issues?q=label%3Aparity-report). [Differences from upstream pi](#differences-from-upstream-pi) lists",
+        "evidence_snippets": {
+          "extension": [
+            {
+              "line": 12,
+              "text": "- Extensions: your TypeScript extensions, skills, prompt templates, themes, and pi packages work as they are. Extensions run on an embedded QuickJS engine with the Node built-in modules, so pi-rust does not need Node.js or another JavaSc..."
+            },
+            {
+              "line": 64,
+              "text": "# install a pi package (extensions, skills, themes)"
+            }
+          ],
+          "plugin": [
+            {
+              "line": 185,
+              "text": "- An MCP server name in `mcp.json` or `pi.registerMcpServer` can have any characters except control characters and spaces at either end, for example `\"Google Drive\"` from a Claude Code plugin. In tool names and the server namespace, each..."
+            },
+            {
+              "line": 268,
+              "text": "| [`pi-chord`](crates/pi-chord) | Chord: an application composition runtime for services, replicated state, RPC, and plugins |"
+            }
+          ],
+          "compatible": [
+            {
+              "line": 261,
+              "text": "| [`pi-ai`](crates/pi-ai) | Message types (JSON-compatible with pi), streaming events, providers, OAuth, the model registry, and catalogs |"
+            },
+            {
+              "line": 270,
+              "text": "| [`pi-schema`](crates/pi-schema) | TypeBox-compatible JSON Schema checks, defaults, and value cleanup, and the tool argument coercion and errors of upstream pi-schema, for pi-ai, pi-agent, and pi-chord |"
+            }
+          ],
+          "compatibility": [
+            {
+              "line": 356,
+              "text": "Compatibility rule: where upstream defines these items, they must match upstream byte for byte. The items are JSON field names, session files, settings keys, config paths, RPC and JSON event shapes, and the HTML export."
+            },
+            {
+              "line": 556,
+              "text": "- An override must return objects of the upstream types; other values throw a `TypeError`. Skills keep the pi-rust fields `license`, `compatibility`, `metadata`, and `allowedTools`."
+            }
+          ],
+          "unmodified": [],
+          "parity": [
+            {
+              "line": 9,
+              "text": "pi-rust is a drop-in Rust port of the [pi](https://github.com/earendil-works/pi) coding agent harness, built for 1:1 parity with pi. In this file, \"upstream pi\" is the original pi, which is written in TypeScript."
+            },
+            {
+              "line": 13,
+              "text": "- 1:1 parity: the [Parity workflow](docs/parity/README.md) compares pi-rust with upstream pi every day and updates the [parity report](https://github.com/yannelli/pi-rust/issues?q=label%3Aparity-report). [Differences from upstream pi](#d..."
+            }
+          ],
+          "corpus": [],
+          "pass": [
+            {
+              "line": 128,
+              "text": "- `VERSION` of `@earendil-works/pi-coding-agent` is the upstream pi version that pi-rust has parity with, so version checks written for upstream releases pass. `PI_RUST_VERSION` is the pi-rust release. Upstream has no such export."
+            },
+            {
+              "line": 222,
+              "text": "| The extension UI call `ctx.ui.writeTerminal(data, { tmuxPassthrough })` writes raw bytes to the terminal | Has no such call | |"
+            }
+          ],
+          "V1": [
+            {
+              "line": 530,
+              "text": "- `AgentSession.prototype` has the 50 public methods of upstream v1.6.0 `AgentSession`, so extensions that read or wrap one, such as pi-subagents with `compact`, load. Each call throws `ERR_PI_UNSUPPORTED`. Sessions of pi-rust do not inh..."
+            },
+            {
+              "line": 583,
+              "text": "- `anthropic` from `/v1/models`"
+            }
+          ],
+          "V2": [
+            {
+              "line": 331,
+              "text": "| JSON syntax diagnostics in the extension runtime | [V8](https://github.com/nodejs/node/tree/v22.12.0/deps/v8) | [`LICENSE-v8`](crates/pi-js/src/js/LICENSE-v8) |"
+            }
+          ],
+          "ABI": [
+            {
+              "line": 271,
+              "text": "| [`pi-embedded`](crates/pi-embedded) | In-process pi sessions for native and Rust applications, with a C ABI (`include/pi_embedded.h`) |"
+            },
+            {
+              "line": 461,
+              "text": "- **Extension hooks of the stateless MCP revision `2026-07-28`** ([#370](https://github.com/yannelli/pi-rust/issues/370)). pi-mcp speaks `2026-07-28` since upstream `981a5ee96`, but not the hooks of upstream `57310f8ce`: the `extensions`..."
+            }
+          ]
+        },
+        "claims": [],
+        "extra_docs": {
+          "docs/parity/README.md": {
+            "sha256": "da02038f603e754a74416bb09a1331e58c5e25488ff51fb4585d2e2640af5a6f",
+            "bytes": 6395,
+            "evidence_snippets": {
+              "extension": [
+                {
+                  "line": 13,
+                  "text": "| Node API gaps in the extension runtime | `crates/pi-js/src/unsupported.rs` (`UNSUPPORTED_APIS`, `DIFFERENCES`) |"
+                },
+                {
+                  "line": 41,
+                  "text": "| Extension API | `ExtensionAPI` in `packages/coding-agent/src/core/extensions/types.ts` | `crates/pi-coding-agent/src/extensions/` |"
+                }
+              ],
+              "plugin": [],
+              "compatible": [],
+              "compatibility": [
+                {
+                  "line": 16,
+                  "text": "Compatibility rule: where upstream defines these items, they must match upstream byte for byte. The items are JSON field names, session files, settings keys, config paths, RPC and JSON event shapes, and the HTML export."
+                }
+              ],
+              "unmodified": [],
+              "parity": [
+                {
+                  "line": 1,
+                  "text": "# Parity playbook"
+                },
+                {
+                  "line": 20,
+                  "text": "The [Parity workflow](../../.github/workflows/parity.yml) runs every day and on demand. It checks out upstream, generates the upstream model data, and runs the report. Then it adds CI health for `main` and updates the open issue with the..."
+                }
+              ],
+              "corpus": [],
+              "pass": [
+                {
+                  "line": 98,
+                  "text": "A merge to `main` starts an automatic release. After CI passes, the Release workflow runs `cargo xtask plan`. The workflow bumps the version from the Conventional Commits and adds a tag. Then it builds every target and publishes the GitH..."
+                }
+              ],
+              "V1": [],
+              "V2": [],
+              "ABI": []
+            },
+            "claims": []
+          },
+          "docs/parity/GAPS.md": {
+            "sha256": "fd99e93a5ebf11528f9e3de4701c06b7075f15bd3453a7decd0e7befbd143de8",
+            "bytes": 30036,
+            "evidence_snippets": {
+              "extension": [
+                {
+                  "line": 16,
+                  "text": "- **Entry objects of `ctx.sessionManager` reads.** `getEntries()` and `getBranch()` of an extension's own session return the same entry objects on each call, and message entries hold the objects that `message_end` handlers received (`hos..."
+                },
+                {
+                  "line": 20,
+                  "text": "- **Fullscreen layout tree for extensions** ([#320](https://github.com/yannelli/pi-rust/issues/320)). Component factories get `tui.mode`, but not `tui.layoutRoot`, the private root of the upstream alternate-screen layout, whose nodes hav..."
+                }
+              ],
+              "plugin": [],
+              "compatible": [],
+              "compatibility": [
+                {
+                  "line": 116,
+                  "text": "- An override must return objects of the upstream types; other values throw a `TypeError`. Skills keep the pi-rust fields `license`, `compatibility`, `metadata`, and `allowedTools`."
+                },
+                {
+                  "line": 119,
+                  "text": "- `credentials`, `modelsStore`, and `modelsPath: null` throw `ERR_PI_UNSUPPORTED`, as do `registerProvider(name, config)`, virtual model registration, `getCompatibilityRequestConfig`, and `getPhysicalModel`. `registerProvider(provider)` ..."
+                }
+              ],
+              "unmodified": [],
+              "parity": [
+                {
+                  "line": 1,
+                  "text": "# Open parity gaps"
+                },
+                {
+                  "line": 3,
+                  "text": "Last reviewed 2026-10-27 against upstream `main` at `531340f10` (2026-10-27). The daily [parity report](README.md#daily-gap-check) finds new gaps. This file keeps the gaps that need a decision or a plan. Remove an entry in the PR that cl..."
+                }
+              ],
+              "corpus": [],
+              "pass": [],
+              "V1": [
+                {
+                  "line": 90,
+                  "text": "- `AgentSession.prototype` has the 50 public methods of upstream v1.6.0 `AgentSession`, so extensions that read or wrap one, such as pi-subagents with `compact`, load. Each call throws `ERR_PI_UNSUPPORTED`. Sessions of pi-rust do not inh..."
+                },
+                {
+                  "line": 143,
+                  "text": "- `anthropic` from `/v1/models`"
+                }
+              ],
+              "V2": [],
+              "ABI": [
+                {
+                  "line": 21,
+                  "text": "- **Extension hooks of the stateless MCP revision `2026-07-28`** ([#370](https://github.com/yannelli/pi-rust/issues/370)). pi-mcp speaks `2026-07-28` since upstream `981a5ee96`, but not the hooks of upstream `57310f8ce`: the `extensions`..."
+                },
+                {
+                  "line": 95,
+                  "text": "- pi-rust copies the model list at registration, after each refresh phase, and after each `publish`. Upstream calls `getModels()` on every read. Availability from `filterModels` updates at each auth check."
+                }
+              ]
+            },
+            "claims": []
+          }
+        },
+        "id": "pi-rust",
+        "family": "pi",
+        "role": "candidate"
+      }
+    },
+    {
       "id": "oh-my-pi",
       "name": "oh-my-pi (omp)",
       "family": "pi",
@@ -687,14 +1012,14 @@
       ],
       "live": {
         "repo": "can1357/oh-my-pi",
-        "fetched_at": "2026-12-11T13:55:44Z",
+        "fetched_at": "2026-12-14T12:36:11Z",
         "full_name": "can1357/oh-my-pi",
         "description": "\u2325 Coding agent with the IDE wired in. Built by Stencil Labs.",
         "language": "TypeScript",
-        "stars": 40981,
-        "forks": 4835,
-        "open_issues": 1462,
-        "pushed_at": "2026-12-11T13:27:06Z",
+        "stars": 41126,
+        "forks": 4880,
+        "open_issues": 1511,
+        "pushed_at": "2026-12-14T11:55:27Z",
         "created_at": "2025-12-31T14:01:28Z",
         "archived": false,
         "default_branch": "main",
@@ -717,9 +1042,9 @@
           "typescript"
         ],
         "latest_release": {
-          "tag": "v19.5.0",
-          "name": "v19.5.0",
-          "published_at": "2026-12-11T11:23:29Z",
+          "tag": "v19.6.1",
+          "name": "v19.6.1",
+          "published_at": "2026-12-14T07:13:31Z",
           "prerelease": false,
           "assets": [
             {
@@ -728,39 +1053,39 @@
             },
             {
               "name": "omp-browser-relay-extension.zip",
-              "size": 308872
+              "size": 309620
             },
             {
               "name": "omp-darwin-arm64",
-              "size": 300629296
+              "size": 302610736
             },
             {
               "name": "omp-darwin-x64",
-              "size": 314027680
+              "size": 316074656
             },
             {
               "name": "omp-linux-arm64",
-              "size": 321571832
+              "size": 323668984
             },
             {
               "name": "omp-linux-musl-arm64",
-              "size": 313924824
+              "size": 315890904
             },
             {
               "name": "omp-linux-musl-x64",
-              "size": 318076440
+              "size": 320091672
             },
             {
               "name": "omp-linux-x64",
-              "size": 324479152
+              "size": 326432944
             },
             {
               "name": "omp-windows-arm64.exe",
-              "size": 311572224
+              "size": 313592064
             },
             {
               "name": "omp-windows-x64.exe",
-              "size": 329359104
+              "size": 331378944
             },
             {
               "name": "SHA256SUMS.txt",
@@ -860,8 +1185,8 @@
         "claims": [],
         "extra_docs": {
           "docs/extensions.md": {
-            "sha256": "2a2ad024e0362e9180813880f3c13628ba700bca1ff89abd1a33c643af874470",
-            "bytes": 145841,
+            "sha256": "cb07dc8da3ee41540287b38f1ea6908beb7ceb9af5d8b9615cfe1852682e5b54",
+            "bytes": 146105,
             "evidence_snippets": {
               "extension": [
                 {
@@ -1031,14 +1356,14 @@
       ],
       "live": {
         "repo": "vastsa/PI-Desktop",
-        "fetched_at": "2026-12-11T13:55:46Z",
+        "fetched_at": "2026-12-14T12:36:13Z",
         "full_name": "vastsa/PI-Desktop",
         "description": "Local-first AI coding agent desktop: Electron + Rust host core + pi Agent Harness + user-installable plugins",
         "language": "TypeScript",
-        "stars": 8541,
-        "forks": 864,
-        "open_issues": 297,
-        "pushed_at": "2026-12-10T12:10:36Z",
+        "stars": 8573,
+        "forks": 870,
+        "open_issues": 322,
+        "pushed_at": "2026-12-14T04:34:14Z",
         "created_at": "2023-03-22T14:23:39Z",
         "archived": false,
         "default_branch": "main",
@@ -1254,13 +1579,13 @@
       ],
       "live": {
         "repo": "123123213weqw/pi-rs",
-        "fetched_at": "2026-12-11T13:55:47Z",
+        "fetched_at": "2026-12-14T12:36:14Z",
         "full_name": "123123213weqw/pi-rs",
         "description": "Behavioral clone of the pi coding agent in Rust: 85/85 behavior atoms identical, arena 102/104 parity, 2.5MB binary, ~19x less memory",
         "language": "Rust",
         "stars": 2,
         "forks": 1,
-        "open_issues": 8,
+        "open_issues": 10,
         "pushed_at": "2026-11-07T05:49:55Z",
         "created_at": "2026-10-28T03:52:25Z",
         "archived": false,
@@ -1381,7 +1706,7 @@
       ],
       "live": {
         "repo": "cnmoro/rupi",
-        "fetched_at": "2026-12-11T13:55:48Z",
+        "fetched_at": "2026-12-14T12:36:15Z",
         "full_name": "cnmoro/rupi",
         "description": "Extremely minimal rust clone of pi-coding-agent, 24~ mb binaries.",
         "language": "Rust",
@@ -1530,14 +1855,14 @@
       ],
       "live": {
         "repo": "anomalyco/opencode",
-        "fetched_at": "2026-12-11T13:55:49Z",
+        "fetched_at": "2026-12-14T12:36:16Z",
         "full_name": "anomalyco/opencode",
         "description": "The open source coding agent.",
-        "language": "TypeScript",
-        "stars": 232442,
-        "forks": 31860,
-        "open_issues": 4302,
-        "pushed_at": "2026-12-11T13:47:08Z",
+        "language": "Rust",
+        "stars": 232980,
+        "forks": 31967,
+        "open_issues": 4425,
+        "pushed_at": "2026-12-14T12:31:55Z",
         "created_at": "2025-04-30T20:08:00Z",
         "archived": false,
         "default_branch": "dev",
@@ -1632,24 +1957,24 @@
           ]
         },
         "readme_path": "README.md",
-        "readme_sha256": "df8e642cd42bf26246dc9aaac2d5ef60a26cbb500aa631667da294112a1c6fc6",
-        "readme_bytes": 4626,
+        "readme_sha256": "84e3c5b7ed4802fd50418b30e5fac21f74fe396b1c6eed04251ee748dbfffa8f",
+        "readme_bytes": 4739,
         "readme_head": "<p align=\"center\"> <a href=\"https://opencode.ai\"> <picture> <source srcset=\".github/assets/logo-ornate-dark.svg\" media=\"(prefers-color-scheme: dark)\"> <source srcset=\".github/assets/logo-ornate-light.svg\" media=\"(prefers-color-scheme: light)\"> <img src=\".github/assets/logo-ornate-light.svg\" alt=\"OpenCode logo\"> </picture> </a> </p> <p align=\"center\">The open source AI coding agent.</p> <p align=\"center\"> <a href=\"https://opencode.ai/discord\"><img alt=\"Discord\" src=\"https://img.shields.io/discord/1391832426048651334?style=flat-square&label=discord\" /></a> <a href=\"https://www.npmjs.com/package/@opencode/cli\"><img alt=\"npm\" src=\"https://img.shields.io/npm/v/@opencode/cli?style=flat-square\" /></a> <a href=\"https://github.com/anomalyco/opencode/actions/workflows/release.yml\"><img alt=\"Build status\" src=\"https://img.shields.io/github/actions/workflow/status/anomalyco/opencode/release.yml?style=flat-square&branch=dev\" /></a> </p> <p align=\"center\"> <a href=\"README.md\">English</a> | <a href=\"README.zh.md\">\u7b80\u4f53\u4e2d\u6587</a> | <a href=\"README.zht.md\">\u7e41\u9ad4\u4e2d\u6587</a> | <a href=\"README.ko.md\">\ud55c\uad6d\uc5b4</a> | <a href=\"README.de.md\">Deutsch</a> | <a href=\"README.es.md",
         "evidence_snippets": {
           "extension": [],
           "plugin": [
             {
-              "line": 117,
+              "line": 119,
               "text": "# `@opencode/plugin`"
             },
             {
-              "line": 119,
+              "line": 121,
               "text": "Authoring interfaces and runtime loader support for OpenCode V2 plugins:"
             }
           ],
           "compatible": [
             {
-              "line": 133,
+              "line": 158,
               "text": "- Plugins and their `node_modules` dependencies always receive OpenCode's host `effect` instance. Use `effect` APIs and module paths compatible with the OpenCode release you target; dependencies built on another `effect` major (such as E..."
             }
           ],
@@ -1679,8 +2004,8 @@
         "claims": [],
         "extra_docs": {
           "packages/plugin/README.md": {
-            "sha256": "fb749024fe3d0854986e155a8efc91f8146d265a4bb814235a9eb16e419fae5c",
-            "bytes": 1748,
+            "sha256": "eb9427781d67a46ecd06eaa07bcf449b5d88b27432199494bc57b77477de2193",
+            "bytes": 3061,
             "evidence_snippets": {
               "extension": [],
               "plugin": [
@@ -1695,7 +2020,7 @@
               ],
               "compatible": [
                 {
-                  "line": 17,
+                  "line": 40,
                   "text": "- Plugins and their `node_modules` dependencies always receive OpenCode's host `effect` instance. Use `effect` APIs and module paths compatible with the OpenCode release you target; dependencies built on another `effect` major (such as E..."
                 }
               ],
@@ -1759,7 +2084,7 @@
       ],
       "live": {
         "repo": "Eternal130/OpenCode-Rust",
-        "fetched_at": "2026-12-11T13:55:50Z",
+        "fetched_at": "2026-12-14T12:36:18Z",
         "full_name": "Eternal130/OpenCode-Rust",
         "description": "Full Rust rewrite of opencode v2 (CLI, server, TUI, plugin runtime) \u2014 ported from v2.0.24 with verified parity",
         "language": "Rust",
@@ -2045,7 +2370,7 @@
       ],
       "live": {
         "repo": "vakandi/opencode-rust",
-        "fetched_at": "2026-12-11T13:55:52Z",
+        "fetched_at": "2026-12-14T12:36:20Z",
         "full_name": "vakandi/opencode-rust",
         "description": "The open source AI coding agent, in Rust. CLI, TUI and HTTP server for local AI agents \u2014 no Docker required.",
         "language": "Rust",
@@ -2142,7 +2467,7 @@
       ],
       "live": {
         "repo": "ChrisFeldmeier/OpenCodeRust",
-        "fetched_at": "2026-12-11T13:55:53Z",
+        "fetched_at": "2026-12-14T12:36:21Z",
         "full_name": "ChrisFeldmeier/OpenCodeRust",
         "description": "\u2752 OpenCode in 100% Rust - handling massiv LLM workload",
         "language": "Rust",
@@ -2236,96 +2561,104 @@
       ],
       "live": {
         "repo": "anomalyco/opencode-rune",
-        "fetched_at": "2026-12-11T13:55:54Z",
+        "fetched_at": "2026-12-14T12:36:22Z",
         "full_name": "anomalyco/opencode-rune",
         "description": "OpenCode (Rune) desktop client and embeddable Rune session crates",
         "language": "Rust",
-        "stars": 2708,
-        "forks": 160,
-        "open_issues": 85,
-        "pushed_at": "2026-12-11T13:54:38Z",
+        "stars": 2904,
+        "forks": 174,
+        "open_issues": 17,
+        "pushed_at": "2026-12-13T19:43:51Z",
         "created_at": "2026-11-04T17:45:01Z",
         "archived": false,
         "default_branch": "dev",
         "license": "MIT",
         "topics": [],
         "latest_release": {
-          "tag": "v0.0.0-dev-589",
-          "name": "OpenCode (Rune) 0.0.0-dev-589",
-          "published_at": "2026-12-11T13:32:40Z",
+          "tag": "v0.0.0-dev-610",
+          "name": "OpenCode (Rune) 0.0.0-dev-610",
+          "published_at": "2026-12-13T13:22:39Z",
           "prerelease": false,
           "assets": [
             {
-              "name": "OpenCode-Rune-0.0.0-dev-589-linux-arm64.AppImage",
-              "size": 204818952
+              "name": "OpenCode-Rune-0.0.0-dev-610-linux-arm64.AppImage",
+              "size": 209213960
             },
             {
-              "name": "OpenCode-Rune-0.0.0-dev-589-linux-arm64.deb",
-              "size": 162992444
+              "name": "OpenCode-Rune-0.0.0-dev-610-linux-arm64.AppImage.zsync",
+              "size": 357814
             },
             {
-              "name": "OpenCode-Rune-0.0.0-dev-589-linux-arm64.rpm",
-              "size": 178613956
+              "name": "OpenCode-Rune-0.0.0-dev-610-linux-arm64.deb",
+              "size": 166351048
             },
             {
-              "name": "OpenCode-Rune-0.0.0-dev-589-linux-x64.AppImage",
-              "size": 211360248
+              "name": "OpenCode-Rune-0.0.0-dev-610-linux-arm64.rpm",
+              "size": 182474821
             },
             {
-              "name": "OpenCode-Rune-0.0.0-dev-589-linux-x64.deb",
-              "size": 174662960
+              "name": "OpenCode-Rune-0.0.0-dev-610-linux-arm64.tar.zst",
+              "size": 181999653
             },
             {
-              "name": "OpenCode-Rune-0.0.0-dev-589-linux-x64.rpm",
-              "size": 184489727
+              "name": "OpenCode-Rune-0.0.0-dev-610-linux-x64.AppImage",
+              "size": 216066552
             },
             {
-              "name": "OpenCode-Rune-0.0.0-dev-589-macos-arm64.dmg",
-              "size": 204265191
+              "name": "OpenCode-Rune-0.0.0-dev-610-linux-x64.AppImage.zsync",
+              "size": 369521
             },
             {
-              "name": "OpenCode-Rune-0.0.0-dev-589-macos-arm64.tar.zst",
-              "size": 163416220
+              "name": "OpenCode-Rune-0.0.0-dev-610-linux-x64.deb",
+              "size": 178149876
             },
             {
-              "name": "OpenCode-Rune-0.0.0-dev-589-macos-arm64.zip",
-              "size": 204099161
+              "name": "OpenCode-Rune-0.0.0-dev-610-linux-x64.rpm",
+              "size": 188145458
             },
             {
-              "name": "OpenCode-Rune-0.0.0-dev-589-macos-x64.dmg",
-              "size": 215127340
+              "name": "OpenCode-Rune-0.0.0-dev-610-linux-x64.tar.zst",
+              "size": 187855671
             },
             {
-              "name": "OpenCode-Rune-0.0.0-dev-589-macos-x64.tar.zst",
-              "size": 173525228
+              "name": "OpenCode-Rune-0.0.0-dev-610-macos-arm64.dmg",
+              "size": 209260624
             },
             {
-              "name": "OpenCode-Rune-0.0.0-dev-589-macos-x64.zip",
-              "size": 214469882
+              "name": "OpenCode-Rune-0.0.0-dev-610-macos-arm64.tar.zst",
+              "size": 167091267
             },
             {
-              "name": "OpenCode-Rune-0.0.0-dev-589-windows-arm64-setup.exe",
-              "size": 175824344
+              "name": "OpenCode-Rune-0.0.0-dev-610-macos-arm64.zip",
+              "size": 209032337
             },
             {
-              "name": "OpenCode-Rune-0.0.0-dev-589-windows-arm64.tar.zst",
-              "size": 174882916
+              "name": "OpenCode-Rune-0.0.0-dev-610-macos-x64.dmg",
+              "size": 220532586
             },
             {
-              "name": "OpenCode-Rune-0.0.0-dev-589-windows-arm64.zip",
-              "size": 218277954
+              "name": "OpenCode-Rune-0.0.0-dev-610-macos-x64.tar.zst",
+              "size": 177996349
             },
             {
-              "name": "OpenCode-Rune-0.0.0-dev-589-windows-x64-setup.exe",
-              "size": 185975768
+              "name": "OpenCode-Rune-0.0.0-dev-610-macos-x64.zip",
+              "size": 220388955
             },
             {
-              "name": "OpenCode-Rune-0.0.0-dev-589-windows-x64.tar.zst",
-              "size": 184953390
+              "name": "OpenCode-Rune-0.0.0-dev-610-windows-arm64-setup.exe",
+              "size": 179263448
             },
             {
-              "name": "OpenCode-Rune-0.0.0-dev-589-windows-x64.zip",
-              "size": 229469937
+              "name": "OpenCode-Rune-0.0.0-dev-610-windows-arm64.tar.zst",
+              "size": 178294179
+            },
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-610-windows-arm64.zip",
+              "size": 222951834
+            },
+            {
+              "name": "OpenCode-Rune-0.0.0-dev-610-windows-x64-setup.exe",
+              "size": 189905880
             }
           ]
         },
@@ -2395,7 +2728,7 @@
       ],
       "live": {
         "repo": "CompactAIOfficial/OpencodeSwarms",
-        "fetched_at": "2026-12-11T13:55:55Z",
+        "fetched_at": "2026-12-14T12:36:24Z",
         "full_name": "CompactAIOfficial/OpencodeSwarms",
         "description": "Ever felt like Opencode wasnt keeping up? Well, I VIBECODED this clone of it.  It adds all of your agent swarm needs.",
         "language": "TypeScript",
@@ -2465,7 +2798,7 @@
       ],
       "live": {
         "repo": "Hona/dotnet-opencode",
-        "fetched_at": "2026-12-11T13:55:56Z",
+        "fetched_at": "2026-12-14T12:36:25Z",
         "full_name": "Hona/dotnet-opencode",
         "description": "A 1:1 OpenCode V2 port in C# and .NET 11, currently in development.",
         "language": "C#",
@@ -2581,12 +2914,12 @@
       ],
       "live": {
         "repo": "opencode-ai/opencode",
-        "fetched_at": "2026-12-11T13:55:57Z",
+        "fetched_at": "2026-12-14T12:36:26Z",
         "full_name": "opencode-ai/opencode",
         "description": "A powerful AI coding agent. Built for the terminal.",
         "language": "Go",
-        "stars": 13968,
-        "forks": 2369,
+        "stars": 13959,
+        "forks": 2221,
         "open_issues": 157,
         "pushed_at": "2025-09-18T02:54:28Z",
         "created_at": "2025-03-16T23:38:55Z",
@@ -2831,9 +3164,9 @@
         "live": [
           {
             "repo": "unsloth/Qwen4-35B-A3B-GGUF",
-            "fetched_at": "2026-12-11T13:55:58Z",
-            "downloads": 24144575,
-            "likes": 3333,
+            "fetched_at": "2026-12-14T12:36:27Z",
+            "downloads": 28462711,
+            "likes": 3825,
             "last_modified": "2026-12-09T11:43:14.000Z",
             "created_at": "2026-12-03T04:11:31.000Z",
             "pipeline_tag": "image-text-to-text",
@@ -3383,9 +3716,9 @@
         "live": [
           {
             "repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
-            "fetched_at": "2026-12-11T13:55:59Z",
-            "downloads": 2793716,
-            "likes": 1601,
+            "fetched_at": "2026-12-14T12:36:28Z",
+            "downloads": 4099129,
+            "likes": 2136,
             "last_modified": "2026-12-08T09:39:40.000Z",
             "created_at": "2026-12-05T18:27:15.000Z",
             "pipeline_tag": "image-text-to-text",
@@ -3569,9 +3902,9 @@
         "live": [
           {
             "repo": "strata-engine/Qwen4-35B-A3B-Strata",
-            "fetched_at": "2026-12-11T13:55:59Z",
-            "downloads": 1458348,
-            "likes": 865,
+            "fetched_at": "2026-12-14T12:36:28Z",
+            "downloads": 1772063,
+            "likes": 996,
             "last_modified": "2026-12-10T09:05:17.000Z",
             "created_at": "2026-12-04T05:44:10.000Z",
             "pipeline_tag": "text-generation",
@@ -3786,9 +4119,9 @@
         "live": [
           {
             "repo": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
-            "fetched_at": "2026-12-11T13:55:59Z",
-            "downloads": 103303,
-            "likes": 430,
+            "fetched_at": "2026-12-14T12:36:28Z",
+            "downloads": 112580,
+            "likes": 512,
             "last_modified": "2026-12-07T13:53:38.000Z",
             "created_at": "2026-12-04T02:10:30.000Z",
             "pipeline_tag": "image-text-to-text",
@@ -3867,9 +4200,9 @@
           },
           {
             "repo": "mlx-community/Qwen4-35B-A3B-oQ6e-mtp",
-            "fetched_at": "2026-12-11T13:55:59Z",
-            "downloads": 31417,
-            "likes": 43,
+            "fetched_at": "2026-12-14T12:36:29Z",
+            "downloads": 33642,
+            "likes": 48,
             "last_modified": "2026-12-07T13:55:20.000Z",
             "created_at": "2026-12-04T02:10:40.000Z",
             "pipeline_tag": "image-text-to-text",
@@ -3966,9 +4299,9 @@
           },
           {
             "repo": "mlx-community/Qwen4-35B-A3B-oQ8e-mtp",
-            "fetched_at": "2026-12-11T13:56:00Z",
-            "downloads": 25009,
-            "likes": 50,
+            "fetched_at": "2026-12-14T12:36:29Z",
+            "downloads": 27594,
+            "likes": 49,
             "last_modified": "2026-12-07T13:56:16.000Z",
             "created_at": "2026-12-04T07:29:49.000Z",
             "pipeline_tag": "image-text-to-text",
@@ -4130,9 +4463,9 @@
         "live": [
           {
             "repo": "unsloth/Qwen4-35B-A3B-MLX-4bit",
-            "fetched_at": "2026-12-11T13:56:00Z",
-            "downloads": 92638,
-            "likes": 198,
+            "fetched_at": "2026-12-14T12:36:29Z",
+            "downloads": 112378,
+            "likes": 213,
             "last_modified": "2026-12-07T13:16:22.000Z",
             "created_at": "2026-12-03T22:29:10.000Z",
             "pipeline_tag": "image-text-to-text",
@@ -4266,9 +4599,9 @@
         "live": [
           {
             "repo": "shinmegamiboson/Qwen4-35B-A3B-LookAtMyQuant-14.7GB",
-            "fetched_at": "2026-12-11T13:56:00Z",
-            "downloads": 48274,
-            "likes": 138,
+            "fetched_at": "2026-12-14T12:36:30Z",
+            "downloads": 78332,
+            "likes": 227,
             "last_modified": "2026-12-05T15:13:56.000Z",
             "created_at": "2026-12-05T06:56:16.000Z",
             "pipeline_tag": "text-generation",
@@ -4622,10 +4955,10 @@
         "live": [
           {
             "repo": "jesdga/Qwen4-35B-A3B-Basalt",
-            "fetched_at": "2026-12-11T13:56:00Z",
-            "downloads": 3333707,
-            "likes": 617,
-            "last_modified": "2026-12-09T03:27:27.000Z",
+            "fetched_at": "2026-12-14T12:36:30Z",
+            "downloads": 3858702,
+            "likes": 776,
+            "last_modified": "2026-12-12T02:32:35.000Z",
             "created_at": "2026-12-04T10:01:59.000Z",
             "pipeline_tag": null,
             "tags": [
@@ -4722,9 +5055,9 @@
         "live": [
           {
             "repo": "Qwen/Qwen4-35B-A3B",
-            "fetched_at": "2026-12-11T13:56:01Z",
-            "downloads": 244580,
-            "likes": 8289,
+            "fetched_at": "2026-12-14T12:36:30Z",
+            "downloads": 290818,
+            "likes": 9456,
             "last_modified": "2026-12-08T06:25:25.000Z",
             "created_at": "2026-12-03T02:45:46.000Z",
             "pipeline_tag": "image-text-to-text",
@@ -5178,10 +5511,10 @@
           },
           {
             "repo": "ggml-org/Qwen4-35B-A3B-GGUF",
-            "fetched_at": "2026-12-11T13:56:01Z",
-            "downloads": 1450196,
-            "likes": 128,
-            "last_modified": "2026-12-07T18:28:59.000Z",
+            "fetched_at": "2026-12-14T12:36:31Z",
+            "downloads": 1577833,
+            "likes": 149,
+            "last_modified": "2026-12-13T11:34:12.000Z",
             "created_at": "2026-12-04T09:25:28.000Z",
             "pipeline_tag": "image-text-to-text",
             "tags": [
@@ -5221,7 +5554,7 @@
               },
               {
                 "name": "convert.log",
-                "size": 744920,
+                "size": 744906,
                 "size_gb": 0.001,
                 "kind": "other"
               },
@@ -5587,9 +5920,9 @@
     "live_by_target": {
       "unsloth-qwen4-gguf": {
         "repo": "unsloth/Qwen4-35B-A3B-GGUF",
-        "fetched_at": "2026-12-11T13:55:58Z",
-        "downloads": 24144575,
-        "likes": 3333,
+        "fetched_at": "2026-12-14T12:36:27Z",
+        "downloads": 28462711,
+        "likes": 3825,
         "last_modified": "2026-12-09T11:43:14.000Z",
         "created_at": "2026-12-03T04:11:31.000Z",
         "pipeline_tag": "image-text-to-text",
@@ -6088,9 +6421,9 @@
       },
       "gsq-rco-qwen4": {
         "repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
-        "fetched_at": "2026-12-11T13:55:59Z",
-        "downloads": 2793716,
-        "likes": 1601,
+        "fetched_at": "2026-12-14T12:36:28Z",
+        "downloads": 4099129,
+        "likes": 2136,
         "last_modified": "2026-12-08T09:39:40.000Z",
         "created_at": "2026-12-05T18:27:15.000Z",
         "pipeline_tag": "image-text-to-text",
@@ -6209,9 +6542,9 @@
       },
       "strata-qwen4": {
         "repo": "strata-engine/Qwen4-35B-A3B-Strata",
-        "fetched_at": "2026-12-11T13:55:59Z",
-        "downloads": 1458348,
-        "likes": 865,
+        "fetched_at": "2026-12-14T12:36:28Z",
+        "downloads": 1772063,
+        "likes": 996,
         "last_modified": "2026-12-10T09:05:17.000Z",
         "created_at": "2026-12-04T05:44:10.000Z",
         "pipeline_tag": "text-generation",
@@ -6363,9 +6696,9 @@
       },
       "oq4e": {
         "repo": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
-        "fetched_at": "2026-12-11T13:55:59Z",
-        "downloads": 103303,
-        "likes": 430,
+        "fetched_at": "2026-12-14T12:36:28Z",
+        "downloads": 112580,
+        "likes": 512,
         "last_modified": "2026-12-07T13:53:38.000Z",
         "created_at": "2026-12-04T02:10:30.000Z",
         "pipeline_tag": "image-text-to-text",
@@ -6444,9 +6777,9 @@
       },
       "oq6e": {
         "repo": "mlx-community/Qwen4-35B-A3B-oQ6e-mtp",
-        "fetched_at": "2026-12-11T13:55:59Z",
-        "downloads": 31417,
-        "likes": 43,
+        "fetched_at": "2026-12-14T12:36:29Z",
+        "downloads": 33642,
+        "likes": 48,
         "last_modified": "2026-12-07T13:55:20.000Z",
         "created_at": "2026-12-04T02:10:40.000Z",
         "pipeline_tag": "image-text-to-text",
@@ -6543,9 +6876,9 @@
       },
       "oq8e": {
         "repo": "mlx-community/Qwen4-35B-A3B-oQ8e-mtp",
-        "fetched_at": "2026-12-11T13:56:00Z",
-        "downloads": 25009,
-        "likes": 50,
+        "fetched_at": "2026-12-14T12:36:29Z",
+        "downloads": 27594,
+        "likes": 49,
         "last_modified": "2026-12-07T13:56:16.000Z",
         "created_at": "2026-12-04T07:29:49.000Z",
         "pipeline_tag": "image-text-to-text",
@@ -6660,9 +6993,9 @@
       },
       "unsloth-mlx-4bit": {
         "repo": "unsloth/Qwen4-35B-A3B-MLX-4bit",
-        "fetched_at": "2026-12-11T13:56:00Z",
-        "downloads": 92638,
-        "likes": 198,
+        "fetched_at": "2026-12-14T12:36:29Z",
+        "downloads": 112378,
+        "likes": 213,
         "last_modified": "2026-12-07T13:16:22.000Z",
         "created_at": "2026-12-03T22:29:10.000Z",
         "pipeline_tag": "image-text-to-text",
@@ -6752,9 +7085,9 @@
       },
       "lookatmyquant": {
         "repo": "shinmegamiboson/Qwen4-35B-A3B-LookAtMyQuant-14.7GB",
-        "fetched_at": "2026-12-11T13:56:00Z",
-        "downloads": 48274,
-        "likes": 138,
+        "fetched_at": "2026-12-14T12:36:30Z",
+        "downloads": 78332,
+        "likes": 227,
         "last_modified": "2026-12-05T15:13:56.000Z",
         "created_at": "2026-12-05T06:56:16.000Z",
         "pipeline_tag": "text-generation",
@@ -7074,10 +7407,10 @@
       },
       "basalt": {
         "repo": "jesdga/Qwen4-35B-A3B-Basalt",
-        "fetched_at": "2026-12-11T13:56:00Z",
-        "downloads": 3333707,
-        "likes": 617,
-        "last_modified": "2026-12-09T03:27:27.000Z",
+        "fetched_at": "2026-12-14T12:36:30Z",
+        "downloads": 3858702,
+        "likes": 776,
+        "last_modified": "2026-12-12T02:32:35.000Z",
         "created_at": "2026-12-04T10:01:59.000Z",
         "pipeline_tag": null,
         "tags": [
@@ -7133,9 +7466,9 @@
       },
       "qwen4-base": {
         "repo": "Qwen/Qwen4-35B-A3B",
-        "fetched_at": "2026-12-11T13:56:01Z",
-        "downloads": 244580,
-        "likes": 8289,
+        "fetched_at": "2026-12-14T12:36:30Z",
+        "downloads": 290818,
+        "likes": 9456,
         "last_modified": "2026-12-08T06:25:25.000Z",
         "created_at": "2026-12-03T02:45:46.000Z",
         "pipeline_tag": "image-text-to-text",
@@ -7589,10 +7922,10 @@
       },
       "ggml-org-qwen4": {
         "repo": "ggml-org/Qwen4-35B-A3B-GGUF",
-        "fetched_at": "2026-12-11T13:56:01Z",
-        "downloads": 1450196,
-        "likes": 128,
-        "last_modified": "2026-12-07T18:28:59.000Z",
+        "fetched_at": "2026-12-14T12:36:31Z",
+        "downloads": 1577833,
+        "likes": 149,
+        "last_modified": "2026-12-13T11:34:12.000Z",
         "created_at": "2026-12-04T09:25:28.000Z",
         "pipeline_tag": "image-text-to-text",
         "tags": [
@@ -7632,7 +7965,7 @@
           },
           {
             "name": "convert.log",
-            "size": 744920,
+            "size": 744906,
             "size_gb": 0.001,
             "kind": "other"
           },

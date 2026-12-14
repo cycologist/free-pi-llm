@@ -199,7 +199,8 @@ class DataContract(unittest.TestCase):
             datadir = tmpdir / "data"
             bindir.mkdir()
             datadir.mkdir()
-            for name, label in (("pi", "REFERENCE"), ("rust-pi", "RUST")):
+            for name, label in (("pi", "REFERENCE"), ("rust-pi", "RUST"),
+                                ("pi-rust", "PARITY")):
                 script = bindir / name
                 script.write_text(
                     f'#!/usr/bin/env bash\nprintf "{label}:%s\\n" "$*"\n',
@@ -232,6 +233,13 @@ class DataContract(unittest.TestCase):
             )
             self.assertEqual(rust.returncode, 0, rust.stderr)
             self.assertIn("RUST:--provider llamacpp --model qwen4-35b-a3b", rust.stdout)
+            parity = subprocess.run(
+                base + ["--no-start", "--agent", "pi-rust", "run"], check=False,
+                env=env, capture_output=True, text=True,
+            )
+            self.assertEqual(parity.returncode, 0, parity.stderr)
+            self.assertIn("PARITY:--provider llamacpp --model qwen4-35b-a3b",
+                          parity.stdout)
 
     def test_runtime_switch_writes_env_without_downloading(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

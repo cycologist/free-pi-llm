@@ -9,8 +9,10 @@ Model files:       ~/.local/share/free-pi-llm/models/Qwen4-35B-A3B-GGUF
 Server log:        ~/.local/share/free-pi-llm/server-active.log
 Pi model config:   ~/.pi/agent/models.json
 Pi settings:       ~/.pi/agent/settings.json (contextPaging lives here)
-Rust Pi:           ~/.local/share/free-pi-llm/rust-pi/bin/pi-rust (main build; 0.9.0 kept as pi-rust-0.9.0)
-Context paging:    ~/.local/lib/node_modules/@rochecompaan/pi-context-paging (npm package)
+Rust Pi (a):       ~/.local/share/free-pi-llm/rust-pi/bin/pi-rust (pi_agent_rust main build; 0.9.0 kept as pi-rust-0.9.0)
+Rust Pi (b):       ~/.local/share/free-pi-llm/pi-rust/bin/pi (yannelli/pi-rust release) -> ~/.local/bin/pi-rust
+Context paging:    rust-pi: ~/.local/lib/node_modules/@rochecompaan/pi-context-paging (0.3.12, pinned)
+                   pi-rust: ~/.pi/agent/npm/node_modules/@rochecompaan/pi-context-paging (0.4.0 ok)
 ```
 
 ## Start and stop the local Qwen4 server
@@ -207,6 +209,61 @@ rust-pi list                      # installed packages
 rust-pi --version                 # 0.9.0 (8cae1defb...) = main build
 ```
 
+## Run pi-rust (yannelli) with local Qwen4
+
+`pi-rust` is the second Rust agent: a 1:1 port of upstream Pi that runs the original
+TypeScript extensions on embedded QuickJS, reads the same `~/.pi/agent` setup, and
+**fires `context_with_system`**, so context-paging **0.4.0 works unpatched**.
+
+```bash
+./scripts/runtime.sh start
+pi-rust --provider llamacpp --model qwen4-35b-a3b
+```
+
+One-time install (checksum-verified release, keeps the reference `pi` untouched):
+
+```bash
+cd ~/python/free_pi_llm
+./scripts/install.sh --agent pi-rust --profile safe64 --no-model --skip-llama
+# or add it next to an existing setup:
+./scripts/install.sh --agent pi --with-pi-rust --profile safe64 --no-model --skip-llama
+```
+
+It installs `~/.local/bin/pi-rust` -> `~/.local/share/free-pi-llm/pi-rust/bin/pi`.
+Pin or move a version with `PI_RUST_VERSION=v0.12.51 ./scripts/install.sh ...`;
+update later with `pi-rust update --self`.
+
+Context paging there:
+
+```bash
+pi-rust install "npm:@rochecompaan/pi-context-paging"   # 0.4.0 is fine
+pi-rust list
+```
+
+Both Rust agents share `~/.pi/agent/settings.json`, so the `packages` entry stays
+pinned at **0.3.12** for `rust-pi` compatibility; `pi-rust` runs that same 0.3.12
+happily. Only bump to 0.4.0 globally if you stop using `rust-pi`.
+
+Let the launcher start and stop the server:
+
+```bash
+./scripts/runtime.sh run --agent pi-rust
+./scripts/runtime.sh run --agent rust-pi     # the pi_agent_rust one
+```
+
+Check what it loads:
+
+```bash
+pi-rust --version
+pi-rust extensions list
+pi-rust doctor
+```
+
+Known upstream gaps (not repo bugs): extension fullscreen layout tree
+([#320](https://github.com/yannelli/pi-rust/issues/320)), MCP 2026-07-28 extension
+hooks ([#370](https://github.com/yannelli/pi-rust/issues/370)). Details:
+[docs/agents.md](docs/agents.md#22-pi-rust-yannelli--closest-drop-in-port).
+
 ## Interactive launcher: `mypi`
 
 Install once:
@@ -225,7 +282,8 @@ mypi
 It asks:
 
 1. Whether to start the local model server.
-2. Whether to start regular `pi` or `rust-pi`.
+2. Which agent: `pi` (reference), `rust-pi` (pi_agent_rust), or `pi-rust`
+   (yannelli/pi-rust).
 3. Whether to stop the server when the agent exits.
 
 If the server is already healthy, `mypi` uses it and does not start a second one.
@@ -284,6 +342,7 @@ Check what each harness sees:
 ```bash
 pi --list-models llamacpp
 rust-pi --list-models llamacpp
+pi-rust --list-models llamacpp
 ```
 
 ## Common problems

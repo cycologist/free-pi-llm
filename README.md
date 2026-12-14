@@ -22,13 +22,14 @@ This repository answers three questions:
 
 | Goal | Best choice | Why |
 |---|---|---|
-| **Pi extensions, native binary** | **`pi_agent_rust`** | Measured **205/223 (91.9%)** of a real Pi extension corpus and **208/208** on the current must-pass gate; Tier 1 100%, Tier 2 95.4%. |
+| **Pi extensions, native binary** | **`pi-rust`** (`yannelli/pi-rust`) | 1:1 Rust port of upstream Pi: original extensions run on embedded QuickJS with the Node built-ins, same config paths, daily parity harness. Measured here: context-paging 0.4.0 runs unpatched. |
+| **Pi extensions, native binary, largest measured corpus** | **`pi_agent_rust`** | Measured **205/223 (91.9%)** of a real Pi extension corpus and **208/208** on the current must-pass gate; Tier 1 100%, Tier 2 95.4%. |
 | **Pi extensions, mature ecosystem** | **`oh-my-pi` (`omp`)** | Active Pi fork (≈41k stars) with legacy `@earendil-works/*` import rewriting and `pi.extensions` manifests. Some Pi TUI imports break. |
 | **Pi extensions, reference** | **`pi`** (`earendil-works/pi`) | The source of truth: 100% by definition. |
 | **OpenCode plugins, Rust** | **`Eternal130/OpenCode-Rust`** | Bun plugin host; claims unmodified community plugins, V1/V2 formats, verified flagship plugin. Young project, so keep upstream as fallback. |
 | **OpenCode plugins, reference** | **`anomalyco/opencode`** | The source of truth for `@opencode/plugin` V2. |
 
-**Recommended default for this repo:** regular `pi` (the reference harness) for the Pi track, with `pi_agent_rust` installed as `rust-pi` for native speed; `Eternal130/OpenCode-Rust` for the OpenCode track, with `oh-my-pi` / upstream `opencode` as mature fallbacks.
+**Recommended default for this repo:** regular `pi` (the reference harness) for the Pi track, with `pi-rust` for the closest drop-in behaviour and `pi_agent_rust` installed as `rust-pi` for the measured corpus; `Eternal130/OpenCode-Rust` for the OpenCode track, with `oh-my-pi` / upstream `opencode` as mature fallbacks.
 
 ### Model encodings
 
@@ -75,6 +76,7 @@ sudo apt install -y build-essential cmake git libvulkan-dev glslc \
 
 # Install regular pi + llama.cpp + a 32/64 GB profile.
 # Add --with-rust-pi to also install pi_agent_rust as `rust-pi`.
+# Add --with-pi-rust to also install yannelli/pi-rust as `pi-rust`.
 # Models are downloaded once into ~/.local/share/free-pi-llm/models/.
 ./scripts/install.sh --profile auto --with-rust-pi
 
@@ -86,10 +88,11 @@ sudo apt install -y build-essential cmake git libvulkan-dev glslc \
 # Start the selected server and run regular Pi (starts/stops it for you)
 ./scripts/runtime.sh run
 
-# Run the Rust Pi instead
-./scripts/runtime.sh run --agent rust-pi
+# Run a Rust Pi instead
+./scripts/runtime.sh run --agent rust-pi    # pi_agent_rust
+./scripts/runtime.sh run --agent pi-rust    # yannelli/pi-rust
 
-# Interactive launcher: asks whether to start the server, then pi or rust-pi
+# Interactive launcher: asks whether to start the server, then which agent
 ./scripts/mypi.sh
 ```
 
@@ -99,7 +102,8 @@ Or start the server yourself:
 source ~/.local/share/free-pi-llm/env.sh
 ~/.local/share/free-pi-llm/start-active.sh
 pi      --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"   # reference
-rust-pi --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"   # Rust port
+rust-pi --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"   # pi_agent_rust
+pi-rust --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"   # yannelli/pi-rust
 ```
 
 Useful variants:
@@ -203,6 +207,7 @@ Curated judgments live in `data/agents.json` and `data/models.json`; the scraper
 | Agent | Language | Extensions run unmodified? | Discovery | Evidence | Score |
 |---|---|---|---|---|---:|
 | `pi` (reference) | TypeScript/Bun | Yes, by definition | `.pi/extensions`, `pi.extensions` | Reference implementation | 100 |
+| `pi-rust` (`yannelli`) | Rust + QuickJS | **Yes**, 1:1 port; same paths, Node built-ins | Same as `pi` | Daily parity harness + hook-level test | **88** |
 | `pi_agent_rust` | Rust | **Mostly** — 205/223 corpus; 208/208 must-pass | PiJS + `extension.json` | Published corpus + tiers | **87** |
 | `oh-my-pi` (`omp`) | TypeScript/Bun | **Mostly** — legacy import shims | `.omp/extensions`, `pi.extensions` | Code/docs, no corpus | 78 |
 | `PI-Desktop` | Electron + Rust host | Yes (embeds Pi harness) | Pi plugin surface | By construction | 91* |

@@ -3,9 +3,9 @@
 #
 #   ./scripts/mypi.sh
 #
-# It asks whether to start the local model server, then whether to launch
-# regular Pi or Rust Pi. Rust Pi uses the locally patched context-paging
-# extension when it is available.
+# It asks whether to start the local model server, then which agent to launch:
+# the reference pi, rust-pi (pi_agent_rust), or pi-rust (yannelli/pi-rust).
+# Both Rust agents use the shared ~/.pi/agent setup and context-paging.
 set -euo pipefail
 
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
@@ -171,24 +171,38 @@ fi
 cat >&2 <<'MENU'
 
 Which agent?
-  1) pi       regular Pi
-  2) rust-pi  Rust Pi + installed context-paging
+  1) pi       regular Pi (reference)
+  2) rust-pi  pi_agent_rust + context-paging (pinned 0.3.12)
+  3) pi-rust  yannelli/pi-rust parity port + context-paging 0.4.0
 MENU
 
 AGENT=""
 while true; do
-	printf 'Choice [1/2]: ' >&2
+	printf 'Choice [1/2/3]: ' >&2
 	IFS= read -r choice || exit 1
 	case "$choice" in
 		1|pi|Pi) AGENT="pi"; break ;;
 		2|rust-pi|rust|Rust) AGENT="rust-pi"; break ;;
-		*) printf 'Please choose 1 or 2.\n' >&2 ;;
+		3|pi-rust|pirust|parity) AGENT="pi-rust"; break ;;
+		*) printf 'Please choose 1, 2 or 3.\n' >&2 ;;
 	esac
 done
 
 if [ "$AGENT" = "pi" ]; then
 	have pi || die "pi not found in PATH"
 	CMD=(pi --provider "$PROVIDER" --model "$MODEL")
+elif [ "$AGENT" = "pi-rust" ]; then
+	PI_RUST_BIN="$(command -v pi-rust 2>/dev/null || true)"
+	[ -n "$PI_RUST_BIN" ] || PI_RUST_BIN="$DATA_DIR/pi-rust/bin/pi"
+	[ -x "$PI_RUST_BIN" ] || die "pi-rust not found (install with: ./scripts/install.sh --agent pi-rust)"
+	# pi-rust is a 1:1 port of upstream pi: it reads the same ~/.pi/agent setup,
+	# runs TypeScript extensions on embedded QuickJS, and fires
+	# `context_with_system`, so context-paging 0.4.0 works unpatched.
+	if ! "$PI_RUST_BIN" list 2>/dev/null | grep -q "$RUST_PI_PKG"; then
+		printf 'warning: %s is not installed for pi-rust\n' "$RUST_PI_PKG" >&2
+		printf 'warning: install it once with: pi-rust install "npm:%s"\n' "$RUST_PI_PKG" >&2
+	fi
+	CMD=("$PI_RUST_BIN" --provider "$PROVIDER" --model "$MODEL")
 else
 	have rust-pi || die "rust-pi not found in PATH"
 	# rust-pi >= main 8cae1defb provides the extension API context-paging needs,

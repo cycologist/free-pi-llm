@@ -21,6 +21,16 @@
       ]
     },
     {
+      "id": "pi-rust",
+      "repo": "yannelli/pi-rust",
+      "family": "pi",
+      "role": "candidate",
+      "extra_docs": [
+        "docs/parity/README.md",
+        "docs/parity/GAPS.md"
+      ]
+    },
+    {
       "id": "oh-my-pi",
       "repo": "can1357/oh-my-pi",
       "family": "pi",
