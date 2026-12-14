@@ -185,6 +185,8 @@ It asks:
 3. Whether to stop the server when the agent exits.
 
 If the server is already healthy, `mypi` uses it and does not start a second one.
+It also skips Vulkan device probing in that case, because llama.cpp's
+`--list-devices` can block while a server already owns the GPU.
 
 ## Context paging commands
 

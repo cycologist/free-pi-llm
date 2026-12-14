@@ -35,6 +35,11 @@ say()  { [ "$QUIET" = "1" ] || printf '%s\n' "$*"; }
 warn() { printf 'warning: %s\n' "$*" >&2; }
 die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
+run_with_timeout() {
+  local secs="$1"
+  shift
+  if have timeout; then timeout "$secs" "$@"; else "$@"; fi
+}
 
 usage() {
   cat <<'USAGE'
@@ -170,7 +175,7 @@ detect_vulkan_devices() {
     else
       [ -n "$EGPU_VULKAN" ] || EGPU_VULKAN="Vulkan$idx"
     fi
-  done < <(vulkaninfo --summary 2>/dev/null | awk '
+  done < <(run_with_timeout 10 vulkaninfo --summary 2>/dev/null | awk '
     /GPU[0-9]+:/ { idx=$1; gsub(/[^0-9]/, "", idx) }
     /deviceName/ {
       name=$0
@@ -231,7 +236,7 @@ auto_tensor_split() {
   bin="${LLAMA_SERVER_BIN:-}"
   [ -n "$bin" ] || bin="$(command -v llama-server 2>/dev/null || true)"
   [ -n "$bin" ] && [ -x "$bin" ] || return 0
-  out="$("$bin" --list-devices 2>/dev/null || true)"
+  out="$(run_with_timeout 8 "$bin" --list-devices 2>/dev/null || true)"
   igpu_mib="$(printf '%s\n' "$out" | sed -nE "s/^[[:space:]]*${IGPU_VULKAN}:.*\(([0-9]+) MiB,.*/\1/p" | head -1)"
   egpu_mib="$(printf '%s\n' "$out" | sed -nE "s/^[[:space:]]*${EGPU_VULKAN}:.*\(([0-9]+) MiB,.*/\1/p" | head -1)"
   case "$igpu_mib:$egpu_mib" in *[!0-9:]*|:|*:|:*) return 0 ;; esac

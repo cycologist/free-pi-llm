@@ -57,9 +57,23 @@ healthy() {
 detect_vulkan_pair() {
 	IGPU_DEV=""
 	EGPU_DEV=""
+	local cached="${LLAMA_DEVICE:-}" out line dev
+	if [ -n "$cached" ]; then
+		IFS=',' read -r IGPU_DEV EGPU_DEV _ <<< "$cached"
+		IGPU_DEV="${IGPU_DEV//[[:space:]]/}"
+		EGPU_DEV="${EGPU_DEV//[[:space:]]/}"
+		# Fast path: runtime.env already records the iGPU+eGPU pair.
+		[ -n "$IGPU_DEV" ] && [ -n "$EGPU_DEV" ] && return 0
+	fi
 	[ -n "$LLAMA_LIST_BIN" ] && [ -x "$LLAMA_LIST_BIN" ] || return 0
-	local out line dev
-	out="$("$LLAMA_LIST_BIN" --list-devices 2>/dev/null || true)"
+	# Never call this while llama-server is running: --list-devices can block
+	# indefinitely on an already-initialized Vulkan context. The caller only
+	# invokes this after the health check has failed.
+	if have timeout; then
+		out="$(timeout 8 "$LLAMA_LIST_BIN" --list-devices 2>/dev/null || true)"
+	else
+		out="$("$LLAMA_LIST_BIN" --list-devices 2>/dev/null || true)"
+	fi
 	while IFS= read -r line; do
 		case "$line" in *Vulkan[0-9]*:*) ;; *) continue ;; esac
 		dev="${line%%:*}"
@@ -81,8 +95,6 @@ printf 'free-pi-llm launcher\n'
 printf '  server: %s\n' "$HEALTH_URL"
 printf '  model:  %s / %s\n\n' "$PROVIDER" "$MODEL"
 
-detect_vulkan_pair
-
 STARTED=0
 if healthy; then
 	printf 'The local model server is already running.\n'
@@ -90,6 +102,8 @@ if healthy; then
 		exit 0
 	fi
 else
+	# Detection is intentionally deferred until the server is known to be down.
+	detect_vulkan_pair
 	if ask_yes "Start the local model server?" y; then
 		if [ -n "$IGPU_DEV" ] && [ -n "$EGPU_DEV" ]; then
 			printf 'Detected iGPU %s and eGPU %s.\n' "$IGPU_DEV" "$EGPU_DEV"
