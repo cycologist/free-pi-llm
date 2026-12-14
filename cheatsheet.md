@@ -131,6 +131,17 @@ containing `:` (e.g. a `/dev/dri/by-path/...` name) into `/etc/environment` —
 KWin splits on `:` and the SDDM greeter dies, which looks exactly like a black
 screen.
 
+Boot **with** the dock powered on via the deferred-driver entry (one-time
+setup, then pick `Boot (eGPU deferred)` in the rEFInd kernel submenu with
+F2/Tab):
+
+```bash
+sudo ~/python/free_pi_llm/scripts/egpu-deferred.sh install    # once
+# ... boot with the dock on ...
+sudo ~/python/free_pi_llm/scripts/egpu-deferred.sh load       # after login
+~/python/free_pi_llm/scripts/egpu-deferred.sh status          # check state
+```
+
 ## Run regular Pi with local Qwen4
 
 The model is already registered as provider `llamacpp`:

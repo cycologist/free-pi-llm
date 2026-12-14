@@ -227,9 +227,14 @@ This is firmware/link-training territory, not a kernel-parameter problem:
 - try the other USB4-capable port on the laptop (Phoenix exposes two);
 - use a certified 40 Gbps USB4/TB3 cable of ≤0.8 m — Titan Ridge docks fall back
   to 2.5 GT/s x1 on marginal cabling, which is exactly what the logs show;
-- update the dock firmware and the Framework BIOS/EC;
-- after boot, check whether the GPU actually initialised before blaming KDE:
-  `journalctl -b -k | grep -c 'MES failed to respond'` should be `0`.
+- dock firmware: BosGame ships no updater, and no generic Titan Ridge NVM image
+  can be flashed safely (the NVM carries per-product DROM data); this dock
+  reports NVM 68.83, a late build;
+- the bandwidth ceiling is on the laptop anyway: the AMD USB4 host port
+  (`0000:00:04.1`) reports `max_link_speed: 2.5 GT/s`, `max_link_width: 1`
+  (~250 MB/s tunnel), while the switch-to-GPU link inside the dock is 16 GT/s
+  × 8. Fine for llama.cpp (the model lives in the dock's VRAM), but no dock
+  firmware would change it.
 
 Otherwise keep the current workflow (boot on the iGPU, then power the dock).
 That is also the path that initialises the GPU cleanly. `mypi` and
@@ -241,6 +246,54 @@ cd ~/python/free_pi_llm
 ./scripts/runtime.sh status     # shows "stale: ..." if runtime.env disagrees
 ./scripts/runtime.sh start      # prunes and rewrites runtime.env automatically
 ```
+
+### 7. Deferred-driver boot for dock-on-at-boot (`scripts/egpu-deferred.sh`)
+
+The workaround that keeps the dock powered through boot: boot **without** the
+amdgpu driver so the half-trained GPU is never probed, then load the driver
+after login — with a software replug (PCIe remove + rescan of the dock's
+tunnel port `0000:62:00.0`) that retrains the link the same way a physical
+unplug/plug does.
+
+One-time setup (needs root, backs up the file first):
+
+```bash
+sudo ~/python/free_pi_llm/scripts/egpu-deferred.sh install
+```
+
+This appends a `Boot (eGPU deferred)` entry to `/boot/refind_linux.conf`
+(stock options + `module_blacklist=amdgpu`). It appears in the rEFInd submenu
+of **both** kernels; press F2/Tab on the selected kernel to see it.
+
+Boot flow with the dock switched on before power-up:
+
+```bash
+# 1. boot, choose "Boot (eGPU deferred)" in the rEFInd kernel submenu
+# 2. the desktop comes up on the fallback framebuffer (slow, software render)
+# 3. after login:
+sudo ~/python/free_pi_llm/scripts/egpu-deferred.sh load
+#    -> loads amdgpu; if the eGPU still fails firmware init it removes and
+#       re-scans the tunnel port, re-authorises Thunderbolt and tries again
+# 4. if the desktop is still on the fallback framebuffer:
+sudo systemctl restart sddm
+# 5. start the model server as usual:
+~/python/free_pi_llm/scripts/runtime.sh start
+```
+
+Check state at any time (no root needed):
+
+```bash
+~/python/free_pi_llm/scripts/egpu-deferred.sh status
+```
+
+Back to normal: `sudo ~/python/free_pi_llm/scripts/egpu-deferred.sh uninstall`
+restores the original `/boot/refind_linux.conf` from the backup it made
+(`/boot/refind_linux.conf.branchc.bak`).
+
+If even the replug cannot clean the GPU up, the script says so; the last resort
+is the physical power-cycle (dock off 5 s, on) followed by `load` again — and
+that is exactly the "boot without dock, power on later" workflow with extra
+steps, which is why it is the fallback, not the recommendation.
 
 ## Why `mypi` used to "see" a switched-off eGPU
 
