@@ -247,53 +247,58 @@ cd ~/python/free_pi_llm
 ./scripts/runtime.sh start      # prunes and rewrites runtime.env automatically
 ```
 
-### 7. Deferred-driver boot for dock-on-at-boot (`scripts/egpu-deferred.sh`)
+### 7. Automatic eGPU recovery for dock-on-at-boot (`scripts/egpu-deferred.sh`)
 
-The workaround that keeps the dock powered through boot: boot **without** the
-amdgpu driver so the half-trained GPU is never probed, then load the driver
-after login — with a software replug (PCIe remove + rescan of the dock's
-tunnel port `0000:62:00.0`) that retrains the link the same way a physical
-unplug/plug does.
+Zero-touch workaround: boot **normally** with the dock powered on, and a
+oneshot systemd service (`free-pi-egpu.service`) runs before the graphical
+target. If the eGPU shows firmware bring-up errors, it replays the hot-plug in
+software — unbind the GPU, remove the dock's PCIe tunnel port (`0000:62:00.0`),
+re-authorise Thunderbolt, rescan, let the driver rebind — which retrains the
+tunnel link the same way a physical unplug/plug does. With the dock off the
+service exits in under a second.
 
-One-time setup (needs root, backs up the file first):
+One-time setup (needs root):
 
 ```bash
 sudo ~/python/free_pi_llm/scripts/egpu-deferred.sh install
 ```
 
-This appends a `Boot (eGPU deferred)` entry to `/boot/refind_linux.conf`
-(stock options + `module_blacklist=amdgpu`). It appears in the rEFInd submenu
-of **both** kernels; press F2/Tab on the selected kernel to see it.
-
-Boot flow with the dock switched on before power-up:
-
-```bash
-# 1. boot, choose "Boot (eGPU deferred)" in the rEFInd kernel submenu
-# 2. the desktop comes up on the fallback framebuffer (slow, software render)
-# 3. after login:
-sudo ~/python/free_pi_llm/scripts/egpu-deferred.sh load
-#    -> loads amdgpu; if the eGPU still fails firmware init it removes and
-#       re-scans the tunnel port, re-authorises Thunderbolt and tries again
-# 4. if the desktop is still on the fallback framebuffer:
-sudo systemctl restart sddm
-# 5. start the model server as usual:
-~/python/free_pi_llm/scripts/runtime.sh start
-```
+That installs a copy at `/usr/local/sbin/free-pi-egpu` plus
+`/etc/systemd/system/free-pi-egpu.service` (enabled). After that, booting with
+the dock on is just: switch the dock on, boot, log in. No boot-menu changes,
+no manual commands.
 
 Check state at any time (no root needed):
 
 ```bash
 ~/python/free_pi_llm/scripts/egpu-deferred.sh status
+# or, after install:
+free-pi-egpu status
 ```
 
-Back to normal: `sudo ~/python/free_pi_llm/scripts/egpu-deferred.sh uninstall`
-restores the original `/boot/refind_linux.conf` from the backup it made
-(`/boot/refind_linux.conf.branchc.bak`).
+Manual trigger (rarely needed — the service does this automatically):
 
-If even the replug cannot clean the GPU up, the script says so; the last resort
-is the physical power-cycle (dock off 5 s, on) followed by `load` again — and
-that is exactly the "boot without dock, power on later" workflow with extra
-steps, which is why it is the fallback, not the recommendation.
+```bash
+sudo free-pi-egpu fix
+```
+
+Remove it again:
+
+```bash
+sudo ~/python/free_pi_llm/scripts/egpu-deferred.sh uninstall
+```
+
+Notes:
+
+- The desktop is unaffected either way: it renders on the 780M (udev
+  `boot_vga`), and the replug runs before SDDM starts. Do not plug a monitor
+  into the dock and expect it to survive the replug — dock outputs are only
+  usable once the eGPU is initialised cleanly.
+- If the replug cannot clean the GPU up (the script reports the delta of
+  firmware errors), the last resort is the physical power-cycle (dock off
+  5 s, on) — which is exactly the "boot without dock, power on later" workflow
+  with extra steps. That is why the auto-fix is the first choice, and why the
+  old "deferred boot entry" design was dropped as too clunky.
 
 ## Why `mypi` used to "see" a switched-off eGPU
 

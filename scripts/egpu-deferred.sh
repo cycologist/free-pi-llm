@@ -1,45 +1,40 @@
 #!/usr/bin/env bash
-# Deferred-driver boot for the eGPU dock (docs/egpu-boot.md, "Branch C").
+# Automatic eGPU recovery for boot with the dock powered on
+# (docs/egpu-boot.md). No special boot entry, no manual steps.
 #
 # Problem: when the BosGame (Titan Ridge) dock is powered on *before* the
 # laptop boots, amdgpu probes it while the tunnel link is still training and
 # the GPU firmware init fails (SMU bus error, MES REMOVE_QUEUE timeouts).
 # The same dock hot-plugged after login initialises cleanly.
 #
-# Fix strategy: boot with amdgpu blacklisted, so the broken-at-boot GPU is
-# never probed. After boot, "load" brings the driver up and, if needed,
-# simulates a hot-plug by removing and re-scanning the dock's PCIe subtree,
-# which retrains the tunnel link the same way a real unplug/plug does.
+# Fix: a oneshot systemd service runs before the graphical target on every
+# boot. If the eGPU shows firmware errors, it replays the hot-plug in
+# software: unbind the GPU, remove the dock's PCIe tunnel port
+# (0000:62:00.0), re-authorise Thunderbolt, rescan, let the driver rebind.
+# That retrains the tunnel link the same way a physical unplug/plug does.
+# The desktop (always on the iGPU) is unaffected.
 #
-#   sudo ./scripts/egpu-deferred.sh install    # add the rEFInd boot entry
-#   sudo ./scripts/egpu-deferred.sh load       # after boot: load amdgpu
-#   sudo ./scripts/egpu-deferred.sh replug     # only if load still shows errors
-#   ./scripts/egpu-deferred.sh status          # what state are we in?
-#   sudo ./scripts/egpu-deferred.sh uninstall  # remove the boot entry again
-#
-# Boot flow with the dock powered on:
-#   1. reboot, pick the "Boot (eGPU deferred)" entry in the rEFInd submenu
-#      (select the kernel and press F2/Tab to open the submenu);
-#   2. the desktop starts on the basic framebuffer (slow, software-rendered);
-#   3. log in, then run:  sudo ~/python/free_pi_llm/scripts/egpu-deferred.sh load
-#   4. it prints either "OK" or the exact next step.
+#   sudo ./scripts/egpu-deferred.sh install     # once
+#   sudo ./scripts/egpu-deferred.sh uninstall   # remove again
+#   ./scripts/egpu-deferred.sh status           # what state are we in?
+#   sudo ./scripts/egpu-deferred.sh fix         # manual trigger (rarely needed)
 set -euo pipefail
 
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 SCRIPT_DIR="$(cd "$(dirname "$SELF")" && pwd)"
+REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-REFIND_CONF="/boot/refind_linux.conf"
-BACKUP="${REFIND_CONF}.branchc.bak"
-LABEL='Boot (eGPU deferred)'
-BLACKLIST='module_blacklist=amdgpu'
+INSTALLED_BIN="/usr/local/sbin/free-pi-egpu"
+UNIT_NAME="free-pi-egpu.service"
+UNIT_FILE="/etc/systemd/system/${UNIT_NAME}"
 
 EGPU_ADDR='0000:66:00.0'
 # The dock's topmost PCIe port on the host bus (child of the AMD USB4 router).
 # remove+rescan of this device re-trains the tunnel link, like a hot-plug.
 UPSTREAM_HOSTPORT='0000:00:04.1'
 
-die() { echo "egpu-deferred: $*" >&2; exit 1; }
-info() { echo "egpu-deferred: $*"; }
+die() { echo "egpu: $*" >&2; exit 1; }
+info() { echo "egpu: $*"; }
 
 need_root() {
     [ "$(id -u)" -eq 0 ] || die "this action needs root: sudo $SELF $1"
@@ -47,9 +42,7 @@ need_root() {
 
 # ---------------------------------------------------------------- helpers
 
-cmdline_has_blacklist() { grep -qw 'module_blacklist=amdgpu' /proc/cmdline; }
-
-amdgpu_loaded() { grep -qw '^amdgpu' /proc/modules || test -d /sys/module/amdgpu; }
+amdgpu_loaded() { test -d /sys/module/amdgpu; }
 
 egpu_bound() { test -d "/sys/bus/pci/devices/${EGPU_ADDR}/driver"; }
 
@@ -57,7 +50,7 @@ egpu_driver() {
     readlink "/sys/bus/pci/devices/${EGPU_ADDR}/driver" 2>/dev/null | xargs -r basename
 }
 
-# Count GPU-firmware bring-up failures for the eGPU in the current boot.
+# Cumulative GPU-firmware bring-up failures for the eGPU in the current boot.
 mes_errors() {
     journalctl -b -k --no-pager 2>/dev/null \
         | grep -c "amdgpu ${EGPU_ADDR}: MES failed\|amdgpu ${EGPU_ADDR}: SMU: bus error" \
@@ -79,7 +72,6 @@ dock_upstream() {
 }
 
 tb_device() {
-    # Latest enumerated Thunderbolt device path, e.g. /sys/bus/thunderbolt/devices/1-2
     local d
     for d in /sys/bus/thunderbolt/devices/[0-9]*-[0-9]*; do
         [ -d "$d" ] && [ -f "$d/device_name" ] && { echo "$d"; return 0; }
@@ -87,88 +79,94 @@ tb_device() {
     return 1
 }
 
-verify_egpu() {
-    if ! egpu_bound; then
-        info "eGPU ${EGPU_ADDR}: NOT bound to a driver"
-        return 1
-    fi
-    local drv; drv="$(egpu_driver)"
-    local err; err="$(mes_errors)"
-    info "eGPU ${EGPU_ADDR}: bound to ${drv}, ${err} firmware error(s) this boot"
-    [ "$drv" = "amdgpu" ] && [ "$err" -eq 0 ]
-}
-
 # ---------------------------------------------------------------- install
 
 install() {
     need_root install
-    [ -f "$REFIND_CONF" ] || die "$REFIND_CONF not found - is /boot the ESP (vfat) on this setup?"
+    [ -f "$SELF" ] || die "cannot resolve script path"
 
-    if grep -Fq "\"${LABEL}\"" "$REFIND_CONF"; then
-        info "entry \"${LABEL}\" already present in $REFIND_CONF - nothing to do"
-        return 0
-    fi
+    info "installing helper at $INSTALLED_BIN ..."
+    install -m 0755 "$SELF" "$INSTALLED_BIN"
 
-    if [ ! -f "$BACKUP" ]; then
-        cp -a "$REFIND_CONF" "$BACKUP"
-        info "backup written: $BACKUP"
-    fi
+    info "installing $UNIT_FILE ..."
+    install -m 0644 /dev/null "$UNIT_FILE"
+    {
+        echo "[Unit]"
+        echo "Description=free-pi-llm: re-initialise the eGPU if firmware bring-up failed at boot"
+        echo "Documentation=file://${REPO}/docs/egpu-boot.md"
+        echo "After=multi-user.target"
+        echo "Before=graphical.target"
+        echo ""
+        echo "[Service]"
+        echo "Type=oneshot"
+        echo "ExecStart=${INSTALLED_BIN} fix"
+        echo "TimeoutStartSec=90"
+        echo ""
+        echo "[Install]"
+        echo "WantedBy=graphical.target"
+    } > "$UNIT_FILE"
 
-    # Copy the standard-options line and append the blacklist. rEFInd reads
-    # this file at boot time; the submenu then shows the extra entry for both
-    # kernels in /boot (vmlinuz-linux and vmlinuz-linux-cachyos-lts).
-    # Line format: "label"<spaces>"options" -> options are the 4th quoted field.
-    local opts
-    opts="$(awk -F'"' 'NR==1{print $4}' "$REFIND_CONF")"
-    [ -n "$opts" ] || die "could not read the standard options line from $REFIND_CONF"
-    printf '"%s"\t"%s %s"\n' "$LABEL" "$opts" "$BLACKLIST" >> "$REFIND_CONF"
+    systemctl daemon-reload
+    systemctl enable "$UNIT_NAME" >/dev/null
 
-    info "added entry \"${LABEL}\" to $REFIND_CONF"
-    echo "---- new file ----"
-    cat "$REFIND_CONF"
-    info "next boot: select the kernel in rEFInd, press F2/Tab, choose \"${LABEL}\"."
+    info "done. On every boot with the dock powered on, the service checks the"
+    info "eGPU before the login screen starts and replays a hot-plug if the"
+    info "firmware init failed. Boot normally, nothing else to do."
+    echo
+    "$INSTALLED_BIN" status || true
 }
 
 uninstall() {
     need_root uninstall
-    [ -f "$BACKUP" ] || die "no backup at $BACKUP - nothing this script installed"
-    cp -a "$BACKUP" "$REFIND_CONF"
-    rm -f "$BACKUP"
-    info "restored $REFIND_CONF from backup; boot entry removed."
+    systemctl disable --now "$UNIT_NAME" 2>/dev/null || true
+    rm -f "$UNIT_FILE" "$INSTALLED_BIN"
+    systemctl daemon-reload
+    info "service removed. Boot behaviour is back to stock."
 }
 
 # ---------------------------------------------------------------- runtime
 
-# Load amdgpu and check the eGPU. If firmware init failed at boot, offer the
-# software replug.
-load() {
-    need_root load
+# The service entry point: fix the eGPU if it came up broken, else exit fast.
+fix() {
+    need_root fix
 
-    if amdgpu_loaded; then
-        info "amdgpu is already loaded"
+    # Dock may still be enumerating; wait up to 20 s for it to appear.
+    local waited=0
+    while [ "$waited" -lt 20 ]; do
+        test -d "/sys/bus/pci/devices/${EGPU_ADDR}" && break
+        sleep 2; waited=$((waited + 2))
+    done
+    if ! test -d "/sys/bus/pci/devices/${EGPU_ADDR}"; then
+        info "no eGPU on the bus (dock off or not attached) - nothing to do"
+        exit 0
+    fi
+
+    # Give amdgpu time to probe and the firmware retries to accumulate.
+    local waited2=0
+    while [ "$waited2" -lt 20 ] && ! egpu_bound; do
+        sleep 2; waited2=$((waited2 + 2))
+    done
+
+    if egpu_bound && [ "$(mes_errors)" -eq 0 ]; then
+        info "eGPU bound to $(egpu_driver) with 0 firmware errors - healthy, nothing to do"
+        exit 0
+    fi
+
+    local e0; e0="$(mes_errors)"
+    if [ "$e0" -gt 0 ]; then
+        info "$e0 firmware error(s) at boot - replaying a hot-plug ..."
     else
-        info "loading amdgpu ..."
-        modprobe amdgpu
-        sleep 3
+        info "eGPU present but unbound - replaying a hot-plug ..."
     fi
-
-    if verify_egpu; then
-        info "OK - eGPU initialised cleanly."
-        echo "  next: sudo systemctl restart sddm   (if the desktop is still on the fallback framebuffer)"
-        echo "  then: ~/python/free_pi_llm/scripts/runtime.sh start"
-        return 0
-    fi
-
-    info "eGPU did not come up cleanly - trying the software replug ..."
-    replug_inner
+    replug_inner "$e0"
 }
 
 # remove + rescan of the dock's PCIe subtree = retrain the tunnel link,
 # the software equivalent of switching the dock off and on.
+# Argument: the firmware-error count before the replug, for the delta check.
 replug_inner() {
-    local up tb auth
+    local before="${1:-0}" up tb auth delta after
 
-    # Drop any driver binding first, so the rescan starts clean.
     if egpu_bound; then
         echo "$EGPU_ADDR" > "/sys/bus/pci/devices/${EGPU_ADDR}/driver/unbind" 2>/dev/null || true
     fi
@@ -178,84 +176,83 @@ replug_inner() {
     echo 1 > "/sys/bus/pci/devices/${up}/remove"
     sleep 2
 
-    # A removed tunnel can drop the Thunderbolt authorisation; re-approve it
-    # if the device is still known to the manager.
+    # A removed tunnel can drop the Thunderbolt authorisation; re-approve it.
     if tb="$(tb_device)"; then
         auth="$(cat "${tb}/authorized" 2>/dev/null || echo 0)"
         if [ "$auth" != "1" ]; then
             info "re-authorising Thunderbolt device ${tb##*/} ..."
-            echo 1 > "${tb}/authorized" || die "could not re-authorise ${tb} - switch the dock off, wait 5 s, switch it on, then run: sudo $SELF load"
+            echo 1 > "${tb}/authorized" 2>/dev/null || true
         fi
     fi
 
     info "re-scanning PCI bus ..."
     echo 1 > /sys/bus/pci/rescan
-    sleep 5
-
+    sleep 3
     if ! test -d "/sys/bus/pci/devices/${EGPU_ADDR}"; then
         echo 1 > /sys/bus/pci/rescan
-        sleep 5
+        sleep 3
     fi
-
     if ! test -d "/sys/bus/pci/devices/${EGPU_ADDR}"; then
-        die "eGPU did not come back on the bus. Power-cycle the dock (off, 5 s, on), wait for USB ticks to stop, then run: sudo $SELF load"
+        die "eGPU did not come back on the bus (dock off, or link dead). Switch the dock off, wait 5 s, switch it on."
     fi
 
-    modprobe amdgpu 2>/dev/null || true
-    sleep 5
+    amdgpu_loaded || modprobe amdgpu || true
+    # wait for the driver to bind and for any new firmware errors to show up
+    local w=0
+    while [ "$w" -lt 15 ] && ! egpu_bound; do sleep 2; w=$((w + 2)); done
 
-    if verify_egpu; then
-        info "OK - the replug retrained the link and the eGPU initialised cleanly."
-        echo "  next: sudo systemctl restart sddm   (if the desktop is still on the fallback framebuffer)"
-        echo "  then: ~/python/free_pi_llm/scripts/runtime.sh start"
-    else
-        die "still failing (${err:-} errors). Last resort: power-cycle the dock physically, then run: sudo $SELF load"
+    sleep 8
+    after="$(mes_errors)"
+    delta=$(( after - before ))
+
+    if egpu_bound && [ "$delta" -le 0 ]; then
+        info "OK - replug retrained the link; eGPU bound to $(egpu_driver), no new firmware errors"
+        exit 0
     fi
+
+    die "replug did not fix it (${delta} new firmware error(s), bound: $(egpu_bound && echo yes || echo no)). Last resort: power-cycle the dock physically (off, 5 s, on)."
 }
 
-replug() {
-    need_root replug
-    replug_inner
-}
+# ---------------------------------------------------------------- status
 
 status() {
-    echo "== boot"
-    if cmdline_has_blacklist; then
-        echo "  mode:     deferred (amdgpu blacklisted at boot - expected with the \"${LABEL}\" entry)"
+    echo "== boot service"
+    if systemctl is-enabled "$UNIT_NAME" >/dev/null 2>&1; then
+        echo "  $UNIT_NAME: enabled (auto-fix on boot)"
+        echo "  last run:  $(systemctl show "$UNIT_NAME" -p ExecMainStatus -p ExecMainExitTimestamp --value 2>/dev/null | tr '\n' ' ')"
     else
-        echo "  mode:     normal (amdgpu probed at boot, if the dock was powered on)"
+        echo "  $UNIT_NAME: not installed - run: sudo $SELF install"
     fi
-    echo "== driver"
-    if amdgpu_loaded; then echo "  amdgpu:   loaded"; else echo "  amdgpu:   NOT loaded"; fi
     echo "== eGPU (${EGPU_ADDR})"
     if test -d "/sys/bus/pci/devices/${EGPU_ADDR}"; then
         if egpu_bound; then
-            echo "  bound:    yes ($(egpu_driver))"
+            echo "  bound:     yes ($(egpu_driver))"
         else
-            echo "  bound:    no (device present, no driver)"
+            echo "  bound:     no (device present, no driver)"
         fi
-        printf '  link:     %s x %s\n' \
+        printf '  link:      %s x %s\n' \
             "$(cat /sys/bus/pci/devices/${EGPU_ADDR}/current_link_speed 2>/dev/null)" \
             "$(cat /sys/bus/pci/devices/${EGPU_ADDR}/current_link_width 2>/dev/null)"
-        echo "  fw errors: $(mes_errors)"
+        echo "  fw errors: $(mes_errors) (cumulative this boot)"
     else
-        echo "  present:  no (dock off, or replug failed)"
+        echo "  present:   no (dock off or detached)"
     fi
     echo "== suggestion"
-    if cmdline_has_blacklist && amdgpu_loaded && verify_egpu; then
-        echo "  all good - start the runtime if needed: scripts/runtime.sh start"
-    elif cmdline_has_blacklist && ! amdgpu_loaded; then
-        echo "  run: sudo $SELF load"
-    elif mes_errors | grep -qv '^0$'; then
-        echo "  firmware errors present: sudo $SELF replug"
+    if systemctl is-enabled "$UNIT_NAME" >/dev/null 2>&1; then
+        if test -d "/sys/bus/pci/devices/${EGPU_ADDR}" && [ "$(mes_errors)" -gt 0 ]; then
+            echo "  errors this boot: sudo $SELF fix"
+        else
+            echo "  nothing to do"
+        fi
+    else
+        echo "  sudo $SELF install"
     fi
 }
 
 case "${1:-status}" in
     install)   install ;;
     uninstall) uninstall ;;
-    load)      load ;;
-    replug)    replug ;;
+    fix)       fix ;;
     status)    status ;;
-    *) die "usage: $SELF {install|uninstall|load|replug|status}" ;;
+    *) die "usage: $SELF {install|uninstall|fix|status}" ;;
 esac

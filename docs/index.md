@@ -11,7 +11,7 @@
 - [AMD unified memory](amd-uma.md) — TTM/GTT settings, the `amdttm.*` trap, 32/64/96 GB sizing.
 - [Shifter-780M](shifter.md) — specialized Vulkan engine, pinned commit, build and kernel evidence, risks.
 - [Runtime switching](runtime.md) — Shifter vs llama.cpp Vulkan, eGPU routing, start/stop/run.
-- [eGPU at boot](egpu-boot.md) — black KDE desktop with the dock attached, link/BAR evidence, fixes, and the deferred-driver boot entry (`scripts/egpu-deferred.sh`).
+- [eGPU at boot](egpu-boot.md) — black KDE desktop with the dock attached, link/BAR evidence, fixes, and the automatic eGPU recovery service (`scripts/egpu-deferred.sh`).
 - [Model files](models.md) — exact paths, persistent downloads, profiles and verification.
 - [Methodology](methodology.md) — how evidence and scores are produced.
 - Repository `README.md` — installer and quickstart (the canonical source is the repository root).
