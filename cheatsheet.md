@@ -126,7 +126,10 @@ FREE_PI_EGPU_SPLIT=7,1 mypi
 ```
 
 Black desktop when the eGPU is on during boot? See
-[docs/egpu-boot.md](docs/egpu-boot.md).
+[docs/egpu-boot.md](docs/egpu-boot.md). Do not put a `KWIN_DRM_DEVICES` value
+containing `:` (e.g. a `/dev/dri/by-path/...` name) into `/etc/environment` —
+KWin splits on `:` and the SDDM greeter dies, which looks exactly like a black
+screen.
 
 ## Run regular Pi with local Qwen4
 

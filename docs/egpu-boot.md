@@ -1,9 +1,10 @@
 # eGPU at boot: why the KDE desktop stays dark
 
-Scope: Framework 13 (AMD 7040, Radeon 780M) + USB4/Thunderbolt eGPU dock with a
-Radeon RX 7600M 8 GB, CachyOS/Arch, KDE Plasma Wayland, kernel 7.3.x. The boot
-and hot-plug analysis below comes from the `journalctl -k` of three successive
-boots on this exact machine; the numbers are not generic estimates.
+Scope: Framework 13 (AMD 7040, Radeon 780M) + a Thunderbolt 3 (Intel JHL7440
+Titan Ridge) eGPU dock with a Radeon RX 7600M 8 GB, CachyOS/Arch, KDE Plasma
+Wayland, kernel 7.3.x, rEFInd on the ESP. The boot and hot-plug analysis below
+comes from the `journalctl -k` of successive boots on this exact machine; the
+numbers are not generic estimates.
 
 ## Symptom
 
@@ -11,9 +12,13 @@ boots on this exact machine; the numbers are not generic estimates.
   boots, but the internal panel never shows SDDM/KDE.
 - Booting with the dock **off**, then switching it on after login: works.
 
+There is a second, unrelated black-screen cause documented below (a bad
+`KWIN_DRM_DEVICES` value in `/etc/environment`), which reproduced on four boots
+and did not depend on the dock at all.
+
 ## What the logs show
 
-### 1. With the eGPU present at boot, it gets `card0`
+### 1. The eGPU takes `card0` — and that alone does **not** break the desktop
 
 ```text
 [drm] Initialized simpledrm 1.0.0 for simple-framebuffer.0 on minor 0
@@ -22,18 +27,46 @@ boots on this exact machine; the numbers are not generic estimates.
 ```
 
 The eGPU owns the dock's `HDMI-A-1`, `HDMI-A-2`, `DP-9`, `DP-10`; the internal
-panel hangs off the iGPU as `card1-eDP-1`. KWin/SDDM select a DRM device by
-heuristic (boot VGA, first enumerated card with connectors). When they land on
-`card0` (the eGPU) and no monitor is plugged into the dock, the 13" panel gets
-no CRTC. That is the black screen — the session is running, just on a connector
-nobody can see.
+panel hangs off the iGPU as `card1-eDP-1`.
 
-The greeter also dies at that moment:
+**Correction (measured 2026-12-13 21:23, eGPU hot-plugged and desktop working):**
+the eGPU also ends up as `card0` in a *healthy* boot
+(`/dev/dri/by-path/pci-0000:66:00.0-card -> ../card0`,
+`pci-0000:c1:00.0-card -> ../card1`). KWin does not take the first enumerated
+card; it prefers the device udev marks `boot_vga=1`, which is the 780M. So
+`card0` ordering is **not** the reason the panel stays dark, and pinning KWin by
+card number is both unnecessary and fragile (the iGPU was `card2` in one boot
+with the dock present at POST).
+
+### 1b. What actually produced the black screen on 2026-12-13 21:06–21:10
+
+`KWIN_DRM_DEVICES` was set to a `/dev/dri/by-path/...` path. **KWin splits that
+variable on `:`**, and the by-path name contains two colons, so KWin tried three
+bogus devices and exited:
 
 ```text
-sddm-helper-start-wayland: kwin_wayland_drm: Atomic commit failed: EACCESS
-sddm-helper-start-wayland: Stopping... "kwin_wayland"
+sddm-helper-start-wayland: kwin_wayland_drm: Failed to open drm device : No such file or directory
+sddm-helper-start-wayland: kwin_core: Failed to fstat drm fd "/dev/dri/by-path/pci-0000"
+sddm-helper-start-wayland: kwin_core: Failed to fstat drm fd "c1"
+sddm-helper-start-wayland: kwin_core: Failed to fstat drm fd "00.0-card"
+sddm: Auth: sddm-helper (...) crashed (exit code 1)
 ```
+
+Because it was in `/etc/environment`, PAM injected it into **every** session,
+including the SDDM greeter, so the greeter died before drawing anything. The
+four consecutive dark boots prove it was independent of both the dock and the
+kernel command line:
+
+| boot | eGPU at POST | cmdline | greeter | result |
+|------|--------------|---------|---------|--------|
+| -4 21:06 | yes | `... pci=realloc` | KWin colon error, crashed | black |
+| -3 21:07 | no  | `... pci=realloc` | KWin colon error, crashed | black |
+| -2 21:08 | no  | minimal options (no `pci=realloc`) | KWin colon error, crashed | black |
+| -1 21:09 | no  | `pci=realloc`, LTS kernel | KWin colon error, crashed | black |
+| 0 21:23 | yes (hot-plugged) | default | fine | desktop |
+
+The system itself was healthy in all four (it reached `Reached target System
+Power Off` when the power button was pressed).
 
 ### 2. The eGPU is not healthy when it is part of the boot path
 
@@ -56,12 +89,12 @@ current_link_speed: 16.0 GT/s PCIe      # Gen4
 current_link_width: 8
 ```
 
-So the dock can negotiate Gen4 x8, but when it is woken as part of the boot
-sequence the link came up at 1 lane / 2.5 GT/s and the GPU firmware
-(SMU/MES/GFXOFF) did not complete initialisation. A half-initialised DRM card
-plus a degraded link is the other half of the story: KMS probes stall
-(`libinput: ... your system is too slow`), and anything that waits for the GPU
-during boot waits a long time.
+Careful: those sysfs values belong to the link between the GPU and the switch
+*inside* the enclosure (Navi 10 XL upstream/downstream ports) and read
+`16.0 GT/s` × `8` in both cases. The host tunnel at `0000:00:04.1` stays
+`2.000 Gb/s / 2.5 GT/s x1` on every boot on record. The real difference between
+POST and hot-plug is the firmware bring-up: powered at POST the GPU logs
+SMU/MES failures and never finishes init; hot-plugged it initialises cleanly.
 
 ### 3. Hot-plug cannot get the full 8 GiB BAR
 
@@ -97,73 +130,111 @@ After that the SDMA rings time out on every access until the next reboot, and
 
 ## Fixes, in order of effort
 
-### 1. Pin KWin and SDDM to the iGPU (fixes the black screen)
+### 1. Keep logs long enough to diagnose (do this first)
 
-The eGPU then stays available for compute (llama.cpp Vulkan), while the desktop
-is rendered on the panel's GPU.
+CachyOS ships `SystemMaxUse=50M` in
+`/usr/lib/systemd/journald.conf.d/00-journal-size.conf`. That is why the
+eGPU-at-POST boot from 18:40 had already been vacuumed by the time it was
+needed. Raise it:
 
-User session:
+```bash
+sudo mkdir -p /etc/systemd/journald.conf.d
+printf '[Journal]\nSystemMaxUse=1G\n' | sudo tee /etc/systemd/journald.conf.d/10-retention.conf
+sudo systemctl restart systemd-journald
+journalctl --disk-usage
+```
+
+### 2. Recover from a dark screen without a reboot
+
+`sshd` is enabled and listening on this install. Next time the panel stays
+dark, do not power-cycle — the session is running:
+
+```bash
+ssh matthias@framework-13-cachyos    # or the LAN IP
+journalctl -b -k | grep -E 'amdgpu|thunderbolt|no space|BAR|drm'
+journalctl -b | grep -E 'kwin|sddm'
+sudo systemctl restart sddm          # often enough to get the greeter back
+```
+
+### 3. If you pin KWin at all, never use a path containing `:`
+
+KWin splits `KWIN_DRM_DEVICES` on `:`, so `/dev/dri/by-path/pci-0000:c1:00.0-card`
+is parsed as three devices (`/dev/dri/by-path/pci-0000`, `c1`, `00.0-card`) and
+KWin exits. The default heuristic (udev `boot_vga`) already picks the 780M on
+this machine, so the safest setting is **leave `KWIN_DRM_DEVICES` unset**. Note
+that `/etc/environment` reaches the SDDM greeter too — a bad value there means
+no login screen at all.
+
+If you ever need the pin, create a colon-free alias (needs root, once):
+
+```bash
+sudo tee /etc/udev/rules.d/70-dri-igpu-alias.rules <<'EOF'
+SUBSYSTEM=="drm", KERNEL=="card[0-9]*", KERNELS=="0000:c1:00.0", SYMLINK+="dri/igpu"
+EOF
+sudo udevadm control --reload
+sudo udevadm trigger --subsystem-match=drm
+ls -l /dev/dri/igpu
+```
+
+and use it only in the user session (never in `/etc/environment`):
 
 ```bash
 mkdir -p ~/.config/environment.d
-cat > ~/.config/environment.d/60-kwin-igpu.conf <<'EOF'
-KWIN_DRM_DEVICES=/dev/dri/by-path/pci-0000:c1:00.0-card
-EOF
+printf 'KWIN_DRM_DEVICES=/dev/dri/igpu\n' > ~/.config/environment.d/60-kwin-igpu.conf
 ```
 
-SDDM greeter (system-wide, needs root — append, do not replace the file):
+Log out and back in, then confirm there is no `Failed to open drm device` line in
+`journalctl -b | grep kwin`.
 
-```bash
-echo 'KWIN_DRM_DEVICES=/dev/dri/by-path/pci-0000:c1:00.0-card' | sudo tee -a /etc/environment
-```
-
-The `by-path` name is stable: `pci-0000:c1:00.0` is the 780M on this board
-(`lspci -Dnn | grep -i vga`). Verify the symlink exists:
-
-```bash
-ls -l /dev/dri/by-path/
-```
-
-Log out and back in (or reboot) to apply.
-
-### 2. Check the tunnel link, not just "eGPU present"
-
-Next time the dock is on, compare:
+### 4. Check the tunnel link, not just "eGPU present"
 
 ```bash
 for f in current_link_speed current_link_width max_link_speed max_link_width; do
   printf '%-20s %s\n' "$f" "$(cat /sys/bus/pci/devices/0000:66:00.0/$f)"
 done
+lspci -Dnn | grep -E '0000:(00:04|63:|64:|65:|66:)'
 ```
 
-Healthy is `16.0 GT/s` × `8`. `2.5 GT/s` × `1` means the tunnel negotiated a
-fallback: try the other USB4 port, a certified 40 Gbps cable, and power the
-dock before (not during) the laptop POST.
+The dock in this setup is **Thunderbolt 3** (Intel JHL7440 Titan Ridge), not
+USB4-native, and it hangs off the AMD USB4 host router at `0000:00:04.1`. In
+every boot on record the host-router port reports
+`2.000 Gb/s ... limited by 2.5 GT/s PCIe x1 link`, i.e. the tunnel is ~250 MB/s
+whether the dock is hot-plugged or powered at POST. `current_link_speed` on
+`0000:66:00.0` (`16.0 GT/s` × `8`) is the link *inside* the enclosure, not the
+tunnel — do not read it as proof of a fast host link.
 
-### 3. Let the kernel reallocate bridge windows (optional, test first)
+### 5. `pci=realloc`: tested, not a fix, keep it off
 
-`pci=realloc` lets Linux enlarge a bridge window for a late-arriving device, so
-a hot-plugged eGPU can get its 8 GiB BAR. It can also shuffle MMIO for other
-devices, so test it on a boot you can roll back:
+Measured on boot `-4` (dock powered at POST, `pci=realloc` on the cmdline):
 
-```bash
-sudo cp /etc/default/grub /etc/default/grub.bak
-sudo sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"/GRUB_CMDLINE_LINUX_DEFAULT="\1 pci=realloc"/' /etc/default/grub
-sudo grub-mkconfig -o /boot/grub/grub.cfg
+```text
+pci 0000:66:00.0: BAR 0 [mem 0x7000000000-0x71ffffffff 64bit pref]: assigned   # 8 GiB, good
+amdgpu 0000:66:00.0: SMU: bus error for message: DisallowGfxOff(41)
+amdgpu 0000:66:00.0: Failed to disable gfxoff!
+amdgpu 0000:66:00.0: MES failed to respond to msg=REMOVE_QUEUE     # every 3 s for the whole boot
+pci 0000:63:04.0: bridge window [mem size 0x00200000]: can't assign; no space  # x12
 ```
 
-Then re-check the `pci 0000:66:00.0: BAR 0` line in `journalctl -k`; it should
-show `0x7000000000-0x71ffffffff` (8 GiB) even after hot-plug.
+So it does deliver the 8 GiB BAR at POST, but the GPU still fails firmware init
+(SMU/MES) and it breaks window assignment for the dock's second Titan Ridge
+bridge (`63:04.0`). It is not a remedy and it played no part in the black
+screens above. Leave the stock cmdline as it is.
 
-On CachyOS with `limine`/`systemd-boot` instead of GRUB, add `pci=realloc` to
-the kernel command line the same way and regenerate.
+### 6. If you must boot with the dock powered on
 
-### 4. Keep the current workflow (simplest)
+This is firmware/link-training territory, not a kernel-parameter problem:
 
-Boot on the iGPU, then power the dock. This is also what gives the good Gen4 x8
-link on this machine. `mypi` and `runtime.sh` now re-check the live Vulkan
-device list before every start, so a dock that is off is never passed to
-llama.cpp:
+- try the other USB4-capable port on the laptop (Phoenix exposes two);
+- use a certified 40 Gbps USB4/TB3 cable of ≤0.8 m — Titan Ridge docks fall back
+  to 2.5 GT/s x1 on marginal cabling, which is exactly what the logs show;
+- update the dock firmware and the Framework BIOS/EC;
+- after boot, check whether the GPU actually initialised before blaming KDE:
+  `journalctl -b -k | grep -c 'MES failed to respond'` should be `0`.
+
+Otherwise keep the current workflow (boot on the iGPU, then power the dock).
+That is also the path that initialises the GPU cleanly. `mypi` and
+`runtime.sh` re-check the live Vulkan device list before every start, so a dock
+that is off is never passed to llama.cpp:
 
 ```bash
 cd ~/python/free_pi_llm

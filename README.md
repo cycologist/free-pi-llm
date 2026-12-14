@@ -160,7 +160,8 @@ server does **not** download it again; see [docs/models.md](docs/models.md).
 
 Runtime switching and eGPU routing: [docs/runtime.md](docs/runtime.md).
 If the KDE desktop stays dark when the eGPU is powered on during boot:
-[docs/egpu-boot.md](docs/egpu-boot.md).
+[docs/egpu-boot.md](docs/egpu-boot.md) (includes the `KWIN_DRM_DEVICES`
+colon trap that blacks out *every* boot, dock or no dock).
 Model locations and no-redownload behaviour: [docs/models.md](docs/models.md).
 
 Framework-specific setup:

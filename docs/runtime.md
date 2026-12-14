@@ -122,8 +122,9 @@ as an eGPU. With the dock switched off it prints
 and uses the iGPU only. If the eGPU is on the bus but not exposed to Vulkan
 (BAR/driver problem) it says so and also falls back to the iGPU.
 
-Why an eGPU attached at boot can keep KDE dark, and how to pin the desktop to
-the iGPU: [egpu-boot.md](egpu-boot.md).
+Why an eGPU attached at boot can keep KDE dark, and why a `KWIN_DRM_DEVICES`
+path with `:` in it produces a black screen on every boot:
+[egpu-boot.md](egpu-boot.md).
 
 To ignore eGPU detection on a machine where it is unreliable:
 
