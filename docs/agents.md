@@ -89,6 +89,25 @@ Architecture:
 
 **Verdict:** the strongest evidence-based choice if you need a native binary and accept that Tier 3/4 extensions may need porting. Keep the reference `pi` for anything mission-critical.
 
+**Context paging (measured 2026-12-14):** the published v0.9.0 binary cannot run
+`@rochecompaan/pi-context-paging` unpatched — `stats.ts` imports
+`sessionEntryToContextMessages`, which v0.9.0's compat module does not export. `main`
+(`8cae1defb`) fixed this and everything else the extension touches: `pi.getAllTools()`,
+`ctx.isProjectTrusted()`, `ctx.sessionManager.buildSessionProjection()`, the missing
+exports, awaited async hook handlers, and a filtered `contextPaging` settings-section
+grant keyed on the installed package namespace. With `main` the unmodified npm package
+runs as-is:
+
+```bash
+rust-pi install npm:@rochecompaan/pi-context-paging
+# ~/.pi/agent/settings.json: "contextPaging": {"enabled": true, "tokenBudget": 24000}
+```
+
+The grant is namespace-scoped, so `-e /path/to/index.ts` is still denied
+(`EACCES: host read denied: path outside extension root`) — install the package. One
+cosmetic residue: the host logs `Unrecognised setting: contextPaging` at startup
+(`RUST_LOG=warn,pi::settings=error` silences it).
+
 **Why this one, not the most-starred fork:** at the 2026-12-11 snapshot
 `pi_agent_rust` had 2.1k stars and had been pushed that day (latest release
 v0.9.0, 2026-11-21). `oh-my-pi` has ~41k stars and a faster release cadence,

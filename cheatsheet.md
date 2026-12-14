@@ -8,7 +8,9 @@ Runtime data:      ~/.local/share/free-pi-llm
 Model files:       ~/.local/share/free-pi-llm/models/Qwen4-35B-A3B-GGUF
 Server log:        ~/.local/share/free-pi-llm/server-active.log
 Pi model config:   ~/.pi/agent/models.json
-Rust Pi extension: ~/.local/share/free-pi-llm/rust-pi-extensions/pi-context-paging
+Pi settings:       ~/.pi/agent/settings.json (contextPaging lives here)
+Rust Pi:           ~/.local/share/free-pi-llm/rust-pi/bin/pi-rust (main build; 0.9.0 kept as pi-rust-0.9.0)
+Context paging:    ~/.local/lib/node_modules/@rochecompaan/pi-context-paging (npm package)
 ```
 
 ## Start and stop the local Qwen4 server
@@ -160,39 +162,41 @@ Or let the launcher start and stop the server automatically:
 
 ## Run Rust Pi with local Qwen4
 
-Plain Rust Pi:
+Rust Pi loads the installed context-paging package automatically (no `-e`, no patched copy):
 
 ```bash
 ./scripts/runtime.sh start
 rust-pi --provider llamacpp --model qwen4-35b-a3b
 ```
 
-With the local compatibility-patched context-paging extension:
+One-time setup, already done on this machine:
 
 ```bash
-./scripts/runtime.sh start
-
-rust-pi --no-extensions \
-  -e ~/.local/share/free-pi-llm/rust-pi-extensions/pi-context-paging/src/index.ts \
-  --provider llamacpp --model qwen4-35b-a3b
+rust-pi install npm:@rochecompaan/pi-context-paging
+# then in ~/.pi/agent/settings.json:
+#   "contextPaging": { "enabled": true, "tokenBudget": 24000 }
 ```
 
-Installed shortcut:
+`tokenBudget` 24000 suits the local server's 32k window with 8k of output headroom.
+Rust Pi prints one cosmetic `Unrecognised setting: contextPaging` warning at startup;
+silence it with:
 
 ```bash
-rust-pi-paging --provider llamacpp --model qwen4-35b-a3b
+RUST_LOG=warn,pi::settings=error rust-pi --provider llamacpp --model qwen4-35b-a3b
 ```
 
 Let the launcher start and stop the server:
 
 ```bash
-./scripts/runtime.sh run --agent rust-pi -- \
-  --no-extensions \
-  -e ~/.local/share/free-pi-llm/rust-pi-extensions/pi-context-paging/src/index.ts
+./scripts/runtime.sh run --agent rust-pi
 ```
 
-`rust-pi` needs the local extension because its compatibility shim does not provide the
-`sessionEntryToContextMessages` export used by the npm version of the extension.
+Check what Rust Pi loads:
+
+```bash
+rust-pi list                      # installed packages
+rust-pi --version                 # 0.9.0 (8cae1defb...) = main build
+```
 
 ## Interactive launcher: `mypi`
 
@@ -287,12 +291,13 @@ curl http://127.0.0.1:8080/health
 
 ### `session_start is not a function`
 
-Use the local patched Rust Pi extension shown above, not the npm package:
+That was rust-pi 0.9.0. The installed binary is now the `main` build (8cae1defb), which
+provides every API context-paging uses. Verify and reinstall the package if needed:
 
 ```bash
-rust-pi --no-extensions \
-  -e ~/.local/share/free-pi-llm/rust-pi-extensions/pi-context-paging/src/index.ts \
-  --provider llamacpp --model qwen4-35b-a3b
+rust-pi --version                  # expect 0.9.0 (8cae1defb...)
+rust-pi install npm:@rochecompaan/pi-context-paging
+rust-pi list
 ```
 
 ### npm `EACCES` / permission denied
@@ -306,12 +311,12 @@ mkdir -p "$HOME/.local/bin"
 
 Then retry.
 
-### Rust Pi extension is not using the local copy
+### Context paging reads nothing from `~/.pi/agent/settings.json`
 
-Check that the file exists:
+rust-pi only serves the `contextPaging` section to the package installed under the
+namespace `@rochecompaan/pi-context-paging`. Loading it with `-e /path/to/index.ts` is
+denied (`EACCES: host read denied: path outside extension root`). Install the package:
 
 ```bash
-ls ~/.local/share/free-pi-llm/rust-pi-extensions/pi-context-paging/src/index.ts
+rust-pi install npm:@rochecompaan/pi-context-paging
 ```
-
-If it is missing, reinstall or rebuild the local extension copy.

@@ -14,7 +14,7 @@ REPO="${FREE_PI_LLM_HOME:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 RUNTIME="$REPO/scripts/runtime.sh"
 DATA_DIR="${FREE_PI_DATA:-$HOME/.local/share/free-pi-llm}"
 RUNTIME_ENV="$DATA_DIR/runtime.env"
-RUST_PI_EXT="$HOME/.local/share/free-pi-llm/rust-pi-extensions/pi-context-paging/src/index.ts"
+RUST_PI_PKG="@rochecompaan/pi-context-paging"
 LLAMA_LIST_BIN="${LLAMA_SERVER_BIN:-}"
 [ -n "$LLAMA_LIST_BIN" ] || LLAMA_LIST_BIN="$(command -v llama-server 2>/dev/null || true)"
 EGPU_SPLIT="${FREE_PI_EGPU_SPLIT:-}"
@@ -191,13 +191,16 @@ if [ "$AGENT" = "pi" ]; then
 	CMD=(pi --provider "$PROVIDER" --model "$MODEL")
 else
 	have rust-pi || die "rust-pi not found in PATH"
-	if [ -f "$RUST_PI_EXT" ]; then
-		CMD=(rust-pi --no-extensions -e "$RUST_PI_EXT" --provider "$PROVIDER" --model "$MODEL")
-	else
-		printf 'warning: local context-paging extension not found at %s\n' "$RUST_PI_EXT" >&2
-		printf 'warning: starting rust-pi without it\n' >&2
-		CMD=(rust-pi --provider "$PROVIDER" --model "$MODEL")
+	# rust-pi >= main 8cae1defb provides the extension API context-paging needs,
+	# and grants it the contextPaging settings section when the package is
+	# installed. No patched copy, no -e override.
+	if ! rust-pi list 2>/dev/null | grep -q "$RUST_PI_PKG"; then
+		printf 'warning: %s is not installed for rust-pi\n' "$RUST_PI_PKG" >&2
+		printf 'warning: install it once with: rust-pi install npm:%s\n' "$RUST_PI_PKG" >&2
 	fi
+	# Silence the host's cosmetic "Unrecognised setting: contextPaging" warning;
+	# every other warn/error target stays visible.
+	CMD=(env RUST_LOG="${RUST_LOG:-warn,pi::settings=error}" rust-pi --provider "$PROVIDER" --model "$MODEL")
 fi
 
 printf '\nStarting: %s\n\n' "${CMD[*]}" >&2
