@@ -169,20 +169,29 @@ Rust Pi loads the installed context-paging package automatically (no `-e`, no pa
 rust-pi --provider llamacpp --model qwen4-35b-a3b
 ```
 
-One-time setup, already done on this machine:
+One-time setup, already done on this machine — **pin the version**:
 
 ```bash
-rust-pi install npm:@rochecompaan/pi-context-paging
+rust-pi install "npm:@rochecompaan/pi-context-paging@0.3.12"
 # then in ~/.pi/agent/settings.json:
-#   "contextPaging": { "enabled": true, "tokenBudget": 24000 }
+#   "contextPaging": { "enabled": true, "tokenBudget": 120000,
+#                      "modelOverrides": { "llamacpp/qwen4-35b-a3b": { "tokenBudget": 24000 } } }
 ```
 
-`tokenBudget` 24000 suits the local server's 32k window with 8k of output headroom.
+Why pinned: 0.3.12 is the last release that runs on rust-pi unpatched. **0.4.0 needs
+`getCurrentSystemMessage`/`calculateContextTokens` from `pi-ai` and the new
+`context_with_system` hook, which rust-pi does not fire** — it loads but loses the
+reply-limit alignment. Do not `rust-pi update` it until that hook exists upstream.
+
+Budgets: 24000 for the local server's 32k window (8k output headroom); 120000 for
+cloud models so they are not over-trimmed.
+
 Rust Pi prints one cosmetic `Unrecognised setting: contextPaging` warning at startup;
-silence it with:
+silence it (plus the fsqlite WAL noise) with:
 
 ```bash
-RUST_LOG=warn,pi::settings=error rust-pi --provider llamacpp --model qwen4-35b-a3b
+RUST_LOG=warn,pi::settings=error,fsqlite_core=error \
+  rust-pi --provider llamacpp --model qwen4-35b-a3b
 ```
 
 Let the launcher start and stop the server:
@@ -318,5 +327,23 @@ namespace `@rochecompaan/pi-context-paging`. Loading it with `-e /path/to/index.
 denied (`EACCES: host read denied: path outside extension root`). Install the package:
 
 ```bash
-rust-pi install npm:@rochecompaan/pi-context-paging
+rust-pi install "npm:@rochecompaan/pi-context-paging@0.3.12"
 ```
+
+### `Package lock/provenance verification failed [provenance_mismatch]`
+
+The npm package directory was updated (for example to 0.4.0) while the lock still pins
+0.3.12, so rust-pi refuses to load it. Re-establish the pin:
+
+```bash
+rust-pi remove npm:@rochecompaan/pi-context-paging
+rust-pi install "npm:@rochecompaan/pi-context-paging@0.3.12"
+rust-pi list                      # installed + lock agree
+```
+
+Do not use plain `rust-pi update npm:@rochecompaan/pi-context-paging`: that moves to
+0.4.0, which needs APIs and a `context_with_system` hook rust-pi does not provide yet.
+
+### `Could not find export 'getCurrentSystemMessage' in module '@mariozechner/pi-ai'`
+
+You are on 0.4.0. Re-pin 0.3.12 with the two commands above.

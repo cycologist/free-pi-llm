@@ -172,7 +172,7 @@ cat >&2 <<'MENU'
 
 Which agent?
   1) pi       regular Pi
-  2) rust-pi  Rust Pi + local context-paging extension
+  2) rust-pi  Rust Pi + installed context-paging
 MENU
 
 AGENT=""
@@ -194,13 +194,33 @@ else
 	# rust-pi >= main 8cae1defb provides the extension API context-paging needs,
 	# and grants it the contextPaging settings section when the package is
 	# installed. No patched copy, no -e override.
+	# Version pin: 0.3.12 is the last release that runs on rust-pi unpatched;
+	# 0.4.0 also needs a `context_with_system` hook the host does not fire yet.
+	PAGING_PIN="0.3.12"
 	if ! rust-pi list 2>/dev/null | grep -q "$RUST_PI_PKG"; then
 		printf 'warning: %s is not installed for rust-pi\n' "$RUST_PI_PKG" >&2
-		printf 'warning: install it once with: rust-pi install npm:%s\n' "$RUST_PI_PKG" >&2
+		printf 'warning: install it once with: rust-pi install "npm:%s@%s"\n' "$RUST_PI_PKG" "$PAGING_PIN" >&2
+	else
+		# npm drift (a newer copy in the global prefix) makes the package lock
+		# pin mismatch and rust-pi then refuses to load the extension.
+		PAGING_DIR=$(rust-pi list 2>/dev/null | awk -v pkg="$RUST_PI_PKG" \
+			'index($0, pkg) { getline; gsub(/^[[:space:]]+/, ""); print; exit }')
+		if [ -n "$PAGING_DIR" ] && command -v python3 >/dev/null 2>&1; then
+			INSTALLED=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["version"])' \
+				"$PAGING_DIR/package.json" 2>/dev/null)
+			LOCKED=$(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(d["entries"][0]["resolved"]["installed_version"])' \
+				"${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/packages.lock.json" 2>/dev/null)
+			if [ -n "$INSTALLED" ] && [ -n "$LOCKED" ] && [ "$INSTALLED" != "$LOCKED" ]; then
+				printf 'warning: context-paging %s is installed but the lock pins %s; rust-pi will refuse to load it.\n' \
+					"$INSTALLED" "$LOCKED" >&2
+				printf 'fix:     rust-pi remove "npm:%s" && rust-pi install "npm:%s@%s"\n' \
+					"$RUST_PI_PKG" "$RUST_PI_PKG" "$PAGING_PIN" >&2
+			fi
+		fi
 	fi
 	# Silence the host's cosmetic "Unrecognised setting: contextPaging" warning;
 	# every other warn/error target stays visible.
-	CMD=(env RUST_LOG="${RUST_LOG:-warn,pi::settings=error}" rust-pi --provider "$PROVIDER" --model "$MODEL")
+	CMD=(env RUST_LOG="${RUST_LOG:-warn,pi::settings=error,fsqlite_core=error}" rust-pi --provider "$PROVIDER" --model "$MODEL")
 fi
 
 printf '\nStarting: %s\n\n' "${CMD[*]}" >&2

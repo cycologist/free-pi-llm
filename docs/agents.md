@@ -108,6 +108,22 @@ The grant is namespace-scoped, so `-e /path/to/index.ts` is still denied
 cosmetic residue: the host logs `Unrecognised setting: contextPaging` at startup
 (`RUST_LOG=warn,pi::settings=error` silences it).
 
+**Pin 0.3.12.** 0.4.0 (2026-12-14) is not usable on any rust-pi build yet:
+
+| 0.4.0 requirement | rust-pi `main` |
+|---|---|
+| `getCurrentSystemMessage`, `calculateContextTokens` from `pi-ai` | absent (added locally, not upstream) |
+| `calculateContextTokens` from `pi-coding-agent` | absent (added locally, not upstream) |
+| `context_with_system` hook | **not fired at all** — reply-limit alignment silently skipped |
+
+The host stays forward-compatible (unknown hooks only warn), but paging loses the
+measured-usage reply cap, so the pinned release is the correct choice: install
+`npm:@rochecompaan/pi-context-paging@0.3.12`, not plain `npm:@rochecompaan/pi-context-paging`.
+If npm updates the installed copy anyway, the lock pin mismatches and the extension
+refuses to load (`provenance_mismatch`) — re-establish it with
+`rust-pi remove <pkg>` then `rust-pi install "npm:<pkg>@0.3.12"`. `scripts/mypi.sh`
+preflights that mismatch and prints the fix.
+
 **Why this one, not the most-starred fork:** at the 2026-12-11 snapshot
 `pi_agent_rust` had 2.1k stars and had been pushed that day (latest release
 v0.9.0, 2026-11-21). `oh-my-pi` has ~41k stars and a faster release cadence,
