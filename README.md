@@ -159,6 +159,8 @@ The model store is persistent. Re-running the installer or restarting the
 server does **not** download it again; see [docs/models.md](docs/models.md).
 
 Runtime switching and eGPU routing: [docs/runtime.md](docs/runtime.md).
+If the KDE desktop stays dark when the eGPU is powered on during boot:
+[docs/egpu-boot.md](docs/egpu-boot.md).
 Model locations and no-redownload behaviour: [docs/models.md](docs/models.md).
 
 Framework-specific setup:
@@ -273,6 +275,7 @@ Laptop-specific recommendations and estimated speeds: **[docs/laptops.md](docs/l
 │   ├── amd-uma.md                # TTM/GTT unified-memory guide for the 780M
 │   ├── shifter.md                # specialized 780M Vulkan runtime, vetting + risks
 │   ├── runtime.md                # switch Shifter/llama.cpp, eGPU routing
+│   ├── egpu-boot.md              # eGPU at boot: black screen, link/BAR analysis
 │   ├── models.md                 # exact model paths and no-redownload rules
 │   ├── methodology.md            # scoring, sources, limitations
 │   ├── current.md                # generated status page

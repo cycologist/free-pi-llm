@@ -19,7 +19,9 @@ LLAMA_LIST_BIN="${LLAMA_SERVER_BIN:-}"
 [ -n "$LLAMA_LIST_BIN" ] || LLAMA_LIST_BIN="$(command -v llama-server 2>/dev/null || true)"
 EGPU_SPLIT="${FREE_PI_EGPU_SPLIT:-}"
 IGPU_DEV=""
+IGPU_NAME=""
 EGPU_DEV=""
+EGPU_NAME=""
 
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -54,37 +56,75 @@ healthy() {
 	curl -fsS --max-time 2 "$HEALTH_URL" >/dev/null 2>&1
 }
 
+list_devices() {
+	# Bounded: --list-devices can block while another llama-server owns Vulkan.
+	if have timeout; then
+		timeout 8 "$LLAMA_LIST_BIN" --list-devices 2>/dev/null || true
+	else
+		"$LLAMA_LIST_BIN" --list-devices 2>/dev/null || true
+	fi
+}
+
+egpu_on_pci_bus() {
+	[ "${FREE_PI_IGNORE_EGPU:-0}" = "1" ] && return 1
+	have lspci || return 1
+	local line
+	while IFS= read -r line; do
+		case "$line" in
+			*VGA*|*3D*|*Display*) ;;
+			*) continue ;;
+		esac
+		case "$line" in
+			*1002:15bf*|*'Radeon 780M'*|*Phoenix*) ;;
+			*) return 0 ;;
+		esac
+	done < <(lspci -Dnn 2>/dev/null || true)
+	return 1
+}
+
 detect_vulkan_pair() {
 	IGPU_DEV=""
+	IGPU_NAME=""
 	EGPU_DEV=""
-	local cached="${LLAMA_DEVICE:-}" out line dev
-	if [ -n "$cached" ]; then
-		IFS=',' read -r IGPU_DEV EGPU_DEV _ <<< "$cached"
-		IGPU_DEV="${IGPU_DEV//[[:space:]]/}"
-		EGPU_DEV="${EGPU_DEV//[[:space:]]/}"
-		# Fast path: runtime.env already records the iGPU+eGPU pair.
-		[ -n "$IGPU_DEV" ] && [ -n "$EGPU_DEV" ] && return 0
-	fi
+	EGPU_NAME=""
+	local cached="${LLAMA_DEVICE:-}" cached_igpu cached_egpu line dev name
+	local live_egpu="0"
+
+	IFS=',' read -r cached_igpu cached_egpu _ <<< "$cached"
+	cached_igpu="${cached_igpu//[[:space:]]/}"
+	cached_egpu="${cached_egpu//[[:space:]]/}"
+
+	egpu_on_pci_bus && live_egpu="1"
+
 	[ -n "$LLAMA_LIST_BIN" ] && [ -x "$LLAMA_LIST_BIN" ] || return 0
-	# Never call this while llama-server is running: --list-devices can block
-	# indefinitely on an already-initialized Vulkan context. The caller only
-	# invokes this after the health check has failed.
-	if have timeout; then
-		out="$(timeout 8 "$LLAMA_LIST_BIN" --list-devices 2>/dev/null || true)"
-	else
-		out="$("$LLAMA_LIST_BIN" --list-devices 2>/dev/null || true)"
-	fi
+
 	while IFS= read -r line; do
 		case "$line" in *Vulkan[0-9]*:*) ;; *) continue ;; esac
 		dev="${line%%:*}"
 		dev="${dev//[[:space:]]/}"
 		case "$dev" in Vulkan[0-9]*) ;; *) continue ;; esac
+		name="${line#*: }"
+		name="${name%% (*}"
 		if printf '%s' "$line" | grep -qiE '780M|Phoenix'; then
-			[ -n "$IGPU_DEV" ] || IGPU_DEV="$dev"
-		else
-			[ -n "$EGPU_DEV" ] || EGPU_DEV="$dev"
+			[ -n "$IGPU_DEV" ] || { IGPU_DEV="$dev"; IGPU_NAME="$name"; }
+		elif [ "$live_egpu" = "1" ]; then
+			[ -n "$EGPU_DEV" ] || { EGPU_DEV="$dev"; EGPU_NAME="$name"; }
 		fi
-	done <<< "$out"
+	done <<< "$(list_devices)"
+
+	# Older llama.cpp builds have no --list-devices: fall back to runtime.env,
+	# but still never resurrect an eGPU that is not on the PCI bus.
+	if [ -z "$IGPU_DEV" ] && [ -z "$EGPU_DEV" ]; then
+		IGPU_DEV="$cached_igpu"
+		[ "$live_egpu" = "1" ] && EGPU_DEV="$cached_egpu"
+	fi
+
+	if [ -n "$cached_egpu" ] && [ -z "$EGPU_DEV" ] && [ "$live_egpu" = "0" ]; then
+		printf 'note: ignoring %s from runtime.env: no eGPU on the PCI bus right now.\n' "$cached_egpu" >&2
+	fi
+	if [ "$live_egpu" = "1" ] && [ -z "$EGPU_DEV" ]; then
+		printf 'note: eGPU found in lspci but not exposed to Vulkan (BAR/driver issue); using the iGPU only.\n' >&2
+	fi
 }
 
 [ -x "$RUNTIME" ] || die "runtime.sh not found at $RUNTIME (set FREE_PI_LLM_HOME)"
@@ -106,7 +146,9 @@ else
 	detect_vulkan_pair
 	if ask_yes "Start the local model server?" y; then
 		if [ -n "$IGPU_DEV" ] && [ -n "$EGPU_DEV" ]; then
-			printf 'Detected iGPU %s and eGPU %s.\n' "$IGPU_DEV" "$EGPU_DEV"
+			printf 'Detected iGPU %s%s and eGPU %s%s.\n' \
+				"$IGPU_DEV" "${IGPU_NAME:+ ($IGPU_NAME)}" \
+				"$EGPU_DEV" "${EGPU_NAME:+ ($EGPU_NAME)}"
 			if ask_yes "Use the eGPU together with the iGPU?" y; then
 				if [ -n "$EGPU_SPLIT" ]; then
 					"$RUNTIME" select llamacpp --device "$IGPU_DEV,$EGPU_DEV" --tensor-split "$EGPU_SPLIT" --quiet

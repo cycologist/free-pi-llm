@@ -30,6 +30,7 @@ FREE_PI_LLAMA_DEVICE="${FREE_PI_LLAMA_DEVICE:-}"
 FREE_PI_LLAMA_TENSOR_SPLIT="${FREE_PI_LLAMA_TENSOR_SPLIT:-}"
 FREE_PI_LLAMA_SPLIT_MODE="${FREE_PI_LLAMA_SPLIT_MODE:-}"
 FREE_PI_LLAMA_MAIN_GPU="${FREE_PI_LLAMA_MAIN_GPU:-}"
+PORT_GIVEN="0"
 
 say()  { [ "$QUIET" = "1" ] || printf '%s\n' "$*"; }
 warn() { printf 'warning: %s\n' "$*" >&2; }
@@ -102,7 +103,7 @@ while [ "$#" -gt 0 ]; do
     stop) ACTION="stop"; shift ;;
     run) ACTION="run"; shift ;;
     --data-dir) DATA_DIR="${2:-}"; shift 2 ;;
-    --llama-port) LLAMA_PORT="${2:-}"; shift 2 ;;
+    --llama-port) LLAMA_PORT="${2:-}"; PORT_GIVEN="1"; shift 2 ;;
     --shifter-port) SHIFTER_PORT="${2:-}"; shift 2 ;;
     --device) FREE_PI_LLAMA_DEVICE="${2:-}"; shift 2 ;;
     --tensor-split) FREE_PI_LLAMA_TENSOR_SPLIT="${2:-}"; shift 2 ;;
@@ -132,6 +133,16 @@ SHIFTER_START="$DATA_DIR/start-shifter.sh"
 RUNTIME_FILE="$DATA_DIR/runtime"
 LOG_FILE="$DATA_DIR/server-active.log"
 PID_FILE="$DATA_DIR/server-active.pid"
+
+# Keep the port recorded in runtime.env unless --llama-port overrides it;
+# write_env runs on start/refresh and must not silently move the server.
+if [ "$PORT_GIVEN" = "0" ] && [ -f "$ENV_FILE" ]; then
+  RECORDED_PORT="$(. "$ENV_FILE" >/dev/null 2>&1; printf '%s' "${FREE_PI_PORT:-}")"
+  case "$RECORDED_PORT" in
+    ''|*[!0-9]*) ;;
+    *) LLAMA_PORT="$RECORDED_PORT" ;;
+  esac
+fi
 
 case "$LLAMA_PORT" in *[!0-9]*|"") die "--llama-port must be an integer" ;; esac
 case "$SHIFTER_PORT" in *[!0-9]*|"") die "--shifter-port must be an integer" ;; esac
@@ -246,27 +257,74 @@ auto_tensor_split() {
   printf '%s,1' "$ratio"
 }
 
+llama_list_bin() {
+  local bin="${LLAMA_SERVER_BIN:-}"
+  [ -n "$bin" ] || bin="$(command -v llama-server 2>/dev/null || true)"
+  [ -n "$bin" ] && [ -x "$bin" ] && printf '%s' "$bin"
+}
+
+# Vulkan devices the driver enumerates *right now*. A powered-off eGPU is not
+# listed, even though runtime.env may still remember it.
+live_vulkan_indices() {
+  local bin out
+  bin="$(llama_list_bin)" || true
+  [ -n "$bin" ] || return 0
+  out="$(run_with_timeout 8 "$bin" --list-devices 2>/dev/null || true)"
+  printf '%s\n' "$out" | sed -nE 's/^[[:space:]]*(Vulkan[0-9]+):.*$/\1/p'
+}
+
+# Drop device indices that are not enumerated. Prints the remaining comma list.
+prune_llama_devices() {
+  local list="$1" live kept="" removed="" dev
+  [ -n "$list" ] || return 0
+  live="$(live_vulkan_indices | tr '\n' ' ')"
+  # No enumeration (old llama.cpp without --list-devices): keep the list as-is.
+  [ -n "${live// /}" ] || { printf '%s' "$list"; return 0; }
+  local IFS=','
+  for dev in $list; do
+    dev="${dev//[[:space:]]/}"
+    [ -n "$dev" ] || continue
+    case " $live " in
+      *" $dev "*) kept="${kept:+$kept,}$dev" ;;
+      *) removed="${removed:+$removed,}$dev" ;;
+    esac
+  done
+  unset IFS
+  if [ -n "$removed" ] && [ "${PRUNE_QUIET:-0}" != "1" ]; then
+    warn "ignoring Vulkan device(s) not enumerated now: $removed (eGPU powered off or detached?)"
+  fi
+  printf '%s' "$kept"
+}
+
 tensor_split_for_llama() {
   local device="$1" split
+  case "$device" in
+    *,*) ;;
+    *)
+      if [ -n "$FREE_PI_LLAMA_TENSOR_SPLIT" ]; then
+        warn "ignoring tensor split ${FREE_PI_LLAMA_TENSOR_SPLIT}: only one Vulkan device is live"
+      fi
+      return 0
+      ;;
+  esac
   if [ -n "$FREE_PI_LLAMA_TENSOR_SPLIT" ]; then
     printf '%s' "$FREE_PI_LLAMA_TENSOR_SPLIT"
     return 0
   fi
-  case "$device" in
-    *,*)
-      split="$(auto_tensor_split)"
-      [ -n "$split" ] || split="6,1"
-      printf '%s' "$split"
-      ;;
-  esac
+  split="$(auto_tensor_split)"
+  [ -n "$split" ] || split="6,1"
+  printf '%s' "$split"
 }
 
 # ---------------------------------------------------------------- config
 
 write_env() {
-  local requested="$1" resolved="$2" provider model port start device split mode main
+  local requested="$1" resolved="$2" forced_explicit="${3:-}" provider model port start device split mode main explicit
   IFS='|' read -r _ provider model port start <<< "$(runtime_settings "$resolved")"
   device="$(device_for_llama)"
+  explicit="$([ -n "$FREE_PI_LLAMA_DEVICE" ] && printf 1 || printf 0)"
+  [ -n "$forced_explicit" ] && explicit="$forced_explicit"
+  [ -z "$device" ] || device="$(prune_llama_devices "$device")"
   split=""
   mode=""
   main=""
@@ -304,6 +362,7 @@ write_env() {
     printf 'export FREE_PI_START_SCRIPT="%s"\n' "$start"
     printf 'export FREE_PI_EGPU="%s"\n' "$HAS_EGPU"
     printf 'export FREE_PI_IGPU="%s"\n' "$HAS_IGPU"
+    printf 'export FREE_PI_LLAMA_DEVICE_EXPLICIT="%s"\n' "$explicit"
     [ -n "$device" ] && printf 'export LLAMA_DEVICE="%s"\n' "$device"
     [ -n "$split" ] && printf 'export LLAMA_TENSOR_SPLIT="%s"\n' "$split"
     [ -n "$mode" ] && printf 'export LLAMA_SPLIT_MODE="%s"\n' "$mode"
@@ -428,10 +487,39 @@ refresh_runtime() {
   [ "$current" = "$resolved" ] || write_env auto "$resolved"
 }
 
+# runtime.env records the device list from the last select. If the dock was
+# powered off/detached since then, the recorded Vulkan index no longer exists
+# and llama.cpp would fail (or silently fall back). Re-check before starting.
+revalidate_devices() {
+  local recorded requested resolved pruned saved original explicit
+  [ -f "$ENV_FILE" ] || return 0
+  # shellcheck disable=SC1090
+  . "$ENV_FILE"
+  [ "${FREE_PI_RUNTIME:-}" = "llamacpp" ] || return 0
+  recorded="${LLAMA_DEVICE:-}"
+  [ -n "$recorded" ] || return 0
+  pruned="$(prune_llama_devices "$recorded")"
+  [ "$pruned" = "$recorded" ] && return 0
+  requested="$(selected_runtime)"
+  resolved="$(effective_runtime "$requested")"
+  explicit="${FREE_PI_LLAMA_DEVICE_EXPLICIT:-0}"
+  original="$FREE_PI_LLAMA_DEVICE"
+  FREE_PI_LLAMA_DEVICE="$pruned"
+  saved="$QUIET"
+  QUIET="1"
+  PRUNE_QUIET="1"
+  write_env "$requested" "$resolved" "$explicit"
+  PRUNE_QUIET="0"
+  QUIET="$saved"
+  FREE_PI_LLAMA_DEVICE="$original"
+  warn "runtime.env updated: LLAMA_DEVICE is now ${pruned:-auto-detected}"
+}
+
 start_active() {
   local i
   [ -f "$ENV_FILE" ] || die "no runtime selected; run: $0 select auto"
   refresh_runtime
+  revalidate_devices
   if is_healthy; then
     say "already healthy: $(health_url)"
     return 0
@@ -479,7 +567,23 @@ case "$ACTION" in
       say "model:      $(. "$ENV_FILE"; printf '%s' "$FREE_PI_MODEL_ID")"
       say "baseUrl:    $(. "$ENV_FILE"; printf '%s' "$FREE_PI_BASE_URL")"
       DEVICE_SHOWN="$(. "$ENV_FILE"; printf '%s' "${LLAMA_DEVICE:-}")"
-      if [ -n "$DEVICE_SHOWN" ]; then say "device:     $DEVICE_SHOWN"; fi
+      if [ -n "$DEVICE_SHOWN" ]; then
+        LIVE_DEVICES="$(live_vulkan_indices | tr '\n' ' ')"
+        STALE_DEVICES=""
+        if [ -n "${LIVE_DEVICES// /}" ]; then
+          for d in ${DEVICE_SHOWN//,/ }; do
+            case " $LIVE_DEVICES " in
+              *" $d "*) ;;
+              *) STALE_DEVICES="${STALE_DEVICES:+$STALE_DEVICES,}$d" ;;
+            esac
+          done
+        fi
+        if [ -n "$STALE_DEVICES" ]; then
+          say "device:     $DEVICE_SHOWN (stale: $STALE_DEVICES not enumerated)"
+        else
+          say "device:     $DEVICE_SHOWN"
+        fi
+      fi
       SPLIT_SHOWN="$(. "$ENV_FILE"; printf '%s' "${LLAMA_TENSOR_SPLIT:-}")"
       if [ -n "$SPLIT_SHOWN" ]; then say "split:      $SPLIT_SHOWN"; fi
       say "health:     $(is_healthy && echo ok || echo down)"

@@ -104,11 +104,29 @@ grep 'assigned to device Vulkan' \
 ```
 
 `mypi` detects the iGPU/eGPU pair automatically and asks whether to use both.
+It only offers the eGPU when `lspci` shows it on the PCI bus *and* Vulkan
+enumerates it, so a dock that is switched off is never selected:
+
+```text
+note: ignoring Vulkan1 from runtime.env: no eGPU on the PCI bus right now.
+```
+
 Override the automatic split for one launch:
 
 ```bash
 FREE_PI_EGPU_SPLIT=7,1 mypi
 ```
+
+`runtime.sh start` also re-validates the recorded devices and prunes
+`runtime.env` if the dock went away:
+
+```bash
+./scripts/runtime.sh status   # flags "stale: Vulkan1 not enumerated"
+./scripts/runtime.sh start
+```
+
+Black desktop when the eGPU is on during boot? See
+[docs/egpu-boot.md](docs/egpu-boot.md).
 
 ## Run regular Pi with local Qwen4
 

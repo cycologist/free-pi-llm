@@ -92,6 +92,39 @@ If you attach or detach the eGPU, stop the server, re-run
 `./scripts/runtime.sh select auto`, then start it again. The model files are
 unchanged and are not downloaded again.
 
+## Live device validation (powered-off eGPU)
+
+`runtime.env` records the Vulkan indices from the last selection. A powered-off
+or detached dock disappears from the PCI bus and from Vulkan, so those recorded
+indices become stale. `runtime.sh` therefore re-checks the live list before
+every `start`:
+
+- `llama-server --list-devices` (bounded by an 8 s timeout) defines which
+  `VulkanN` indices exist right now;
+- indices that are not enumerated are dropped with a warning, and
+  `runtime.env` is rewritten;
+- a tensor split is dropped when only one device remains, because a split with
+  two numbers is invalid for a single device;
+- an explicit `--device` choice is kept in `runtime.env`
+  (`FREE_PI_LLAMA_DEVICE_EXPLICIT=1`) but is still pruned to devices that
+  actually exist.
+
+`runtime.sh status` marks recorded devices that are no longer enumerated:
+
+```text
+device:     Vulkan0,Vulkan1 (stale: Vulkan1 not enumerated)
+```
+
+The interactive `mypi` launcher goes further and cross-checks `lspci`: a
+non-780M display device must be on the PCI bus before a Vulkan index is treated
+as an eGPU. With the dock switched off it prints
+`note: ignoring Vulkan1 from runtime.env: no eGPU on the PCI bus right now.`
+and uses the iGPU only. If the eGPU is on the bus but not exposed to Vulkan
+(BAR/driver problem) it says so and also falls back to the iGPU.
+
+Why an eGPU attached at boot can keep KDE dark, and how to pin the desktop to
+the iGPU: [egpu-boot.md](egpu-boot.md).
+
 To ignore eGPU detection on a machine where it is unreliable:
 
 ```bash
