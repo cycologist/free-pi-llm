@@ -202,6 +202,11 @@ Inside a Pi or Rust Pi session:
 
 Paging is enabled by default when the extension loads.
 
+Rust Pi 0.9.0 exposes `pi.getActiveTools()` but not `pi.getAllTools()`. The local
+compatibility-patched extension skips resident tool-schema accounting when an API is
+missing instead of aborting the provider call. If paging still reports an abort, run
+Rust Pi with `PI_CONTEXT_PAGING_DEBUG=1` to print the JavaScript stack to stderr.
+
 ## Model configuration
 
 Both harnesses read:
