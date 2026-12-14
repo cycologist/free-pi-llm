@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-14T12:36:31Z",
+  "generated_at": "2026-12-14T17:18:35Z",
   "snapshot": "2026-12",
-  "started_at": "2026-12-14T12:36:06Z",
+  "started_at": "2026-12-14T17:18:14Z",
   "sources": {
     "github_api": "https://api.github.com",
     "huggingface_api": "https://huggingface.co/api",
@@ -42,14 +42,14 @@
       ],
       "live": {
         "repo": "earendil-works/pi",
-        "fetched_at": "2026-12-14T12:36:06Z",
+        "fetched_at": "2026-12-14T17:18:14Z",
         "full_name": "earendil-works/pi",
         "description": "AI agent toolkit: unified LLM API, agent loop, TUI, coding agent CLI",
         "language": "TypeScript",
-        "stars": 127090,
-        "forks": 16495,
+        "stars": 127126,
+        "forks": 16505,
         "open_issues": 326,
-        "pushed_at": "2026-12-14T12:29:59Z",
+        "pushed_at": "2026-12-14T17:15:33Z",
         "created_at": "2025-08-09T14:03:50Z",
         "archived": false,
         "default_branch": "main",
@@ -165,491 +165,6 @@
       }
     },
     {
-      "id": "pi_agent_rust",
-      "name": "pi_agent_rust",
-      "family": "pi",
-      "repo": "Dicklesworthstone/pi_agent_rust",
-      "language": "Rust",
-      "license": "MIT + Rider",
-      "status": "active",
-      "stars_snapshot": 2092,
-      "pushed_at_snapshot": "2026-12-11",
-      "compatibility": {
-        "score": 87,
-        "abi": 38,
-        "discovery": 12,
-        "ui": 9,
-        "evidence": 20,
-        "maturity": 8,
-        "level": "high",
-        "notes": "PiJS QuickJS runtime with Node/Bun shims. Full corpus: 205/223 (91.9%); must-pass gate (2026-11-25): 208/208 (100%); health delta 225/226 (99.6%); journeys 125/125. Tier 1 100%, Tier 2 95.4%, Tier 3 87.8%, Tier 4 33.3%, Tier 5 80%. Scenario conformance 24/25; Node API matrix 13/13; Bun API matrix 7/7 with network stubs. Not a strict drop-in: some npm dependencies and network/native surfaces fail closed."
-      },
-      "install": "curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/pi_agent_rust/main/install.sh | bash",
-      "evidence": [
-        "docs/ext-compat.md: 223-extension corpus, 205 pass (91.9%); tier breakdown T1 38/38, T2 83/87, T3 79/90, T4 1/3, T5 4/5.",
-        "README: must-pass gate 208/208 (100%, 2026-11-25); health delta 225/226 (99.6%); journeys 125/125.",
-        "docs/extension-architecture.md: legacy JS/TS entrypoints loaded in QuickJS; native descriptors for Rust extensions.",
-        "Node builtins shimmed: path, fs, crypto, buffer, child_process, http(s), events, os, url, process, util, stream, zlib, readline, timers.",
-        "Bun APIs stubbed for connect/listen; no network I/O through those surfaces."
-      ],
-      "sources": [
-        "https://github.com/Dicklesworthstone/pi_agent_rust",
-        "https://github.com/Dicklesworthstone/pi_agent_rust/blob/main/docs/ext-compat.md",
-        "https://github.com/Dicklesworthstone/pi_agent_rust/blob/main/docs/extension-architecture.md"
-      ],
-      "caveats": [
-        "Tier 4 (npm dependencies) passes only 1/3 in the published corpus.",
-        "Native addons, private Node internals, and raw sockets are not supported.",
-        "Some Pi TUI primitives are mapped through hostcalls rather than the original UI package."
-      ],
-      "live": {
-        "repo": "Dicklesworthstone/pi_agent_rust",
-        "fetched_at": "2026-12-14T12:36:08Z",
-        "full_name": "Dicklesworthstone/pi_agent_rust",
-        "description": "High-performance AI coding agent CLI written in Rust with zero unsafe code",
-        "language": "Rust",
-        "stars": 2100,
-        "forks": 242,
-        "open_issues": 13,
-        "pushed_at": "2026-12-14T04:43:36Z",
-        "created_at": "2026-02-02T20:58:01Z",
-        "archived": false,
-        "default_branch": "main",
-        "license": "NOASSERTION",
-        "topics": [
-          "ai-agents",
-          "cli",
-          "developer-tools",
-          "rust"
-        ],
-        "latest_release": {
-          "tag": "v0.9.0",
-          "name": "pi_agent_rust 0.9.0",
-          "published_at": "2026-11-21T18:00:20Z",
-          "prerelease": false,
-          "assets": [
-            {
-              "name": "pi-darwin-amd64.tar.xz",
-              "size": 31480152
-            },
-            {
-              "name": "pi-darwin-amd64.tar.xz.minisig",
-              "size": 379
-            },
-            {
-              "name": "pi-darwin-amd64.tar.xz.sha256",
-              "size": 89
-            },
-            {
-              "name": "pi-darwin-arm64.tar.xz",
-              "size": 24166896
-            },
-            {
-              "name": "pi-darwin-arm64.tar.xz.minisig",
-              "size": 379
-            },
-            {
-              "name": "pi-darwin-arm64.tar.xz.sha256",
-              "size": 89
-            },
-            {
-              "name": "pi-linux-amd64.tar.xz",
-              "size": 31144684
-            },
-            {
-              "name": "pi-linux-amd64.tar.xz.minisig",
-              "size": 378
-            },
-            {
-              "name": "pi-linux-amd64.tar.xz.sha256",
-              "size": 88
-            },
-            {
-              "name": "pi-linux-arm64.tar.xz",
-              "size": 26263080
-            },
-            {
-              "name": "pi-linux-arm64.tar.xz.minisig",
-              "size": 378
-            },
-            {
-              "name": "pi-linux-arm64.tar.xz.sha256",
-              "size": 88
-            },
-            {
-              "name": "pi-windows-amd64.zip",
-              "size": 36258159
-            },
-            {
-              "name": "pi-windows-amd64.zip.minisig",
-              "size": 380
-            },
-            {
-              "name": "pi-windows-amd64.zip.sha256",
-              "size": 87
-            },
-            {
-              "name": "pi_darwin_amd64",
-              "size": 83264544
-            },
-            {
-              "name": "pi_darwin_amd64.minisig",
-              "size": 377
-            },
-            {
-              "name": "pi_darwin_amd64.sha256",
-              "size": 82
-            },
-            {
-              "name": "pi_darwin_arm64",
-              "size": 60992096
-            },
-            {
-              "name": "pi_darwin_arm64.minisig",
-              "size": 377
-            }
-          ]
-        },
-        "readme_path": "README.md",
-        "readme_sha256": "b72210a236941fc82229a45d160442f22cc1328f321dd955e428868f07ed1b7e",
-        "readme_bytes": 253551,
-        "readme_head": "<p align=\"center\"> <img src=\"pi_agent_rust_illustration.webp\" alt=\"Pi Agent Rust\" width=\"600\"/> </p> <h1 align=\"center\">pi_agent_rust</h1> <p align=\"center\"> <strong>pi_agent_rust - Native AI coding agent CLI written in Rust</strong> </p> <p align=\"center\"> <a href=\"#why-should-you-care\">Why Should You Care?</a> \u2022 <a href=\"#tldr-piopenclaw-users\">TL;DR</a> \u2022 <a href=\"#benchmark-methodology-and-claim-integrity\">Methodology</a> \u2022 <a href=\"#quick-start\">Quick Start</a> \u2022 <a href=\"#features\">Features</a> \u2022 <a href=\"#installation\">Installation</a> \u2022 <a href=\"#commands\">Commands</a> \u2022 <a href=\"#configuration\">Configuration</a> \u2022 <a href=\"docs/README.md\">User Guide</a> </p> <p align=\"center\"> <img src=\"https://img.shields.io/badge/rust-2024%20edition-orange?logo=rust\" alt=\"Rust 2024\"> <img src=\"https://img.shields.io/badge/license-MIT%20%2B%20Rider-blue\" alt=\"License: MIT + Rider\"> <img src=\"https://img.shields.io/badge/unsafe-forbidden-brightgreen\" alt=\"No Unsafe Code\"> </p> ```bash # Requires Minisign: brew install minisign (macOS), sudo apt install minisign (Debian/Ubuntu) # Install latest release curl -fsSL \"https://raw.githubusercontent.com/Dickleswor",
-        "evidence_snippets": {
-          "extension": [
-            {
-              "line": 109,
-              "text": "- **A capability-gated security model** for extension/tool execution, including command-level blocking of dangerous extension shell patterns"
-            },
-            {
-              "line": 114,
-              "text": "- Two-stage extension `exec` enforcement: capability gate first, then command mediation that blocks critical shell classes by default (for example recursive delete, disk/device writes, reverse shell) and can tighten to block high-tier cl..."
-            }
-          ],
-          "plugin": [
-            {
-              "line": 58,
-              "text": "- **Hard to extend**: Closed ecosystems or complex plugin systems"
-            },
-            {
-              "line": 3520,
-              "text": "traditional plugin systems, extensions run in a **sandboxed, capability-gated**"
-            }
-          ],
-          "compatible": [
-            {
-              "line": 336,
-              "text": "To point at any other OpenAI-compatible server (a custom host/port, vLLM, etc.),"
-            },
-            {
-              "line": 359,
-              "text": "OpenAI-compatible providers. Anthropic and Gemini discovery follow all pages"
-            }
-          ],
-          "compatibility": [
-            {
-              "line": 69,
-              "text": "but it is not our compatibility authority or definition of completeness."
-            },
-            {
-              "line": 117,
-              "text": "- Hostcall-lane emergency controls that can force compatibility-lane execution globally or for one extension when fast-lane behavior needs immediate containment"
-            }
-          ],
-          "unmodified": [
-            {
-              "line": 3990,
-              "text": "use this matrix to determine whether their extension will run unmodified."
-            },
-            {
-              "line": 5021,
-              "text": "An independent Linux Node reference exercise of the unmodified"
-            }
-          ],
-          "parity": [
-            {
-              "line": 75,
-              "text": "parity artifacts remain in the repository as records; they do not gate product"
-            },
-            {
-              "line": 1392,
-              "text": "drop-in/parity artifacts do not define the current product or release gate."
-            }
-          ],
-          "corpus": [
-            {
-              "line": 1181,
-              "text": "- **Vendored corpus (223, plus one intentionally excluded negative test fixture)**: deterministic conformance, compatibility matrix, and scenario suites."
-            },
-            {
-              "line": 1182,
-              "text": "- **Unvendored corpus (777)**: source acquisition and onboarding prioritization."
-            }
-          ],
-          "pass": [
-            {
-              "line": 126,
-              "text": "show data and a passing result for every declared budget, with no data-contract"
-            },
-            {
-              "line": 215,
-              "text": "- **Security controls stayed on** during secure-path measurements (no policy/risk/quota bypasses for speed claims)."
-            }
-          ],
-          "V1": [
-            {
-              "line": 344,
-              "text": "\"baseUrl\": \"http://127.0.0.1:11000/v1\","
-            },
-            {
-              "line": 423,
-              "text": "Legacy `pi.models.fetched.v1` files cannot be rebound safely because they lack"
-            }
-          ],
-          "V2": [
-            {
-              "line": 170,
-              "text": "`pi.perf.budget_summary.v2` contract, including that the header counts equal"
-            },
-            {
-              "line": 187,
-              "text": "| Efficient long-session storage | SQLite session index + v2 sidecar (segmented log + offset index) with O(index+tail) reopen path | Avoid full-history work on eligible resumes |"
-            }
-          ],
-          "ABI": [
-            {
-              "line": 41,
-              "text": "| Find `/goal` | [Version and interface availability](docs/goal-mode.md#availability), [terminal quick start](docs/goal-mode.md#terminal-quick-start) |"
-            },
-            {
-              "line": 109,
-              "text": "- **A capability-gated security model** for extension/tool execution, including command-level blocking of dangerous extension shell patterns"
-            }
-          ]
-        },
-        "claims": [
-          {
-            "name": "corpus_pass",
-            "match": "205/223 pass",
-            "groups": [
-              "205",
-              "223"
-            ],
-            "context": "pm dependency. | Surface | Result | Details | |---|---:|---| | Extension corpus (223 extensions) | 205/223 pass (91.9%) | 100% Tier 1, 95.4% Tier 2 | | Scenario conformance | 24/25 pass (96.0%) | Registration, e"
-          },
-          {
-            "name": "corpus_pass",
-            "match": "24/25 pass",
-            "groups": [
-              "24",
-              "25"
-            ],
-            "context": "rpus (223 extensions) | 205/223 pass (91.9%) | 100% Tier 1, 95.4% Tier 2 | | Scenario conformance | 24/25 pass (96.0%) | Registration, events, tools, session | | Node API matrix | 13/13 pass (100%) | All critic"
-          },
-          {
-            "name": "corpus_pass",
-            "match": "13/13 pass",
-            "groups": [
-              "13",
-              "13"
-            ],
-            "context": "nario conformance | 24/25 pass (96.0%) | Registration, events, tools, session | | Node API matrix | 13/13 pass (100%) | All critical Node builtins covered | | Bun API matrix | 7/7 pass (stubbed) | `connect`/`li"
-          },
-          {
-            "name": "tier",
-            "match": "Tier 1, 95.4%",
-            "groups": [
-              "1",
-              "95.4"
-            ],
-            "context": "Result | Details | |---|---:|---| | Extension corpus (223 extensions) | 205/223 pass (91.9%) | 100% Tier 1, 95.4% Tier 2 | | Scenario conformance | 24/25 pass (96.0%) | Registration, events, tools, session | | Nod"
-          }
-        ],
-        "extra_docs": {
-          "docs/ext-compat.md": {
-            "sha256": "961f4e719540559ec222b36ec9b0dff281eef1f06054f186e4d04f4143d3b71e",
-            "bytes": 76877,
-            "evidence_snippets": {
-              "extension": [
-                {
-                  "line": 1,
-                  "text": "# Extension Runtime Compatibility Matrix"
-                },
-                {
-                  "line": 4,
-                  "text": "extensions running in the PiJS (QuickJS-based) runtime. Extension authors can"
-                }
-              ],
-              "plugin": [
-                {
-                  "line": 634,
-                  "text": "| `turndown-plugin-gfm` | `gfm`, `tables`, `strikethrough` |"
-                }
-              ],
-              "compatible": [
-                {
-                  "line": 114,
-                  "text": "Locked or reused Web endpoints and incompatible stage roles are rejected"
-                },
-                {
-                  "line": 562,
-                  "text": "starts a local proxy and registers an OpenAI-compatible provider against it."
-                }
-              ],
-              "compatibility": [
-                {
-                  "line": 1,
-                  "text": "# Extension Runtime Compatibility Matrix"
-                },
-                {
-                  "line": 12,
-                  "text": "context-mode compatibility changes described below. Adding a module or passing"
-                }
-              ],
-              "unmodified": [
-                {
-                  "line": 5,
-                  "text": "use this matrix to determine whether their extension will run unmodified."
-                },
-                {
-                  "line": 1036,
-                  "text": "An independent Linux Node reference exercise of the unmodified"
-                }
-              ],
-              "parity": [],
-              "corpus": [
-                {
-                  "line": 11,
-                  "text": "These are the existing corpus results, not a new conformance run for the"
-                },
-                {
-                  "line": 17,
-                  "text": "| Extension corpus (223 extensions) | 205/223 pass (91.9%) | 100% Tier 1, 95.4% Tier 2 |"
-                }
-              ],
-              "pass": [
-                {
-                  "line": 12,
-                  "text": "context-mode compatibility changes described below. Adding a module or passing"
-                },
-                {
-                  "line": 17,
-                  "text": "| Extension corpus (223 extensions) | 205/223 pass (91.9%) | 100% Tier 1, 95.4% Tier 2 |"
-                }
-              ],
-              "V1": [],
-              "V2": [],
-              "ABI": [
-                {
-                  "line": 32,
-                  "text": "| T5 | Extensions using exec/network APIs | 4/5 (80.0%) | Capability-gated |"
-                },
-                {
-                  "line": 50,
-                  "text": "| `node:child_process` | `spawnSync`, `execSync`, `execFileSync`, `spawn`, `exec`, `execFile` | Shim and persistent-session regressions | Capability-gated (`exec`); bounded piped sessions support interactive protocols |"
-                }
-              ]
-            },
-            "claims": [
-              {
-                "name": "corpus_pass",
-                "match": "205/223 pass",
-                "groups": [
-                  "205",
-                  "223"
-                ],
-                "context": "pm dependency. | Surface | Result | Details | |---|---:|---| | Extension corpus (223 extensions) | 205/223 pass (91.9%) | 100% Tier 1, 95.4% Tier 2 | | Scenario conformance | 24/25 pass (96.0%) | Registration, e"
-              },
-              {
-                "name": "corpus_pass",
-                "match": "24/25 pass",
-                "groups": [
-                  "24",
-                  "25"
-                ],
-                "context": "rpus (223 extensions) | 205/223 pass (91.9%) | 100% Tier 1, 95.4% Tier 2 | | Scenario conformance | 24/25 pass (96.0%) | Registration, events, tools, session | | Node API matrix | 13/13 pass (100%) | All critic"
-              },
-              {
-                "name": "corpus_pass",
-                "match": "13/13 pass",
-                "groups": [
-                  "13",
-                  "13"
-                ],
-                "context": "nario conformance | 24/25 pass (96.0%) | Registration, events, tools, session | | Node API matrix | 13/13 pass (100%) | All critical Node builtins covered | | Bun API matrix | 7/7 pass (stubbed) | `connect`/`li"
-              },
-              {
-                "name": "tier",
-                "match": "Tier 1, 95.4%",
-                "groups": [
-                  "1",
-                  "95.4"
-                ],
-                "context": "Result | Details | |---|---:|---| | Extension corpus (223 extensions) | 205/223 pass (91.9%) | 100% Tier 1, 95.4% Tier 2 | | Scenario conformance | 24/25 pass (96.0%) | Registration, events, tools, session | | Nod"
-              }
-            ]
-          },
-          "docs/extension-architecture.md": {
-            "sha256": "a5a4480c961cf1beace120c8a03a7994ee19db0c52f6e71b607a74c01b2df311",
-            "bytes": 23189,
-            "evidence_snippets": {
-              "extension": [
-                {
-                  "line": 1,
-                  "text": "# Extension Runtime Architecture"
-                },
-                {
-                  "line": 3,
-                  "text": "This document describes the extension runtime architecture for `pi_agent_rust`,"
-                }
-              ],
-              "plugin": [],
-              "compatible": [],
-              "compatibility": [
-                {
-                  "line": 16,
-                  "text": "For legacy Pi compatibility, JS/TS entrypoints are loaded directly with no"
-                },
-                {
-                  "line": 413,
-                  "text": "calling extension. This lets compatibility providers supply a protocol handler"
-                }
-              ],
-              "unmodified": [],
-              "parity": [
-                {
-                  "line": 439,
-                  "text": "`concurrency`, `reactor`, `shared_dispatch`, `runtime_parity`, `ui_protocol`,"
-                }
-              ],
-              "corpus": [],
-              "pass": [
-                {
-                  "line": 345,
-                  "text": "- **No ambient authority**: Extensions cannot bypass the hostcall channel."
-                }
-              ],
-              "V1": [],
-              "V2": [],
-              "ABI": [
-                {
-                  "line": 4,
-                  "text": "covering the runtime model, hostcall dispatch, capability policy, trust"
-                },
-                {
-                  "line": 18,
-                  "text": "The host enforces a configurable capability policy before dispatching each"
-                }
-              ]
-            },
-            "claims": []
-          }
-        },
-        "id": "pi_agent_rust",
-        "family": "pi",
-        "role": "candidate"
-      }
-    },
-    {
       "id": "pi-rust",
       "name": "pi-rust (yannelli)",
       "family": "pi",
@@ -690,14 +205,14 @@
       ],
       "live": {
         "repo": "yannelli/pi-rust",
-        "fetched_at": "2026-12-14T12:36:09Z",
+        "fetched_at": "2026-12-14T17:18:15Z",
         "full_name": "yannelli/pi-rust",
         "description": "A drop-in Rust port of the pi agent harness, with extensions, built for 1:1 parity with pi. ",
         "language": "Rust",
-        "stars": 60,
+        "stars": 62,
         "forks": 12,
         "open_issues": 4,
-        "pushed_at": "2026-12-14T12:21:14Z",
+        "pushed_at": "2026-12-14T12:47:52Z",
         "created_at": "2026-10-12T19:05:01Z",
         "archived": false,
         "default_branch": "main",
@@ -720,42 +235,42 @@
           "tui"
         ],
         "latest_release": {
-          "tag": "v0.12.51",
-          "name": "v0.12.51",
-          "published_at": "2026-12-14T06:25:22Z",
+          "tag": "v0.12.52",
+          "name": "v0.12.52",
+          "published_at": "2026-12-14T12:46:45Z",
           "prerelease": false,
           "assets": [
             {
-              "name": "pi-env-daemons-v0.12.51.tar.gz",
-              "size": 8760504
+              "name": "pi-env-daemons-v0.12.52.tar.gz",
+              "size": 8760631
             },
             {
-              "name": "pi-v0.12.51-aarch64-apple-darwin.tar.gz",
-              "size": 31183635
+              "name": "pi-v0.12.52-aarch64-apple-darwin.tar.gz",
+              "size": 31322778
             },
             {
-              "name": "pi-v0.12.51-aarch64-pc-windows-msvc.zip",
-              "size": 30745507
+              "name": "pi-v0.12.52-aarch64-pc-windows-msvc.zip",
+              "size": 30911092
             },
             {
-              "name": "pi-v0.12.51-aarch64-unknown-linux-musl.tar.gz",
-              "size": 31505602
+              "name": "pi-v0.12.52-aarch64-unknown-linux-musl.tar.gz",
+              "size": 31656894
             },
             {
-              "name": "pi-v0.12.51-armv7-unknown-linux-musleabihf.tar.gz",
-              "size": 32051720
+              "name": "pi-v0.12.52-armv7-unknown-linux-musleabihf.tar.gz",
+              "size": 32199512
             },
             {
-              "name": "pi-v0.12.51-x86_64-apple-darwin.tar.gz",
-              "size": 33270154
+              "name": "pi-v0.12.52-x86_64-apple-darwin.tar.gz",
+              "size": 33417421
             },
             {
-              "name": "pi-v0.12.51-x86_64-pc-windows-msvc.zip",
-              "size": 33163215
+              "name": "pi-v0.12.52-x86_64-pc-windows-msvc.zip",
+              "size": 33342832
             },
             {
-              "name": "pi-v0.12.51-x86_64-unknown-linux-musl.tar.gz",
-              "size": 33489379
+              "name": "pi-v0.12.52-x86_64-unknown-linux-musl.tar.gz",
+              "size": 33640716
             },
             {
               "name": "SHA256SUMS",
@@ -1012,14 +527,14 @@
       ],
       "live": {
         "repo": "can1357/oh-my-pi",
-        "fetched_at": "2026-12-14T12:36:11Z",
+        "fetched_at": "2026-12-14T17:18:17Z",
         "full_name": "can1357/oh-my-pi",
         "description": "\u2325 Coding agent with the IDE wired in. Built by Stencil Labs.",
         "language": "TypeScript",
-        "stars": 41126,
+        "stars": 41138,
         "forks": 4880,
-        "open_issues": 1511,
-        "pushed_at": "2026-12-14T11:55:27Z",
+        "open_issues": 1509,
+        "pushed_at": "2026-12-14T17:10:09Z",
         "created_at": "2025-12-31T14:01:28Z",
         "archived": false,
         "default_branch": "main",
@@ -1356,14 +871,14 @@
       ],
       "live": {
         "repo": "vastsa/PI-Desktop",
-        "fetched_at": "2026-12-14T12:36:13Z",
+        "fetched_at": "2026-12-14T17:18:18Z",
         "full_name": "vastsa/PI-Desktop",
         "description": "Local-first AI coding agent desktop: Electron + Rust host core + pi Agent Harness + user-installable plugins",
         "language": "TypeScript",
-        "stars": 8573,
+        "stars": 8575,
         "forks": 870,
-        "open_issues": 322,
-        "pushed_at": "2026-12-14T04:34:14Z",
+        "open_issues": 309,
+        "pushed_at": "2026-12-14T16:09:29Z",
         "created_at": "2023-03-22T14:23:39Z",
         "archived": false,
         "default_branch": "main",
@@ -1579,7 +1094,7 @@
       ],
       "live": {
         "repo": "123123213weqw/pi-rs",
-        "fetched_at": "2026-12-14T12:36:14Z",
+        "fetched_at": "2026-12-14T17:18:20Z",
         "full_name": "123123213weqw/pi-rs",
         "description": "Behavioral clone of the pi coding agent in Rust: 85/85 behavior atoms identical, arena 102/104 parity, 2.5MB binary, ~19x less memory",
         "language": "Rust",
@@ -1706,7 +1221,7 @@
       ],
       "live": {
         "repo": "cnmoro/rupi",
-        "fetched_at": "2026-12-14T12:36:15Z",
+        "fetched_at": "2026-12-14T17:18:21Z",
         "full_name": "cnmoro/rupi",
         "description": "Extremely minimal rust clone of pi-coding-agent, 24~ mb binaries.",
         "language": "Rust",
@@ -1855,14 +1370,14 @@
       ],
       "live": {
         "repo": "anomalyco/opencode",
-        "fetched_at": "2026-12-14T12:36:16Z",
+        "fetched_at": "2026-12-14T17:18:22Z",
         "full_name": "anomalyco/opencode",
         "description": "The open source coding agent.",
         "language": "Rust",
-        "stars": 232980,
-        "forks": 31967,
-        "open_issues": 4425,
-        "pushed_at": "2026-12-14T12:31:55Z",
+        "stars": 233033,
+        "forks": 31982,
+        "open_issues": 4459,
+        "pushed_at": "2026-12-14T17:11:42Z",
         "created_at": "2025-04-30T20:08:00Z",
         "archived": false,
         "default_branch": "dev",
@@ -2084,7 +1599,7 @@
       ],
       "live": {
         "repo": "Eternal130/OpenCode-Rust",
-        "fetched_at": "2026-12-14T12:36:18Z",
+        "fetched_at": "2026-12-14T17:18:23Z",
         "full_name": "Eternal130/OpenCode-Rust",
         "description": "Full Rust rewrite of opencode v2 (CLI, server, TUI, plugin runtime) \u2014 ported from v2.0.24 with verified parity",
         "language": "Rust",
@@ -2370,7 +1885,7 @@
       ],
       "live": {
         "repo": "vakandi/opencode-rust",
-        "fetched_at": "2026-12-14T12:36:20Z",
+        "fetched_at": "2026-12-14T17:18:25Z",
         "full_name": "vakandi/opencode-rust",
         "description": "The open source AI coding agent, in Rust. CLI, TUI and HTTP server for local AI agents \u2014 no Docker required.",
         "language": "Rust",
@@ -2467,7 +1982,7 @@
       ],
       "live": {
         "repo": "ChrisFeldmeier/OpenCodeRust",
-        "fetched_at": "2026-12-14T12:36:21Z",
+        "fetched_at": "2026-12-14T17:18:26Z",
         "full_name": "ChrisFeldmeier/OpenCodeRust",
         "description": "\u2752 OpenCode in 100% Rust - handling massiv LLM workload",
         "language": "Rust",
@@ -2561,13 +2076,13 @@
       ],
       "live": {
         "repo": "anomalyco/opencode-rune",
-        "fetched_at": "2026-12-14T12:36:22Z",
+        "fetched_at": "2026-12-14T17:18:27Z",
         "full_name": "anomalyco/opencode-rune",
         "description": "OpenCode (Rune) desktop client and embeddable Rune session crates",
         "language": "Rust",
-        "stars": 2904,
+        "stars": 2916,
         "forks": 174,
-        "open_issues": 17,
+        "open_issues": 18,
         "pushed_at": "2026-12-13T19:43:51Z",
         "created_at": "2026-11-04T17:45:01Z",
         "archived": false,
@@ -2728,7 +2243,7 @@
       ],
       "live": {
         "repo": "CompactAIOfficial/OpencodeSwarms",
-        "fetched_at": "2026-12-14T12:36:24Z",
+        "fetched_at": "2026-12-14T17:18:28Z",
         "full_name": "CompactAIOfficial/OpencodeSwarms",
         "description": "Ever felt like Opencode wasnt keeping up? Well, I VIBECODED this clone of it.  It adds all of your agent swarm needs.",
         "language": "TypeScript",
@@ -2798,7 +2313,7 @@
       ],
       "live": {
         "repo": "Hona/dotnet-opencode",
-        "fetched_at": "2026-12-14T12:36:25Z",
+        "fetched_at": "2026-12-14T17:18:29Z",
         "full_name": "Hona/dotnet-opencode",
         "description": "A 1:1 OpenCode V2 port in C# and .NET 11, currently in development.",
         "language": "C#",
@@ -2914,7 +2429,7 @@
       ],
       "live": {
         "repo": "opencode-ai/opencode",
-        "fetched_at": "2026-12-14T12:36:26Z",
+        "fetched_at": "2026-12-14T17:18:30Z",
         "full_name": "opencode-ai/opencode",
         "description": "A powerful AI coding agent. Built for the terminal.",
         "language": "Go",
@@ -3164,9 +2679,9 @@
         "live": [
           {
             "repo": "unsloth/Qwen4-35B-A3B-GGUF",
-            "fetched_at": "2026-12-14T12:36:27Z",
-            "downloads": 28462711,
-            "likes": 3825,
+            "fetched_at": "2026-12-14T17:18:31Z",
+            "downloads": 30442817,
+            "likes": 3819,
             "last_modified": "2026-12-09T11:43:14.000Z",
             "created_at": "2026-12-03T04:11:31.000Z",
             "pipeline_tag": "image-text-to-text",
@@ -3716,9 +3231,9 @@
         "live": [
           {
             "repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
-            "fetched_at": "2026-12-14T12:36:28Z",
-            "downloads": 4099129,
-            "likes": 2136,
+            "fetched_at": "2026-12-14T17:18:32Z",
+            "downloads": 4500767,
+            "likes": 2129,
             "last_modified": "2026-12-08T09:39:40.000Z",
             "created_at": "2026-12-05T18:27:15.000Z",
             "pipeline_tag": "image-text-to-text",
@@ -3902,9 +3417,9 @@
         "live": [
           {
             "repo": "strata-engine/Qwen4-35B-A3B-Strata",
-            "fetched_at": "2026-12-14T12:36:28Z",
-            "downloads": 1772063,
-            "likes": 996,
+            "fetched_at": "2026-12-14T17:18:32Z",
+            "downloads": 1922010,
+            "likes": 1009,
             "last_modified": "2026-12-10T09:05:17.000Z",
             "created_at": "2026-12-04T05:44:10.000Z",
             "pipeline_tag": "text-generation",
@@ -4119,9 +3634,9 @@
         "live": [
           {
             "repo": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
-            "fetched_at": "2026-12-14T12:36:28Z",
-            "downloads": 112580,
-            "likes": 512,
+            "fetched_at": "2026-12-14T17:18:32Z",
+            "downloads": 117052,
+            "likes": 514,
             "last_modified": "2026-12-07T13:53:38.000Z",
             "created_at": "2026-12-04T02:10:30.000Z",
             "pipeline_tag": "image-text-to-text",
@@ -4200,8 +3715,8 @@
           },
           {
             "repo": "mlx-community/Qwen4-35B-A3B-oQ6e-mtp",
-            "fetched_at": "2026-12-14T12:36:29Z",
-            "downloads": 33642,
+            "fetched_at": "2026-12-14T17:18:33Z",
+            "downloads": 34677,
             "likes": 48,
             "last_modified": "2026-12-07T13:55:20.000Z",
             "created_at": "2026-12-04T02:10:40.000Z",
@@ -4299,9 +3814,9 @@
           },
           {
             "repo": "mlx-community/Qwen4-35B-A3B-oQ8e-mtp",
-            "fetched_at": "2026-12-14T12:36:29Z",
-            "downloads": 27594,
-            "likes": 49,
+            "fetched_at": "2026-12-14T17:18:33Z",
+            "downloads": 28750,
+            "likes": 48,
             "last_modified": "2026-12-07T13:56:16.000Z",
             "created_at": "2026-12-04T07:29:49.000Z",
             "pipeline_tag": "image-text-to-text",
@@ -4463,9 +3978,9 @@
         "live": [
           {
             "repo": "unsloth/Qwen4-35B-A3B-MLX-4bit",
-            "fetched_at": "2026-12-14T12:36:29Z",
-            "downloads": 112378,
-            "likes": 213,
+            "fetched_at": "2026-12-14T17:18:33Z",
+            "downloads": 120448,
+            "likes": 214,
             "last_modified": "2026-12-07T13:16:22.000Z",
             "created_at": "2026-12-03T22:29:10.000Z",
             "pipeline_tag": "image-text-to-text",
@@ -4599,9 +4114,9 @@
         "live": [
           {
             "repo": "shinmegamiboson/Qwen4-35B-A3B-LookAtMyQuant-14.7GB",
-            "fetched_at": "2026-12-14T12:36:30Z",
-            "downloads": 78332,
-            "likes": 227,
+            "fetched_at": "2026-12-14T17:18:34Z",
+            "downloads": 85701,
+            "likes": 229,
             "last_modified": "2026-12-05T15:13:56.000Z",
             "created_at": "2026-12-05T06:56:16.000Z",
             "pipeline_tag": "text-generation",
@@ -4955,9 +4470,9 @@
         "live": [
           {
             "repo": "jesdga/Qwen4-35B-A3B-Basalt",
-            "fetched_at": "2026-12-14T12:36:30Z",
-            "downloads": 3858702,
-            "likes": 776,
+            "fetched_at": "2026-12-14T17:18:34Z",
+            "downloads": 4030911,
+            "likes": 780,
             "last_modified": "2026-12-12T02:32:35.000Z",
             "created_at": "2026-12-04T10:01:59.000Z",
             "pipeline_tag": null,
@@ -5055,9 +4570,9 @@
         "live": [
           {
             "repo": "Qwen/Qwen4-35B-A3B",
-            "fetched_at": "2026-12-14T12:36:30Z",
-            "downloads": 290818,
-            "likes": 9456,
+            "fetched_at": "2026-12-14T17:18:34Z",
+            "downloads": 313071,
+            "likes": 9491,
             "last_modified": "2026-12-08T06:25:25.000Z",
             "created_at": "2026-12-03T02:45:46.000Z",
             "pipeline_tag": "image-text-to-text",
@@ -5511,9 +5026,9 @@
           },
           {
             "repo": "ggml-org/Qwen4-35B-A3B-GGUF",
-            "fetched_at": "2026-12-14T12:36:31Z",
-            "downloads": 1577833,
-            "likes": 149,
+            "fetched_at": "2026-12-14T17:18:35Z",
+            "downloads": 1635729,
+            "likes": 147,
             "last_modified": "2026-12-13T11:34:12.000Z",
             "created_at": "2026-12-04T09:25:28.000Z",
             "pipeline_tag": "image-text-to-text",
@@ -5920,9 +5435,9 @@
     "live_by_target": {
       "unsloth-qwen4-gguf": {
         "repo": "unsloth/Qwen4-35B-A3B-GGUF",
-        "fetched_at": "2026-12-14T12:36:27Z",
-        "downloads": 28462711,
-        "likes": 3825,
+        "fetched_at": "2026-12-14T17:18:31Z",
+        "downloads": 30442817,
+        "likes": 3819,
         "last_modified": "2026-12-09T11:43:14.000Z",
         "created_at": "2026-12-03T04:11:31.000Z",
         "pipeline_tag": "image-text-to-text",
@@ -6421,9 +5936,9 @@
       },
       "gsq-rco-qwen4": {
         "repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
-        "fetched_at": "2026-12-14T12:36:28Z",
-        "downloads": 4099129,
-        "likes": 2136,
+        "fetched_at": "2026-12-14T17:18:32Z",
+        "downloads": 4500767,
+        "likes": 2129,
         "last_modified": "2026-12-08T09:39:40.000Z",
         "created_at": "2026-12-05T18:27:15.000Z",
         "pipeline_tag": "image-text-to-text",
@@ -6542,9 +6057,9 @@
       },
       "strata-qwen4": {
         "repo": "strata-engine/Qwen4-35B-A3B-Strata",
-        "fetched_at": "2026-12-14T12:36:28Z",
-        "downloads": 1772063,
-        "likes": 996,
+        "fetched_at": "2026-12-14T17:18:32Z",
+        "downloads": 1922010,
+        "likes": 1009,
         "last_modified": "2026-12-10T09:05:17.000Z",
         "created_at": "2026-12-04T05:44:10.000Z",
         "pipeline_tag": "text-generation",
@@ -6696,9 +6211,9 @@
       },
       "oq4e": {
         "repo": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
-        "fetched_at": "2026-12-14T12:36:28Z",
-        "downloads": 112580,
-        "likes": 512,
+        "fetched_at": "2026-12-14T17:18:32Z",
+        "downloads": 117052,
+        "likes": 514,
         "last_modified": "2026-12-07T13:53:38.000Z",
         "created_at": "2026-12-04T02:10:30.000Z",
         "pipeline_tag": "image-text-to-text",
@@ -6777,8 +6292,8 @@
       },
       "oq6e": {
         "repo": "mlx-community/Qwen4-35B-A3B-oQ6e-mtp",
-        "fetched_at": "2026-12-14T12:36:29Z",
-        "downloads": 33642,
+        "fetched_at": "2026-12-14T17:18:33Z",
+        "downloads": 34677,
         "likes": 48,
         "last_modified": "2026-12-07T13:55:20.000Z",
         "created_at": "2026-12-04T02:10:40.000Z",
@@ -6876,9 +6391,9 @@
       },
       "oq8e": {
         "repo": "mlx-community/Qwen4-35B-A3B-oQ8e-mtp",
-        "fetched_at": "2026-12-14T12:36:29Z",
-        "downloads": 27594,
-        "likes": 49,
+        "fetched_at": "2026-12-14T17:18:33Z",
+        "downloads": 28750,
+        "likes": 48,
         "last_modified": "2026-12-07T13:56:16.000Z",
         "created_at": "2026-12-04T07:29:49.000Z",
         "pipeline_tag": "image-text-to-text",
@@ -6993,9 +6508,9 @@
       },
       "unsloth-mlx-4bit": {
         "repo": "unsloth/Qwen4-35B-A3B-MLX-4bit",
-        "fetched_at": "2026-12-14T12:36:29Z",
-        "downloads": 112378,
-        "likes": 213,
+        "fetched_at": "2026-12-14T17:18:33Z",
+        "downloads": 120448,
+        "likes": 214,
         "last_modified": "2026-12-07T13:16:22.000Z",
         "created_at": "2026-12-03T22:29:10.000Z",
         "pipeline_tag": "image-text-to-text",
@@ -7085,9 +6600,9 @@
       },
       "lookatmyquant": {
         "repo": "shinmegamiboson/Qwen4-35B-A3B-LookAtMyQuant-14.7GB",
-        "fetched_at": "2026-12-14T12:36:30Z",
-        "downloads": 78332,
-        "likes": 227,
+        "fetched_at": "2026-12-14T17:18:34Z",
+        "downloads": 85701,
+        "likes": 229,
         "last_modified": "2026-12-05T15:13:56.000Z",
         "created_at": "2026-12-05T06:56:16.000Z",
         "pipeline_tag": "text-generation",
@@ -7407,9 +6922,9 @@
       },
       "basalt": {
         "repo": "jesdga/Qwen4-35B-A3B-Basalt",
-        "fetched_at": "2026-12-14T12:36:30Z",
-        "downloads": 3858702,
-        "likes": 776,
+        "fetched_at": "2026-12-14T17:18:34Z",
+        "downloads": 4030911,
+        "likes": 780,
         "last_modified": "2026-12-12T02:32:35.000Z",
         "created_at": "2026-12-04T10:01:59.000Z",
         "pipeline_tag": null,
@@ -7466,9 +6981,9 @@
       },
       "qwen4-base": {
         "repo": "Qwen/Qwen4-35B-A3B",
-        "fetched_at": "2026-12-14T12:36:30Z",
-        "downloads": 290818,
-        "likes": 9456,
+        "fetched_at": "2026-12-14T17:18:34Z",
+        "downloads": 313071,
+        "likes": 9491,
         "last_modified": "2026-12-08T06:25:25.000Z",
         "created_at": "2026-12-03T02:45:46.000Z",
         "pipeline_tag": "image-text-to-text",
@@ -7922,9 +7437,9 @@
       },
       "ggml-org-qwen4": {
         "repo": "ggml-org/Qwen4-35B-A3B-GGUF",
-        "fetched_at": "2026-12-14T12:36:31Z",
-        "downloads": 1577833,
-        "likes": 149,
+        "fetched_at": "2026-12-14T17:18:35Z",
+        "downloads": 1635729,
+        "likes": 147,
         "last_modified": "2026-12-13T11:34:12.000Z",
         "created_at": "2026-12-04T09:25:28.000Z",
         "pipeline_tag": "image-text-to-text",

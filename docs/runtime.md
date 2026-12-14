@@ -42,8 +42,8 @@ The repo installs **two servers** that expose the same OpenAI-compatible API:
 # Run regular Pi against the selected server; starts it if needed, stops it
 ./scripts/runtime.sh run
 
-# Run the Rust Pi instead
-./scripts/runtime.sh run --agent rust-pi
+# Run the Rust port instead
+./scripts/runtime.sh run --agent pi-rust
 
 # Leave a server started by `run` running
 ./scripts/runtime.sh run --keep
@@ -52,7 +52,7 @@ The repo installs **two servers** that expose the same OpenAI-compatible API:
 ./scripts/runtime.sh stop
 ```
 
-`run` uses regular `pi` by default. `--agent rust-pi` selects the Rust port;
+`run` uses regular `pi` by default. `--agent pi-rust` selects the Rust port;
 `omp`, `opencode_rust`, and `opencode` are also supported. Extra arguments
 after `--` go to the agent.
 
@@ -156,7 +156,7 @@ source ~/.local/share/free-pi-llm/runtime.env
 ~/.local/share/free-pi-llm/start-active.sh &
 curl http://127.0.0.1:$FREE_PI_PORT/health
 pi      --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"  # reference
-rust-pi --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"  # Rust port
+pi-rust --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"  # Rust port
 ```
 
 `start-shifter.sh`, `start-llm.sh`, and `start-active.sh` only load files that

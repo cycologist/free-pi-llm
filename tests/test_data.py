@@ -101,8 +101,9 @@ class DataContract(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--with-shifter", result.stdout)
         self.assertIn("--tune-uma", result.stdout)
-        self.assertIn("--with-rust-pi", result.stdout)
-        self.assertIn("rust-pi", result.stdout)
+        self.assertIn("--with-pi-rust", result.stdout)
+        self.assertIn("pi-rust", result.stdout)
+        self.assertNotIn("rust-pi", result.stdout)
         self.assertIn("Engram-upgrade combos", result.stdout)
 
     def test_install_engram_upgrade_sizes_and_external_shard(self) -> None:
@@ -180,7 +181,8 @@ class DataContract(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("select auto|shifter|llamacpp", result.stdout)
         self.assertIn("--device", result.stdout)
-        self.assertIn("rust-pi", result.stdout)
+        self.assertIn("pi-rust", result.stdout)
+        self.assertNotIn("rust-pi", result.stdout)
 
     def test_models_help(self) -> None:
         result = subprocess.run(
@@ -192,15 +194,14 @@ class DataContract(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("never downloads", result.stdout)
 
-    def test_runtime_defaults_to_reference_pi_and_rust_pi_alias(self) -> None:
+    def test_runtime_defaults_to_reference_pi_and_pi_rust_alias(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmpdir = Path(tmp)
             bindir = tmpdir / "bin"
             datadir = tmpdir / "data"
             bindir.mkdir()
             datadir.mkdir()
-            for name, label in (("pi", "REFERENCE"), ("rust-pi", "RUST"),
-                                ("pi-rust", "PARITY")):
+            for name, label in (("pi", "REFERENCE"), ("pi-rust", "PARITY")):
                 script = bindir / name
                 script.write_text(
                     f'#!/usr/bin/env bash\nprintf "{label}:%s\\n" "$*"\n',
@@ -227,12 +228,20 @@ class DataContract(unittest.TestCase):
             self.assertEqual(default.returncode, 0, default.stderr)
             self.assertIn("REFERENCE:--provider llamacpp --model qwen4-35b-a3b",
                           default.stdout)
-            rust = subprocess.run(
+            for alias in ("pi-rust", "parity", "yannelli"):
+                rust = subprocess.run(
+                    base + ["--no-start", "--agent", alias, "run"], check=False,
+                    env=env, capture_output=True, text=True,
+                )
+                self.assertEqual(rust.returncode, 0, rust.stderr)
+                self.assertIn("PARITY:--provider llamacpp --model qwen4-35b-a3b",
+                              rust.stdout)
+            gone = subprocess.run(
                 base + ["--no-start", "--agent", "rust-pi", "run"], check=False,
                 env=env, capture_output=True, text=True,
             )
-            self.assertEqual(rust.returncode, 0, rust.stderr)
-            self.assertIn("RUST:--provider llamacpp --model qwen4-35b-a3b", rust.stdout)
+            self.assertNotEqual(gone.returncode, 0)
+            self.assertIn("unknown agent", gone.stderr)
             parity = subprocess.run(
                 base + ["--no-start", "--agent", "pi-rust", "run"], check=False,
                 env=env, capture_output=True, text=True,
@@ -240,45 +249,6 @@ class DataContract(unittest.TestCase):
             self.assertEqual(parity.returncode, 0, parity.stderr)
             self.assertIn("PARITY:--provider llamacpp --model qwen4-35b-a3b",
                           parity.stdout)
-
-    def test_pi_rust_agent_dir_sync(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            tmpdir = Path(tmp)
-            shared = tmpdir / "shared"
-            shared.mkdir()
-            (shared / "settings.json").write_text(
-                '{"packages": ["npm:@rochecompaan/pi-context-paging@0.3.12", '
-                '"npm:some-other-extension"], "contextPaging": {"enabled": true}}',
-                encoding="utf-8",
-            )
-            (shared / "models.json").write_text("{}", encoding="utf-8")
-            (shared / "sessions").mkdir()
-            datadir = tmpdir / "data"
-            agent = datadir / "pi-rust-agent"
-            env = os.environ.copy()
-            env["PI_CODING_AGENT_SHARED"] = str(shared)
-            env["PI_RUST_AGENT_DIR"] = str(agent)
-            script = str(ROOT / "scripts" / "pi-rust-agent.sh")
-            first = subprocess.run(["bash", script, "sync"], check=True,
-                                   env=env, capture_output=True, text=True)
-            self.assertIn("changed", first.stdout)
-            settings = json.loads((agent / "settings.json").read_text(encoding="utf-8"))
-            self.assertEqual(settings["packages"], [
-                "npm:some-other-extension",
-                "npm:@rochecompaan/pi-context-paging@0.4.0",
-            ])
-            self.assertTrue(settings["contextPaging"]["enabled"])
-            # Shared state is linked, not copied, and the shared pin is untouched.
-            self.assertTrue((agent / "models.json").is_symlink())
-            self.assertTrue((agent / "sessions").is_symlink())
-            self.assertTrue((agent / "npm").is_dir())
-            shared_settings = json.loads((shared / "settings.json").read_text(encoding="utf-8"))
-            self.assertIn("npm:@rochecompaan/pi-context-paging@0.3.12",
-                          shared_settings["packages"])
-            # A second sync is a no-op.
-            second = subprocess.run(["bash", script, "sync"], check=True,
-                                    env=env, capture_output=True, text=True)
-            self.assertIn("unchanged", second.stdout)
 
     def test_runtime_switch_writes_env_without_downloading(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -30,7 +30,6 @@ ASSUME_YES="0"
 FORCE="0"
 VERIFY="0"
 WITH_SHIFTER="0"
-WITH_RUST_PI="0"
 WITH_PI_RUST="0"
 TUNE_UMA="0"
 SHIFTER_PORT="8081"
@@ -88,10 +87,9 @@ Models are downloaded once into the model directory and reused. Starting a
 server or re-running the installer with a complete model does not re-download.
 
 Options:
-  --agent NAME        pi (reference, default), rust-pi, pi-rust, omp,
+  --agent NAME        pi (reference, default), pi-rust, omp,
                       opencode_rust, opencode
-  --with-rust-pi      also install pi_agent_rust as `rust-pi` (keeps `pi`)
-  --with-pi-rust      also install yannelli/pi-rust as `pi-rust` (parity port)
+  --with-pi-rust      also install yannelli/pi-rust as 'pi-rust'
   --profile NAME      auto (default), safe32, balanced32, max32, amd32, gsq,
                       safe64, max64, mac32, mac64
   --runtime NAME      llama.cpp (default) or mlx (Apple Silicon, 64 GB+)
@@ -151,7 +149,6 @@ while [ "$#" -gt 0 ]; do
     --skip-llama) SKIP_LLAMA="1"; shift ;;
     --verify) VERIFY="1"; shift ;;
     --with-shifter) WITH_SHIFTER="1"; shift ;;
-    --with-rust-pi) WITH_RUST_PI="1"; shift ;;
     --with-pi-rust) WITH_PI_RUST="1"; shift ;;
     --shifter-port) SHIFTER_PORT="${2:-}"; shift 2 ;;
     --tune-uma) TUNE_UMA="1"; shift ;;
@@ -165,7 +162,6 @@ done
 
 case "$AGENT" in
   pi|reference|pi-ts) AGENT="pi" ;;
-  rust-pi|rust_pi|pi_rust|pi_agent_rust) AGENT="pi_rust" ;;
   pi-rust|pi_rust_parity|parity|yannelli) AGENT="pi_rust_parity" ;;
   omp|oh-my-pi) AGENT="omp" ;;
   opencode_rust|opencode-rust) AGENT="opencode_rust" ;;
@@ -174,7 +170,6 @@ case "$AGENT" in
 esac
 case "$AGENT" in
   pi) AGENT_LABEL="pi" ;;
-  pi_rust) AGENT_LABEL="rust-pi" ;;
   pi_rust_parity) AGENT_LABEL="pi-rust" ;;
   *) AGENT_LABEL="$AGENT" ;;
 esac
@@ -479,34 +474,6 @@ install_reference_pi() {
   fi
 }
 
-install_rust_pi() {
-  say "Installing pi_agent_rust as rust-pi..."
-  if ! have minisign; then
-    if [ "$DRY_RUN" = "1" ]; then
-      warn "minisign is required to verify pi_agent_rust releases"
-    else
-      die "minisign is required to verify pi_agent_rust releases; install it (e.g. sudo apt install minisign) and retry"
-    fi
-  fi
-  RUST_PI_DEST="${DATA_DIR}/rust-pi/bin"
-  PI_RUST_ARGS=(--yes --keep-existing-pi --dest "$RUST_PI_DEST")
-  [ "$FORCE" = "1" ] && PI_RUST_ARGS+=(--force)
-  if [ "$DRY_RUN" = "1" ]; then
-    say "+ curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/pi_agent_rust/main/install.sh | bash -s -- ${PI_RUST_ARGS[*]}"
-    say "+ ln -sf <installed pi or pi-rust> ${BIN_DIR}/rust-pi"
-    return
-  fi
-  run mkdir -p "$RUST_PI_DEST" "$BIN_DIR"
-  curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/pi_agent_rust/main/install.sh | bash -s -- "${PI_RUST_ARGS[@]}"
-  RUST_PI_BIN=""
-  for candidate in "${RUST_PI_DEST}/pi" "${RUST_PI_DEST}/pi-rust"; do
-    if [ -x "$candidate" ]; then RUST_PI_BIN="$candidate"; break; fi
-  done
-  [ -n "$RUST_PI_BIN" ] || die "pi_agent_rust installed, but no binary was found in $RUST_PI_DEST"
-  ln -sf "$RUST_PI_BIN" "${BIN_DIR}/rust-pi"
-  say "Rust Pi: ${BIN_DIR}/rust-pi -> ${RUST_PI_BIN}"
-}
-
 # yannelli/pi-rust: release binaries are static musl/Apple builds that install as
 # `pi`. We keep the release binary under DATA_DIR and expose it as `pi-rust` so
 # the reference `pi` stays the default command.
@@ -521,6 +488,7 @@ install_pi_rust_parity() {
   esac
   PI_RUST_DEST="${DATA_DIR}/pi-rust/bin"
   PI_RUST_VERSION_WANT="${PI_RUST_VERSION:-latest}"
+  PI_RUST_PAGING_VERSION="${PI_RUST_PAGING_VERSION:-0.4.0}"
   if [ "$PI_RUST_VERSION_WANT" = "latest" ]; then
     # Resolve the tag without the API where possible: /releases/latest redirects.
     PI_RUST_TAG="$(curl -fsSLI -o /dev/null -w '%{url_effective}' \
@@ -543,7 +511,7 @@ install_pi_rust_parity() {
   PI_RUST_BASE="https://github.com/yannelli/pi-rust/releases/download/${PI_RUST_TAG}"
   if [ "$DRY_RUN" = "1" ]; then
     say "+ download ${PI_RUST_BASE}/SHA256SUMS and pi-${PI_RUST_TAG}-${PI_RUST_TARGET}.tar.gz, verify sha256"
-    say "+ install ${PI_RUST_DEST}/pi and ln -sf ${BIN_DIR}/pi-rust"
+    say "+ install ${PI_RUST_DEST}/pi, ln -sf ${BIN_DIR}/pi-rust, pi-rust install npm:@rochecompaan/pi-context-paging@${PI_RUST_PAGING_VERSION}"
     return 0
   fi
   run mkdir -p "$PI_RUST_DEST" "$BIN_DIR"
@@ -571,67 +539,33 @@ install_pi_rust_parity() {
   [ -n "$PI_RUST_BIN" ] || { warn "pi binary not found in the pi-rust archive"; rm -rf "$PI_RUST_TMP"; return 1; }
   install -m 0755 "$PI_RUST_BIN" "${PI_RUST_DEST}/pi"
   rm -rf "$PI_RUST_TMP"
-  write_pi_rust_wrapper
-  say "pi-rust: ${BIN_DIR}/pi-rust -> ${PI_RUST_DEST}/run (${PI_RUST_TAG})"
-  setup_pi_rust_agent
+  ln -sf "${PI_RUST_DEST}/pi" "${BIN_DIR}/pi-rust"
+  say "pi-rust: ${BIN_DIR}/pi-rust -> ${PI_RUST_DEST}/pi (${PI_RUST_TAG})"
+  install_pi_rust_paging
 }
 
-# `pi-rust` is a wrapper, not a bare symlink: it points PI_CODING_AGENT_DIR at a
-# mirrored agent dir so pi-rust can run context-paging 0.4.0 while the shared
-# ~/.pi/agent stays pinned at 0.3.12 for rust-pi.
-write_pi_rust_wrapper() {
-  WRAPPER="${DATA_DIR}/pi-rust/run"
-  if [ "$DRY_RUN" = "1" ]; then
-    say "+ write ${WRAPPER} (agent dir: ${DATA_DIR}/pi-rust-agent) and ln -sf ${BIN_DIR}/pi-rust"
-    return 0
-  fi
-  run mkdir -p "${DATA_DIR}/pi-rust"
-  cat > "$WRAPPER" <<EOF
-#!/usr/bin/env bash
-# generated by free-pi-llm install.sh (pi-rust agent-dir wrapper).
-#
-# yannelli/pi-rust runs on its own mirrored agent directory so that context-paging
-# can be 0.4.0 here while the shared ~/.pi/agent stays pinned at 0.3.12 for rust-pi.
-# Override PI_CODING_AGENT_DIR to use the shared setup instead; PI_RUST_NO_SYNC=1 to
-# skip refreshing settings.json from the shared one.
-set -euo pipefail
-DATA_DIR="\${FREE_PI_DATA:-${DATA_DIR}}"
-AGENT_DIR="\${PI_RUST_AGENT_DIR:-\$DATA_DIR/pi-rust-agent}"
-SYNC="\$DATA_DIR/pi-rust-agent.sh"
-if [ "\${PI_RUST_NO_SYNC:-0}" != "1" ] && [ -x "\$SYNC" ]; then
-  "\$SYNC" sync >/dev/null 2>&1 || true
-fi
-export PI_CODING_AGENT_DIR="\${PI_CODING_AGENT_DIR:-\$AGENT_DIR}"
-exec "\$DATA_DIR/pi-rust/bin/pi" "\$@"
-EOF
-  chmod 0755 "$WRAPPER"
-  ln -sfn "$WRAPPER" "${BIN_DIR}/pi-rust"
-  if [ -f "${ROOT}/scripts/pi-rust-agent.sh" ]; then
-    install -m 0755 "${ROOT}/scripts/pi-rust-agent.sh" "${DATA_DIR}/pi-rust-agent.sh"
-  fi
-}
-
-setup_pi_rust_agent() {
+# context-paging 0.4.0 works unpatched on pi-rust (it fires context_with_system).
+# It goes into the shared ~/.pi/agent setup, same as reference `pi`.
+install_pi_rust_paging() {
   [ "$NO_CONFIG" = "1" ] && return 0
-  if [ ! -x "${DATA_DIR}/pi-rust-agent.sh" ]; then
-    warn "pi-rust agent-dir helper missing; run scripts/pi-rust-agent.sh install manually"
+  if [ "$DRY_RUN" = "1" ]; then
+    say "+ ${PI_RUST_DEST}/pi install npm:@rochecompaan/pi-context-paging@${PI_RUST_PAGING_VERSION}"
     return 0
   fi
   if ! have npm; then
-    warn "npm not found: pi-rust will start with the shared agent dir until you run"
-    warn "  ${DATA_DIR}/pi-rust-agent.sh install"
+    warn "npm not found: skipping context-paging install"
+    warn "  run later: pi-rust install npm:@rochecompaan/pi-context-paging@${PI_RUST_PAGING_VERSION}"
     return 0
   fi
-  say "Preparing the pi-rust agent dir (context-paging 0.4.0 in its own store)..."
-  if ! "${DATA_DIR}/pi-rust-agent.sh" install; then
-    warn "pi-rust agent dir setup failed; the wrapper still works, run the helper later"
+  say "Installing context-paging ${PI_RUST_PAGING_VERSION} (shared ~/.pi/agent)..."
+  if ! "${PI_RUST_DEST}/pi" install "npm:@rochecompaan/pi-context-paging@${PI_RUST_PAGING_VERSION}"; then
+    warn "context-paging install failed; run: pi-rust install npm:@rochecompaan/pi-context-paging@${PI_RUST_PAGING_VERSION}"
   fi
 }
 
 install_agent() {
   case "$AGENT" in
     pi) install_reference_pi ;;
-    pi_rust) install_rust_pi ;;
     pi_rust_parity) install_pi_rust_parity ;;
     omp)
       if have omp && [ "$FORCE" = "0" ]; then say "omp already installed: $(command -v omp)"; return; fi
@@ -799,7 +733,7 @@ download_model() {
 merge_models_json() {
   [ "$NO_CONFIG" = "1" ] && return
   case "$AGENT" in
-    pi|pi_rust|pi_rust_parity) TARGET_CFG="${HOME}/.pi/agent/models.json" ;;
+    pi|pi_rust_parity) TARGET_CFG="${HOME}/.pi/agent/models.json" ;;
     omp) TARGET_CFG="${HOME}/.omp/agent/models.json" ;;
     *) return ;;
   esac
@@ -1016,11 +950,6 @@ EOF
 
 print_summary() {
   PI_SUMMARY="${AGENT_LABEL}"
-  if [ "$WITH_RUST_PI" = "1" ] && [ "$AGENT" != "pi_rust" ]; then
-    PI_SUMMARY="${PI_SUMMARY}; rust-pi"
-  elif [ "$AGENT" = "pi_rust" ]; then
-    PI_SUMMARY="${PI_SUMMARY}; rust-pi"
-  fi
   if [ "$WITH_PI_RUST" = "1" ] && [ "$AGENT" != "pi_rust_parity" ]; then
     PI_SUMMARY="${PI_SUMMARY}; pi-rust"
   fi
@@ -1045,7 +974,7 @@ Switch runtime (auto: eGPU -> llama.cpp, iGPU -> Shifter if installed):
   ./scripts/runtime.sh status
   ./scripts/runtime.sh select auto
   ./scripts/runtime.sh run
-  ./scripts/runtime.sh run --agent rust-pi
+  ./scripts/runtime.sh run --agent pi-rust
 
 Or start one directly:
   source "${ENV_SCRIPT}"
@@ -1055,10 +984,8 @@ EOF
   case "$AGENT" in
     pi)
       echo "  pi --provider llamacpp --model ${MODEL_ALIAS}"
-      [ "$WITH_RUST_PI" = "1" ] && echo "  rust-pi --provider llamacpp --model ${MODEL_ALIAS}"
       [ "$WITH_PI_RUST" = "1" ] && echo "  pi-rust --provider llamacpp --model ${MODEL_ALIAS}"
       ;;
-    pi_rust) echo "  rust-pi --provider llamacpp --model ${MODEL_ALIAS}" ;;
     pi_rust_parity) echo "  pi-rust --provider llamacpp --model ${MODEL_ALIAS}" ;;
     omp) echo "  omp   # configure the llamacpp provider at http://127.0.0.1:${PORT}/v1" ;;
     opencode_rust) echo "  opencode-rust   # add an OpenAI-compatible provider at http://127.0.0.1:${PORT}/v1" ;;
@@ -1132,9 +1059,6 @@ main() {
     detect_llama_caps
   fi
   install_agent
-  if [ "$WITH_RUST_PI" = "1" ] && [ "$AGENT" != "pi_rust" ]; then
-    install_rust_pi
-  fi
   if [ "$WITH_PI_RUST" = "1" ] && [ "$AGENT" != "pi_rust_parity" ]; then
     install_pi_rust_parity || warn "pi-rust install skipped"
   fi

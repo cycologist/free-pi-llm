@@ -23,15 +23,14 @@ This repository answers three questions:
 | Goal | Best choice | Why |
 |---|---|---|
 | **Pi extensions, native binary** | **`pi-rust`** (`yannelli/pi-rust`) | 1:1 Rust port of upstream Pi: original extensions run on embedded QuickJS with the Node built-ins, same config paths, daily parity harness. Measured here: context-paging 0.4.0 runs unpatched. |
-| **Pi extensions, native binary, largest measured corpus** | **`pi_agent_rust`** | Measured **205/223 (91.9%)** of a real Pi extension corpus and **208/208** on the current must-pass gate; Tier 1 100%, Tier 2 95.4%. |
 | **Pi extensions, mature ecosystem** | **`oh-my-pi` (`omp`)** | Active Pi fork (≈41k stars) with legacy `@earendil-works/*` import rewriting and `pi.extensions` manifests. Some Pi TUI imports break. |
 | **Pi extensions, reference** | **`pi`** (`earendil-works/pi`) | The source of truth: 100% by definition. |
 | **OpenCode plugins, Rust** | **`Eternal130/OpenCode-Rust`** | Bun plugin host; claims unmodified community plugins, V1/V2 formats, verified flagship plugin. Young project, so keep upstream as fallback. |
 | **OpenCode plugins, reference** | **`anomalyco/opencode`** | The source of truth for `@opencode/plugin` V2. |
 
-`pi-rust` runs on its own mirrored agent dir (`~/.local/share/free-pi-llm/pi-rust-agent`) so it can use context-paging 0.4.0 while the shared setup stays pinned at 0.3.12 for `rust-pi`.
+`pi` and `pi-rust` share one `~/.pi/agent` setup (settings, models, sessions, extensions), with context-paging 0.4.0.
 
-**Recommended default for this repo:** regular `pi` (the reference harness) for the Pi track, with `pi-rust` for the closest drop-in behaviour and `pi_agent_rust` installed as `rust-pi` for the measured corpus; `Eternal130/OpenCode-Rust` for the OpenCode track, with `oh-my-pi` / upstream `opencode` as mature fallbacks.
+**Recommended default for this repo:** regular `pi` (the reference harness) for the Pi track, with `pi-rust` as the Rust agent; `Eternal130/OpenCode-Rust` for the OpenCode track, with `oh-my-pi` / upstream `opencode` as mature fallbacks.
 
 ### Model encodings
 
@@ -77,12 +76,11 @@ sudo apt install -y build-essential cmake git libvulkan-dev glslc \
 ./scripts/install.sh --dry-run
 
 # Install regular pi + llama.cpp + a 32/64 GB profile.
-# Add --with-rust-pi to also install pi_agent_rust as `rust-pi`.
-# Add --with-pi-rust to also install yannelli/pi-rust as `pi-rust`.
+# Add --with-pi-rust to also install the Rust port as `pi-rust`.
 # Models are downloaded once into ~/.local/share/free-pi-llm/models/.
-./scripts/install.sh --profile auto --with-rust-pi
+./scripts/install.sh --profile auto --with-pi-rust
 
-# `pi` stays the reference harness. `rust-pi` is the Rust port.
+# `pi` stays the reference harness. `pi-rust` is the Rust port.
 
 # Check which runtime is active (auto: eGPU -> llama.cpp, iGPU -> Shifter)
 ./scripts/runtime.sh status
@@ -90,9 +88,8 @@ sudo apt install -y build-essential cmake git libvulkan-dev glslc \
 # Start the selected server and run regular Pi (starts/stops it for you)
 ./scripts/runtime.sh run
 
-# Run a Rust Pi instead
-./scripts/runtime.sh run --agent rust-pi    # pi_agent_rust
-./scripts/runtime.sh run --agent pi-rust    # yannelli/pi-rust
+# Run the Rust port instead
+./scripts/runtime.sh run --agent pi-rust
 
 # Interactive launcher: asks whether to start the server, then which agent
 ./scripts/mypi.sh
@@ -104,8 +101,7 @@ Or start the server yourself:
 source ~/.local/share/free-pi-llm/env.sh
 ~/.local/share/free-pi-llm/start-active.sh
 pi      --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"   # reference
-rust-pi --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"   # pi_agent_rust
-pi-rust --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"   # yannelli/pi-rust
+pi-rust --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"   # Rust port
 ```
 
 Useful variants:
@@ -131,8 +127,8 @@ sudo reboot
 # Mature Pi fork instead of regular pi
 ./scripts/install.sh --agent omp
 
-# Install only the Rust Pi as rust-pi, without changing regular pi
-./scripts/install.sh --agent rust-pi --profile safe64
+# Install only the Rust port as pi-rust, without changing regular pi
+./scripts/install.sh --agent pi-rust --profile safe64
 
 # OpenCode track
 ./scripts/install.sh --agent opencode-rust
@@ -210,7 +206,6 @@ Curated judgments live in `data/agents.json` and `data/models.json`; the scraper
 |---|---|---|---|---|---:|
 | `pi` (reference) | TypeScript/Bun | Yes, by definition | `.pi/extensions`, `pi.extensions` | Reference implementation | 100 |
 | `pi-rust` (`yannelli`) | Rust + QuickJS | **Yes**, 1:1 port; same paths, Node built-ins | Same as `pi` | Daily parity harness + hook-level test | **88** |
-| `pi_agent_rust` | Rust | **Mostly** — 205/223 corpus; 208/208 must-pass | PiJS + `extension.json` | Published corpus + tiers | **87** |
 | `oh-my-pi` (`omp`) | TypeScript/Bun | **Mostly** — legacy import shims | `.omp/extensions`, `pi.extensions` | Code/docs, no corpus | 78 |
 | `PI-Desktop` | Electron + Rust host | Yes (embeds Pi harness) | Pi plugin surface | By construction | 91* |
 | `pi-rs` | Rust | No — extensions on roadmap | — | 7 tools only | 5 |
@@ -308,7 +303,7 @@ Laptop-specific recommendations and estimated speeds: **[docs/laptops.md](docs/l
 - **Quantization quality numbers come from different publishers and different suites.** They are useful for ranking within a family, not as a universal benchmark. GSQ‑RCO reports five agentic/reasoning benchmarks; Unsloth reports KLD and its own accuracy suite; Strata reports next-token agreement; Basalt reports top-1/KLD on a 417-conversation suite.
 - **Laptop speeds are estimates unless marked measured.** The measured anchors are an M5 Max 128 GB, an RTX 5090, and an RTX Spark. Framework 13 AMD numbers are bandwidth-based estimates; run `llama-bench` on your own machine. Shifter’s full-model numbers are publisher claims; its Vulkan kernels were independently built and benchmarked on a 780M for this repo.
 - **Shifter is optional and experimental.** It is single-maintainer, has no releases, and uses a custom SHI4 format. Pin the commit, keep llama.cpp as fallback, and read [docs/shifter.md](docs/shifter.md).
-- **Model licenses:** Qwen4‑35B‑A3B is Apache‑2.0. Quantized derivatives inherit Apache‑2.0. The harnesses are MIT (or MIT+Rider for `pi_agent_rust`; check each repo).
+- **Model licenses:** Qwen4‑35B‑A3B is Apache‑2.0. Quantized derivatives inherit Apache‑2.0. The harnesses are MIT (check each repo).
 - **Not affiliated** with Qwen, Alibaba, earendil-works, anomalyco, Unsloth, or any listed project.
 
 ---

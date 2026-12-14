@@ -63,9 +63,8 @@ Options:
   --split-mode MODE    layer (default), row, tensor, or none
   --main-gpu N         main Vulkan device index
   --runtime NAME       select/override runtime for run
-  --agent NAME         pi (reference, default), rust-pi (pi_agent_rust),
-                       pi-rust (yannelli/pi-rust parity port), omp,
-                       opencode_rust, opencode
+  --agent NAME         pi (reference, default), pi-rust (yannelli/pi-rust),
+                       omp, opencode_rust, opencode
   --no-start           do not start a server in run mode
   --keep               leave a server started by run mode running
   --foreground         exec the server instead of backgrounding it
@@ -88,9 +87,8 @@ Examples:
   ./scripts/runtime.sh select auto
   ./scripts/runtime.sh start
   ./scripts/runtime.sh run
-  ./scripts/runtime.sh run --agent rust-pi
-  ./scripts/runtime.sh run --agent rust-pi -- --model qwen4-35b-a3b
   ./scripts/runtime.sh run --agent pi-rust
+  ./scripts/runtime.sh run --agent pi-rust -- --no-session
   ./scripts/runtime.sh select llamacpp --device Vulkan0
   ./scripts/runtime.sh select llamacpp --device Vulkan0,Vulkan1 --tensor-split 6,1
   ./scripts/runtime.sh stop
@@ -565,8 +563,8 @@ case "$ACTION" in
     say "llama.cpp:  $([ -x "$LLAMA_START" ] && echo yes || echo no) ($LLAMA_START)"
     say "shifter:    $([ -x "$SHIFTER_START" ] && echo yes || echo no) ($SHIFTER_START)"
     PI_RUST_SHOWN="$(command -v pi-rust 2>/dev/null || true)"
-    if [ -z "$PI_RUST_SHOWN" ] && [ -x "${DATA_DIR}/pi-rust/run" ]; then
-      PI_RUST_SHOWN="${DATA_DIR}/pi-rust/run"
+    if [ -z "$PI_RUST_SHOWN" ] && [ -x "${DATA_DIR}/pi-rust/bin/pi" ]; then
+      PI_RUST_SHOWN="${DATA_DIR}/pi-rust/bin/pi"
     fi
     if [ -n "$PI_RUST_SHOWN" ]; then
       say "pi-rust:    yes ($PI_RUST_SHOWN)"
@@ -627,7 +625,7 @@ case "$ACTION" in
       say "  source \"$ENV_FILE\""
       say "  \"$ACTIVE_START\"          # starts $RESOLVED on port $port"
       say "  ./scripts/runtime.sh run"
-      say "  ./scripts/runtime.sh run --agent rust-pi"
+      say "  ./scripts/runtime.sh run --agent pi-rust"
     fi
     ;;
 
@@ -660,7 +658,6 @@ case "$ACTION" in
     . "$ENV_FILE"
     case "$AGENT" in
       pi|reference|pi-ts) AGENT_FAMILY="pi"; AGENT_CMD="${PI_BIN:-pi}" ;;
-      rust-pi|rust_pi|pi_agent_rust) AGENT_FAMILY="pi_rust"; AGENT_CMD="${RUST_PI_BIN:-rust-pi}" ;;
       pi-rust|pi_rust_parity|parity|yannelli) AGENT_FAMILY="pi_rust_parity"; AGENT_CMD="${PI_RUST_BIN:-pi-rust}" ;;
       omp|oh-my-pi) AGENT_FAMILY="omp"; AGENT_CMD="${OMP_BIN:-omp}" ;;
       opencode_rust|opencode-rust) AGENT_FAMILY="opencode_rust"; AGENT_CMD="${OPENCODE_RUST_BIN:-opencode-rust}" ;;
@@ -670,20 +667,14 @@ case "$ACTION" in
     if [ "$AGENT_FAMILY" = "pi" ] && ! have "$AGENT_CMD" && [ -x "$HOME/.pi/agent/bin/pi" ]; then
       AGENT_CMD="$HOME/.pi/agent/bin/pi"
     fi
-    if [ "$AGENT_FAMILY" = "pi_rust" ] && ! have "$AGENT_CMD"; then
-      for candidate in "$HOME/.local/bin/rust-pi" \
-                       "$DATA_DIR/rust-pi/bin/pi" "$DATA_DIR/rust-pi/bin/pi-rust"; do
-        if [ -x "$candidate" ]; then AGENT_CMD="$candidate"; break; fi
-      done
-    fi
     if [ "$AGENT_FAMILY" = "pi_rust_parity" ] && ! have "$AGENT_CMD"; then
-      for candidate in "$HOME/.local/bin/pi-rust" "$DATA_DIR/pi-rust/run"; do
+      for candidate in "$HOME/.local/bin/pi-rust" "$DATA_DIR/pi-rust/bin/pi"; do
         if [ -x "$candidate" ]; then AGENT_CMD="$candidate"; break; fi
       done
     fi
-    have "$AGENT_CMD" || die "agent command not found: $AGENT_CMD (set PI_BIN/RUST_PI_BIN/PI_RUST_BIN/OMP_BIN/...)"
+    have "$AGENT_CMD" || die "agent command not found: $AGENT_CMD (set PI_BIN/PI_RUST_BIN/OMP_BIN/...)"
     case "$AGENT_FAMILY" in
-      pi|pi_rust|pi_rust_parity) set -- --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID" "${AGENT_ARGS[@]}" ;;
+      pi|pi_rust_parity) set -- --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID" "${AGENT_ARGS[@]}" ;;
       *) set -- "${AGENT_ARGS[@]}" ;;
     esac
     set +e

@@ -19,6 +19,3 @@
 If GitHub Pages is enabled with `/docs` as the source, this page is the landing
 page. `current.md` remains the canonical machine-committed snapshot.
 
-**Upstream requests:**
-
-- [rust-pi + context-paging 0.4.0](upstream/rust-pi-context-paging-0.4.0.md) — drafted issue for `pi_agent_rust` (missing `pi-ai` exports and the `context_with_system` hook).

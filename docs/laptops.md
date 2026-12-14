@@ -369,7 +369,7 @@ curl http://127.0.0.1:8080/v1/models
 
 The model id is the `--alias` value (`qwen4-35b-a3b`).
 
-### Pi (`pi_agent_rust`)
+### Pi (`pi` / `pi-rust`)
 
 `llamacpp` is a built-in local provider; use a dummy API key if your config requires one:
 

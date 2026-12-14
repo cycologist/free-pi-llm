@@ -85,45 +85,6 @@
       ]
     },
     {
-      "id": "pi_agent_rust",
-      "name": "pi_agent_rust",
-      "family": "pi",
-      "repo": "Dicklesworthstone/pi_agent_rust",
-      "language": "Rust",
-      "license": "MIT + Rider",
-      "status": "active",
-      "stars_snapshot": 2092,
-      "pushed_at_snapshot": "2026-12-11",
-      "compatibility": {
-        "score": 87,
-        "abi": 38,
-        "discovery": 12,
-        "ui": 9,
-        "evidence": 20,
-        "maturity": 8,
-        "level": "high",
-        "notes": "PiJS QuickJS runtime with Node/Bun shims. Full corpus: 205/223 (91.9%); must-pass gate (2026-11-25): 208/208 (100%); health delta 225/226 (99.6%); journeys 125/125. Tier 1 100%, Tier 2 95.4%, Tier 3 87.8%, Tier 4 33.3%, Tier 5 80%. Scenario conformance 24/25; Node API matrix 13/13; Bun API matrix 7/7 with network stubs. Not a strict drop-in: some npm dependencies and network/native surfaces fail closed."
-      },
-      "install": "curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/pi_agent_rust/main/install.sh | bash",
-      "evidence": [
-        "docs/ext-compat.md: 223-extension corpus, 205 pass (91.9%); tier breakdown T1 38/38, T2 83/87, T3 79/90, T4 1/3, T5 4/5.",
-        "README: must-pass gate 208/208 (100%, 2026-11-25); health delta 225/226 (99.6%); journeys 125/125.",
-        "docs/extension-architecture.md: legacy JS/TS entrypoints loaded in QuickJS; native descriptors for Rust extensions.",
-        "Node builtins shimmed: path, fs, crypto, buffer, child_process, http(s), events, os, url, process, util, stream, zlib, readline, timers.",
-        "Bun APIs stubbed for connect/listen; no network I/O through those surfaces."
-      ],
-      "sources": [
-        "https://github.com/Dicklesworthstone/pi_agent_rust",
-        "https://github.com/Dicklesworthstone/pi_agent_rust/blob/main/docs/ext-compat.md",
-        "https://github.com/Dicklesworthstone/pi_agent_rust/blob/main/docs/extension-architecture.md"
-      ],
-      "caveats": [
-        "Tier 4 (npm dependencies) passes only 1/3 in the published corpus.",
-        "Native addons, private Node internals, and raw sockets are not supported.",
-        "Some Pi TUI primitives are mapped through hostcalls rather than the original UI package."
-      ]
-    },
-    {
       "id": "pi-rust",
       "name": "pi-rust (yannelli)",
       "family": "pi",
@@ -568,12 +529,12 @@
     }
   ],
   "recommendations": {
-    "pi_native": "pi_agent_rust",
     "pi_mature": "oh-my-pi",
     "pi_reference": "pi",
     "opencode_native": "opencode-rust-eternal",
     "opencode_reference": "opencode",
     "notes": "Use the reference implementation when an extension/plugin is business-critical. Use the Rust ports when startup time, RSS, and single-binary distribution matter, and keep the reference as a fallback.",
-    "pi_dropin": "pi-rust"
+    "pi_dropin": "pi-rust",
+    "pi_rust": "pi-rust"
   }
 }

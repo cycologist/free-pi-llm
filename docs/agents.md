@@ -51,7 +51,6 @@ A Rust rewrite with a “TypeScript plugin bridge” is not automatically V2-com
 | Agent | Lang / runtime | License | Stars* | Original Pi extensions | Discovery | TUI/UI extensions | Evidence | Score |
 |---|---|---|---:|---|---|---|---|---:|
 | **`pi`** (reference) | TS / Bun | MIT | 126.7k | **Yes**, by definition | `.pi/extensions`, `pi.extensions` | Full | Reference | **100** |
-| **`pi_agent_rust`** | Rust + QuickJS | MIT + Rider | 2.1k | **Mostly** (205/223 corpus; 208/208 must-pass) | PiJS + `extension.json` | Hostcall-mapped; partial | Published corpus + tiers | **87** |
 | **`pi-rust`** (yannelli) | Rust + QuickJS | MIT | 60 | **Yes**, 1:1 port; Node builtins on QuickJS | Same paths as `pi` | Upstream TUI ported; extension layout tree gap | Daily parity harness + hook-level test | **88** |
 | **`oh-my-pi` (`omp`)** | TS / Bun | MIT | 41.0k | **Mostly** (legacy import shims) | `.omp/extensions`, `pi.extensions` | Upstream `pi-tui` imports fail | Code/docs; no corpus | **78** |
 | **`PI-Desktop`** | Electron + Rust host | LGPL-3.0 | 8.5k | **Yes** (embeds Pi harness) | Pi plugin surface | Desktop-native | By construction | **91†** |
@@ -61,82 +60,7 @@ A Rust rewrite with a “TypeScript plugin bridge” is not automatically V2-com
 \* Stars at snapshot; refreshed monthly in [current.md](current.md).  
 † Desktop host, excluded from the CLI ranking.
 
-### 2.1 `pi_agent_rust` — best measured native Pi compatibility
-
-The project publishes an extension compatibility matrix:
-
-| Surface | Result |
-|---|---:|
-| Extension corpus (223 extensions) | **205/223 (91.9%)** |
-| Must-pass gate (2026-11-25) | **208/208 (100%)** |
-| Health delta | **225/226 (99.6%)** |
-| Journey scenarios | **125/125 (100%)** |
-| Tier 1 — simple single-file | **38/38 (100%)** |
-| Tier 2 — multi-registration (tools + events + flags) | **83/87 (95.4%)** |
-| Tier 3 — multi-file with local imports | **79/90 (87.8%)** |
-| Tier 4 — npm dependencies | **1/3 (33.3%)** |
-| Tier 5 — exec/network APIs | **4/5 (80.0%)** |
-| Scenario conformance | 24/25 (96.0%) |
-| Node API matrix | 13/13 (100%) |
-| Bun API matrix | 7/7 (stubbed) |
-
-Architecture:
-
-- Legacy `.js/.jsx/.ts/.mjs/.cjs/.tsx/.mts/.cts` entrypoints run in a **QuickJS** runtime.
-- Native `*.native.json` descriptors run Rust extensions.
-- Node builtins are shimmed: `path`, `fs`, `crypto`, `buffer`, `child_process`, `http(s)`, `events`, `os`, `url`, `process`, `util`, `stream`, `zlib`, `readline`, `timers`, `assert`, `querystring`, `string_decoder`, `module`.
-- `node:net` sockets are stubs; network I/O goes through `pi.http()`. Bun `connect`/`listen` are stubbed.
-- `exec`/network are capability-gated.
-
-**Verdict:** the strongest evidence-based choice if you need a native binary and accept that Tier 3/4 extensions may need porting. Keep the reference `pi` for anything mission-critical.
-
-**Context paging (measured 2026-12-14):** the published v0.9.0 binary cannot run
-`@rochecompaan/pi-context-paging` unpatched — `stats.ts` imports
-`sessionEntryToContextMessages`, which v0.9.0's compat module does not export. `main`
-(`8cae1defb`) fixed this and everything else the extension touches: `pi.getAllTools()`,
-`ctx.isProjectTrusted()`, `ctx.sessionManager.buildSessionProjection()`, the missing
-exports, awaited async hook handlers, and a filtered `contextPaging` settings-section
-grant keyed on the installed package namespace. With `main` the unmodified npm package
-runs as-is:
-
-```bash
-rust-pi install npm:@rochecompaan/pi-context-paging
-# ~/.pi/agent/settings.json: "contextPaging": {"enabled": true, "tokenBudget": 24000}
-```
-
-The grant is namespace-scoped, so `-e /path/to/index.ts` is still denied
-(`EACCES: host read denied: path outside extension root`) — install the package. One
-cosmetic residue: the host logs `Unrecognised setting: contextPaging` at startup
-(`RUST_LOG=warn,pi::settings=error` silences it).
-
-**Pin 0.3.12.** 0.4.0 (2026-12-14) is not usable on any rust-pi build yet:
-
-| 0.4.0 requirement | rust-pi `main` |
-|---|---|
-| `getCurrentSystemMessage`, `calculateContextTokens` from `pi-ai` | absent (added locally, not upstream) |
-| `calculateContextTokens` from `pi-coding-agent` | absent (added locally, not upstream) |
-| `context_with_system` hook | **not fired at all** — reply-limit alignment silently skipped |
-
-The host stays forward-compatible (unknown hooks only warn), but paging loses the
-measured-usage reply cap, so the pinned release is the correct choice: install
-`npm:@rochecompaan/pi-context-paging@0.3.12`, not plain `npm:@rochecompaan/pi-context-paging`.
-If npm updates the installed copy anyway, the lock pin mismatches and the extension
-refuses to load (`provenance_mismatch`) — re-establish it with
-`rust-pi remove <pkg>` then `rust-pi install "npm:<pkg>@0.3.12"`. `scripts/mypi.sh`
-preflights that mismatch and prints the fix.
-
-Upstream request covering items 1–4 (drafted for `Dicklesworthstone/pi_agent_rust`):
-[upstream/rust-pi-context-paging-0.4.0.md](upstream/rust-pi-context-paging-0.4.0.md).
-
-**Why this one, not the most-starred fork:** at the 2026-12-11 snapshot
-`pi_agent_rust` had 2.1k stars and had been pushed that day (latest release
-v0.9.0, 2026-11-21). `oh-my-pi` has ~41k stars and a faster release cadence,
-but scores 78 here because upstream `@earendil-works/pi-tui` imports fail.
-`pi_agent_rust` was selected for the measured extension corpus, not for
-popularity. The repo installer installs it as `rust-pi` and leaves the
-reference `pi` as the default harness.
-
-### 2.2 `pi-rust` (yannelli) — closest drop-in port
+### 2.1 `pi-rust` (yannelli) — closest drop-in port
 
 `yannelli/pi-rust` is a from-scratch Rust port written against the upstream TypeScript
 sources with **1:1 parity as the stated goal**, not a compatibility layer.
@@ -146,8 +70,8 @@ sources with **1:1 parity as the stated goal**, not a compatibility layer.
   `zlib`, `net`/`tls`/`http`/`https`, `worker_threads`, `node:sqlite`, and
   `vm`; `extensionRuntime: "node"` switches to Node 22 if you prefer.
 - It reads the **same `~/.pi/agent` layout** as `pi` (settings, `models.json`, auth,
-  sessions, `extensions/`, skills, prompts, themes, `packages.lock.json`-free npm
-  store), so one setup serves reference `pi`, `pi-rust`, and the local model config.
+  sessions, `extensions/`, skills, prompts, themes, npm package store), so one setup
+  serves reference `pi`, `pi-rust`, and the local model config.
 - A daily [Parity workflow](https://github.com/yannelli/pi-rust/blob/main/docs/parity/README.md)
   diffs CLI flags, settings keys, RPC/JSON events, session files, and the HTML export
   against upstream `main`, publishing a `parity-report` issue. Accepted differences
@@ -159,26 +83,23 @@ sources with **1:1 parity as the stated goal**, not a compatibility layer.
   `2026-07-28` MCP extension hooks are missing
   ([#370](https://github.com/yannelli/pi-rust/issues/370)); tool-argument coercion
   checks are looser than upstream.
-- Ships a release per day or two (v0.12.51 at the time of writing), MIT, 60 stars,
+- Ships a release per day or two (v0.12.52 at the time of writing), MIT, 60 stars,
   static musl binaries for Linux x86_64/aarch64/armv7 and Apple/Windows builds.
 
 **Measured (2026-12-14, v0.12.51/52, this repo's setup):** `@rochecompaan/pi-context-paging`
 **0.4.0** — which needs `getCurrentSystemMessage`, `calculateContextTokens`, and the
 `context_with_system` hook — installs, loads, and runs against the local llama.cpp
-Qwen4 server with no patch and no warning. Because reference `pi`/`rust-pi` stay pinned
-to 0.3.12, this repo gives `pi-rust` a mirrored agent directory
-(`~/.local/share/free-pi-llm/pi-rust-agent`, `PI_CODING_AGENT_DIR`) with symlinked
-models/auth/sessions and its own npm store; see `cheatsheet.md`. Proof that the hook actually fires: the
-extension only appends its `context-paging-request-size` session entry when
-`context_with_system` sets `pendingSentTokens`, and that entry appears in the session
-JSONL of a `pi-rust` turn.
+Qwen4 server with no patch and no warning, in the same `~/.pi/agent` setup as reference
+`pi`. Proof that the hook actually fires: the extension only appends its
+`context-paging-request-size` session entry when `context_with_system` sets
+`pendingSentTokens`, and that entry appears in the session JSONL of a `pi-rust` turn
+(2107 tokens measured on a test prompt).
 
-**Verdict:** the best drop-in Pi for extension work today, and the one to pair with
-context-paging 0.4.0. `pi_agent_rust` still has the larger *published* extension
-corpus; `pi-rust`'s evidence is a parity harness plus this hook-level test, not an
+**Verdict:** the best drop-in Pi for extension work today, and this repo's Rust agent.
+Its evidence is a daily parity harness plus this hook-level test, not an independent
 extension corpus of its own, so test your own extension set.
 
-### 2.3 `oh-my-pi` — best mature Pi fork
+### 2.2 `oh-my-pi` — best mature Pi fork
 
 `oh-my-pi` is a fork of Pi, not a from-scratch port. Its compatibility strategy is import rewriting:
 
@@ -190,11 +111,11 @@ extension corpus of its own, so test your own extension set.
 
 **Verdict:** the best choice if you want a large, active Pi ecosystem and mostly non-UI extensions. It has no published corpus pass rate, so test your extension set.
 
-### 2.4 `PI-Desktop` — a host, not a clone
+### 2.3 `PI-Desktop` — a host, not a clone
 
 `PI-Desktop` embeds the actual Pi agent harness in an Electron shell with a Rust host core and user-installable plugins. Non-UI Pi extensions should behave as they do in Pi, because the harness is the same. It is not a terminal agent and is excluded from the CLI ranking. Use it if you want a GUI and Pi compatibility.
 
-### 2.5 The “no” column
+### 2.4 The “no” column
 
 - **`pi-rs`**: independent Rust agent with Pi-like UX, sessions, seven tools, provider support, skills/worktrees. No extension runtime; extensions are on the roadmap.
 - **`rupi`**: deliberately minimal headless agent with four tools plus web search. No extension system.
@@ -269,7 +190,7 @@ Each agent is scored out of 100:
 | **Evidence** | 20 | Independent corpus, parity harness, reproducible self-check. Claims alone score lower. |
 | **Maturity** | 10 | Activity, releases, issue load, production use. |
 
-Scores are editorial judgments from the evidence below, not benchmark results. A score of 87 means “high confidence, with known gaps”, not “87% of your extensions will work”.
+Scores are editorial judgments from the evidence below, not benchmark results. A score of 88 means “high confidence, with known gaps”, not “87% of your extensions will work”.
 
 ---
 
@@ -282,9 +203,8 @@ Install the **reference** implementation (`pi` or `opencode`) and run your exten
 ### If you want a native binary and Pi extensions
 
 1. **`pi-rust`** (`yannelli/pi-rust`) — closest drop-in: same config paths, original extensions on QuickJS, daily parity checks, and it runs context-paging 0.4.0 unpatched. Gaps: extension layout tree (#320), MCP extension hooks (#370).
-2. **`pi_agent_rust`** — install it as `rust-pi`; largest *published* extension corpus (205/223). Its extension host still lacks the `context_with_system` hook, so pin context-paging to 0.3.12 there.
-3. **`oh-my-pi`** — fallback if you need a larger ecosystem and your extensions avoid upstream `pi-tui` imports.
-4. **`PI-Desktop`** — if you want a GUI and the actual Pi harness.
+2. **`oh-my-pi`** — fallback if you need a larger ecosystem and your extensions avoid upstream `pi-tui` imports.
+3. **`PI-Desktop`** — if you want a GUI and the actual Pi harness.
 
 ### If you want a native binary and OpenCode plugins
 
@@ -305,9 +225,6 @@ For Pi:
 ```bash
 # Reference
 pi -e ./my-extension.ts
-
-# pi_agent_rust
-rust-pi -e ./my-extension.ts
 
 # pi-rust (yannelli)
 pi-rust -e ./my-extension.ts
@@ -338,8 +255,6 @@ Check the plugin’s hooks, tools, commands, and config presets against the refe
 ## 7. Sources
 
 - Pi reference: <https://github.com/earendil-works/pi>
-- `pi_agent_rust` compatibility matrix: <https://github.com/Dicklesworthstone/pi_agent_rust/blob/main/docs/ext-compat.md>
-- `pi_agent_rust` extension architecture: <https://github.com/Dicklesworthstone/pi_agent_rust/blob/main/docs/extension-architecture.md>
 - `oh-my-pi` extension docs: <https://github.com/can1357/oh-my-pi/blob/main/docs/extensions.md>
 - `oh-my-pi` loading/compat: <https://github.com/can1357/oh-my-pi/blob/main/docs/extension-loading.md>
 - `PI-Desktop`: <https://github.com/vastsa/PI-Desktop>

@@ -38,7 +38,7 @@ A custom plugin API scores low on ABI even if it is well designed. A TypeScript 
 
 ### 1.3 Evidence hierarchy
 
-1. **Independent corpus / parity harness** (e.g. `pi_agent_rust` 205/223; `OpenCode-Rust` 274 cassettes, 42 TUI scenarios).
+1. **Independent corpus / parity harness** (e.g. `pi-rust` daily parity report; `OpenCode-Rust` 274 cassettes, 42 TUI scenarios).
 2. **Reproducible self-check by the project** (e.g. flagship plugin self-check).
 3. **Code inspection** of import rewriting, runtime shims, and discovery paths.
 4. **README claims** with no artifact.

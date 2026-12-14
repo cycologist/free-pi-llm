@@ -11,16 +11,6 @@
       ]
     },
     {
-      "id": "pi_agent_rust",
-      "repo": "Dicklesworthstone/pi_agent_rust",
-      "family": "pi",
-      "role": "candidate",
-      "extra_docs": [
-        "docs/ext-compat.md",
-        "docs/extension-architecture.md"
-      ]
-    },
-    {
       "id": "pi-rust",
       "repo": "yannelli/pi-rust",
       "family": "pi",
