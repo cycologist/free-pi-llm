@@ -124,6 +124,9 @@ refuses to load (`provenance_mismatch`) — re-establish it with
 `rust-pi remove <pkg>` then `rust-pi install "npm:<pkg>@0.3.12"`. `scripts/mypi.sh`
 preflights that mismatch and prints the fix.
 
+Upstream request covering items 1–4 (drafted for `Dicklesworthstone/pi_agent_rust`):
+[upstream/rust-pi-context-paging-0.4.0.md](upstream/rust-pi-context-paging-0.4.0.md).
+
 **Why this one, not the most-starred fork:** at the 2026-12-11 snapshot
 `pi_agent_rust` had 2.1k stars and had been pushed that day (latest release
 v0.9.0, 2026-11-21). `oh-my-pi` has ~41k stars and a faster release cadence,
