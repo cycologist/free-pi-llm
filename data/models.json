@@ -564,6 +564,16 @@
         "download_gb": 52.2,
         "why": "Use Vulkan/GTT offload; if the iGPU driver refuses, fall back to GSQ-RCO IQ3_XXS or CPU."
       }
+    },
+    "nvidia_gpu": {
+      "nvidia_cuda_q8": {
+        "encoding": "unsloth-ud31",
+        "variant": "UD-Q8_K_XL",
+        "resident_gb": 62.3,
+        "download_gb": 62.3,
+        "ngl": 99,
+        "why": "Ample-VRAM NVIDIA CUDA profile: Q8_K_XL backbone split across all visible CUDA GPUs (~40.5 GB VRAM) and the Q8 Engram table resident in host RAM/page cache (~21.8 GB); lowest published KLD (0.0171). Needs >=48 GB total VRAM for comfortable 128K context."
+      }
     }
   },
   "hardware": [

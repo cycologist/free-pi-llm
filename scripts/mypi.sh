@@ -22,6 +22,7 @@ IGPU_DEV=""
 IGPU_NAME=""
 EGPU_DEV=""
 EGPU_NAME=""
+CUDA_LIVE=""
 
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -80,6 +81,21 @@ egpu_on_pci_bus() {
 		esac
 	done < <(lspci -Dnn 2>/dev/null || true)
 	return 1
+}
+
+detect_cuda_devices() {
+	CUDA_LIVE=""
+	[ -n "$LLAMA_LIST_BIN" ] && [ -x "$LLAMA_LIST_BIN" ] || return 0
+	local line dev name
+	while IFS= read -r line; do
+		case "$line" in *CUDA[0-9]*:*) ;; *) continue ;; esac
+		dev="${line%%:*}"
+		dev="${dev//[[:space:]]/}"
+		case "$dev" in CUDA[0-9]*) ;; *) continue ;; esac
+		name="${line#*: }"
+		name="${name%% (*}"
+		CUDA_LIVE="${CUDA_LIVE:+$CUDA_LIVE, }$dev${name:+ ($name)}"
+	done < <(list_devices)
 }
 
 detect_vulkan_pair() {
@@ -143,9 +159,17 @@ if healthy; then
 	fi
 else
 	# Detection is intentionally deferred until the server is known to be down.
-	detect_vulkan_pair
+	detect_cuda_devices
+	if [ -n "$CUDA_LIVE" ]; then
+		printf 'Detected NVIDIA CUDA devices: %s.\n' "$CUDA_LIVE"
+	else
+		detect_vulkan_pair
+	fi
 	if ask_yes "Start the local model server?" y; then
-		if [ -n "$IGPU_DEV" ] && [ -n "$EGPU_DEV" ]; then
+		if [ -n "$CUDA_LIVE" ]; then
+			# runtime.sh auto-selects all CUDA devices with a memory-proportional split.
+			"$RUNTIME" select auto --quiet
+		elif [ -n "$IGPU_DEV" ] && [ -n "$EGPU_DEV" ]; then
 			printf 'Detected iGPU %s%s and eGPU %s%s.\n' \
 				"$IGPU_DEV" "${IGPU_NAME:+ ($IGPU_NAME)}" \
 				"$EGPU_DEV" "${EGPU_NAME:+ ($EGPU_NAME)}"

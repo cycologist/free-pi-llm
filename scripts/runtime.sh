@@ -9,7 +9,7 @@
 # providers stay in models.json, so switching does not destroy the other path.
 set -euo pipefail
 
-VERSION="1.1.0"
+VERSION="1.2.0"
 DATA_DIR="${FREE_PI_DATA:-$HOME/.local/share/free-pi-llm}"
 LOG_FILE="$DATA_DIR/server-active.log"
 PID_FILE="$DATA_DIR/server-active.pid"
@@ -58,8 +58,8 @@ Options:
   --data-dir DIR       runtime data directory (default: ~/.local/share/free-pi-llm)
   --llama-port N       llama.cpp port (default: 8080)
   --shifter-port N     Shifter port (default: 8081)
-  --device LIST        llama.cpp Vulkan devices, e.g. Vulkan0 or Vulkan0,Vulkan1
-  --tensor-split LIST  layer proportions for multiple devices, e.g. 6,1
+  --device LIST        llama.cpp devices, e.g. CUDA0,CUDA1 or Vulkan0,Vulkan1
+  --tensor-split LIST  layer proportions for multiple devices, e.g. 1,2 or 6,1
   --split-mode MODE    layer (default), row, tensor, or none
   --main-gpu N         main Vulkan device index
   --runtime NAME       select/override runtime for run
@@ -75,6 +75,7 @@ Options:
   -h, --help           this help
 
 Auto rule:
+  * NVIDIA CUDA devices detected -> llama.cpp CUDA, all GPUs with auto split
   * eGPU / second discrete GPU detected -> llama.cpp Vulkan
   * with iGPU + eGPU, both are used with an automatic layer split
   * integrated 780M only -> Shifter when installed, otherwise llama.cpp
@@ -89,6 +90,7 @@ Examples:
   ./scripts/runtime.sh run
   ./scripts/runtime.sh run --agent pi-rust
   ./scripts/runtime.sh run --agent pi-rust -- --no-session
+  ./scripts/runtime.sh select llamacpp --device CUDA0,CUDA1
   ./scripts/runtime.sh select llamacpp --device Vulkan0
   ./scripts/runtime.sh select llamacpp --device Vulkan0,Vulkan1 --tensor-split 6,1
   ./scripts/runtime.sh stop
@@ -155,6 +157,29 @@ HAS_IGPU="0"
 HAS_EGPU="0"
 IGPU_VULKAN=""
 EGPU_VULKAN=""
+HAS_NVIDIA="0"
+HAS_CUDA="0"
+CUDA_DEVICES=""
+CUDA_DEVICE_MIB=""
+
+detect_cuda_devices() {
+  [ "${FREE_PI_IGNORE_EGPU:-0}" = "1" ] && return 0
+  [ "$(uname -s)" = "Linux" ] || return 0
+  have nvidia-smi && HAS_NVIDIA="1"
+  local bin out dev mib
+  bin="${LLAMA_SERVER_BIN:-}"
+  [ -n "$bin" ] || bin="$(command -v llama-server 2>/dev/null || true)"
+  [ -n "$bin" ] && [ -x "$bin" ] || return 0
+  out="$(run_with_timeout 8 "$bin" --list-devices 2>/dev/null || true)"
+  while read -r dev mib; do
+    [ -n "$dev" ] || continue
+    case "$dev" in CUDA[0-9]*) ;; *) continue ;; esac
+    CUDA_DEVICES="${CUDA_DEVICES:+$CUDA_DEVICES,}$dev"
+    CUDA_DEVICE_MIB="${CUDA_DEVICE_MIB:+$CUDA_DEVICE_MIB,}$mib"
+    HAS_CUDA="1"
+  done < <(printf '%s\n' "$out" | sed -nE 's/^[[:space:]]*(CUDA[0-9]+):.*\(([0-9]+) MiB,.*/\1 \2/p')
+  if [ "$HAS_CUDA" = "1" ]; then HAS_NVIDIA="1"; fi
+}
 
 detect_gpu() {
   [ "${FREE_PI_IGNORE_EGPU:-0}" = "1" ] && return 0
@@ -198,11 +223,12 @@ detect_vulkan_devices() {
 
 detect_gpu
 detect_vulkan_devices
+detect_cuda_devices
 
 effective_runtime() {
   case "${1:-auto}" in
     auto)
-      if [ "$HAS_EGPU" = "1" ]; then printf 'llamacpp'
+      if [ "$HAS_CUDA" = "1" ] || [ "$HAS_EGPU" = "1" ]; then printf 'llamacpp'
       elif [ -x "$SHIFTER_START" ]; then printf 'shifter'
       else printf 'llamacpp'
       fi
@@ -232,6 +258,8 @@ runtime_settings() {
 device_for_llama() {
   if [ -n "$FREE_PI_LLAMA_DEVICE" ]; then
     printf '%s' "$FREE_PI_LLAMA_DEVICE"
+  elif [ "$HAS_CUDA" = "1" ] && [ -n "$CUDA_DEVICES" ]; then
+    printf '%s' "$CUDA_DEVICES"
   elif [ -n "$IGPU_VULKAN" ] && [ -n "$EGPU_VULKAN" ]; then
     printf '%s,%s' "$IGPU_VULKAN" "$EGPU_VULKAN"
   elif [ -n "$EGPU_VULKAN" ]; then
@@ -242,19 +270,26 @@ device_for_llama() {
 }
 
 auto_tensor_split() {
-  local bin out igpu_mib egpu_mib ratio
-  [ -n "$IGPU_VULKAN" ] && [ -n "$EGPU_VULKAN" ] || return 0
+  local device="$1" bin out mibs="" d mib count
+  case "$device" in *,*) ;; *) return 0 ;; esac
   bin="${LLAMA_SERVER_BIN:-}"
   [ -n "$bin" ] || bin="$(command -v llama-server 2>/dev/null || true)"
   [ -n "$bin" ] && [ -x "$bin" ] || return 0
   out="$(run_with_timeout 8 "$bin" --list-devices 2>/dev/null || true)"
-  igpu_mib="$(printf '%s\n' "$out" | sed -nE "s/^[[:space:]]*${IGPU_VULKAN}:.*\(([0-9]+) MiB,.*/\1/p" | head -1)"
-  egpu_mib="$(printf '%s\n' "$out" | sed -nE "s/^[[:space:]]*${EGPU_VULKAN}:.*\(([0-9]+) MiB,.*/\1/p" | head -1)"
-  case "$igpu_mib:$egpu_mib" in *[!0-9:]*|:|*:|:*) return 0 ;; esac
-  [ "$igpu_mib" -gt 0 ] && [ "$egpu_mib" -gt 0 ] || return 0
-  ratio=$((igpu_mib / egpu_mib))
-  [ "$ratio" -ge 1 ] || ratio=1
-  printf '%s,1' "$ratio"
+  local old_ifs="$IFS"
+  IFS=','
+  for d in $device; do
+    d="${d//[[:space:]]/}"
+    [ -n "$d" ] || continue
+    mib="$(printf '%s\n' "$out" | sed -nE "s/^[[:space:]]*${d}:.*\(([0-9]+) MiB,.*/\1/p" | head -1)"
+    case "$mib" in ''|*[!0-9]*) IFS="$old_ifs"; return 0 ;; esac
+    [ "$mib" -gt 0 ] || { IFS="$old_ifs"; return 0; }
+    mibs="${mibs:+$mibs }$mib"
+  done
+  IFS="$old_ifs"
+  count="$(printf '%s\n' $mibs | wc -l | tr -d ' ')"
+  [ "$count" -ge 2 ] || return 0
+  printf '%s\n' $mibs | awk 'BEGIN{mn=1e18} {a[NR]=$1; if ($1<mn) mn=$1} END{r=""; for(i=1;i<=NR;i++){v=int(a[i]/mn+0.5); if(v<1)v=1; r=r (i>1?",":"") v}; printf "%s", r}'
 }
 
 llama_list_bin() {
@@ -270,16 +305,24 @@ live_vulkan_indices() {
   bin="$(llama_list_bin)" || true
   [ -n "$bin" ] || return 0
   out="$(run_with_timeout 8 "$bin" --list-devices 2>/dev/null || true)"
-  printf '%s\n' "$out" | sed -nE 's/^[[:space:]]*(Vulkan[0-9]+):.*$/\1/p'
+  printf '%s\n' "$out" | sed -nE 's/^[[:space:]]*((Vulkan|CUDA)[0-9]+):.*$/\1/p'
 }
 
 # Drop device indices that are not enumerated. Prints the remaining comma list.
 prune_llama_devices() {
-  local list="$1" live kept="" removed="" dev
+  local list="$1" live kept="" removed="" dev first family
   [ -n "$list" ] || return 0
   live="$(live_vulkan_indices | tr '\n' ' ')"
   # No enumeration (old llama.cpp without --list-devices): keep the list as-is.
   [ -n "${live// /}" ] || { printf '%s' "$list"; return 0; }
+  # Only prune against devices of the same backend family (CUDA vs Vulkan).
+  first="${list%%,*}"
+  first="${first//[[:space:]]/}"
+  family="$(printf '%s' "$first" | sed -E 's/[0-9]+$//')"
+  case "$live" in
+    *"${family}"[0-9]*) ;;
+    *) printf '%s' "$list"; return 0 ;;
+  esac
   local IFS=','
   for dev in $list; do
     dev="${dev//[[:space:]]/}"
@@ -291,7 +334,7 @@ prune_llama_devices() {
   done
   unset IFS
   if [ -n "$removed" ] && [ "${PRUNE_QUIET:-0}" != "1" ]; then
-    warn "ignoring Vulkan device(s) not enumerated now: $removed (eGPU powered off or detached?)"
+    warn "ignoring device(s) not enumerated now: $removed (eGPU/GPU powered off or detached?)"
   fi
   printf '%s' "$kept"
 }
@@ -311,8 +354,10 @@ tensor_split_for_llama() {
     printf '%s' "$FREE_PI_LLAMA_TENSOR_SPLIT"
     return 0
   fi
-  split="$(auto_tensor_split)"
-  [ -n "$split" ] || split="6,1"
+  split="$(auto_tensor_split "$device")"
+  if [ -z "$split" ]; then
+    case "$device" in CUDA*) split="1,1" ;; *) split="6,1" ;; esac
+  fi
   printf '%s' "$split"
 }
 
@@ -333,8 +378,8 @@ write_env() {
     mode="${FREE_PI_LLAMA_SPLIT_MODE:-layer}"
     main="${FREE_PI_LLAMA_MAIN_GPU:-}"
   fi
-  if [ "$resolved" = "llamacpp" ] && [ "$HAS_EGPU" = "1" ] && [ -z "$device" ]; then
-    warn "eGPU detected but no Vulkan device index; set FREE_PI_LLAMA_DEVICE=VulkanN to choose devices explicitly"
+  if [ "$resolved" = "llamacpp" ] && [ "$HAS_EGPU" = "1" ] && [ "$HAS_CUDA" != "1" ] && [ -z "$device" ]; then
+    warn "eGPU detected but no GPU device index; set FREE_PI_LLAMA_DEVICE=CUDA0 or VulkanN to choose devices explicitly"
   fi
   if [ "$DRY_RUN" = "1" ]; then
     say "would select: $requested (resolved: $resolved)"
@@ -362,6 +407,9 @@ write_env() {
     printf 'export FREE_PI_START_SCRIPT="%s"\n' "$start"
     printf 'export FREE_PI_EGPU="%s"\n' "$HAS_EGPU"
     printf 'export FREE_PI_IGPU="%s"\n' "$HAS_IGPU"
+    printf 'export FREE_PI_NVIDIA="%s"\n' "$HAS_NVIDIA"
+    printf 'export FREE_PI_CUDA="%s"\n' "$HAS_CUDA"
+    printf 'export FREE_PI_CUDA_DEVICES="%s"\n' "$CUDA_DEVICES"
     printf 'export FREE_PI_LLAMA_DEVICE_EXPLICIT="%s"\n' "$explicit"
     [ -n "$device" ] && printf 'export LLAMA_DEVICE="%s"\n' "$device"
     [ -n "$split" ] && printf 'export LLAMA_TENSOR_SPLIT="%s"\n' "$split"
@@ -558,6 +606,8 @@ case "$ACTION" in
     say "effective:  $EFF"
     say "iGPU:       ${IGPU_NAME:-not detected}"
     say "eGPU:       ${EGPU_NAME:-not detected}"
+    say "NVIDIA:     $([ "$HAS_NVIDIA" = "1" ] && echo yes || echo not detected)"
+    [ -n "$CUDA_DEVICES" ] && say "CUDA:       $CUDA_DEVICES"
     [ -n "$IGPU_VULKAN" ] && say "iGPU Vulkan:$IGPU_VULKAN"
     [ -n "$EGPU_VULKAN" ] && say "eGPU Vulkan:$EGPU_VULKAN"
     say "llama.cpp:  $([ -x "$LLAMA_START" ] && echo yes || echo no) ($LLAMA_START)"

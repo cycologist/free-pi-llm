@@ -105,6 +105,7 @@ class DataContract(unittest.TestCase):
         self.assertIn("pi-rust", result.stdout)
         self.assertNotIn("rust-pi", result.stdout)
         self.assertIn("Engram-upgrade combos", result.stdout)
+        self.assertIn("nvidia", result.stdout)
 
     def test_install_engram_upgrade_sizes_and_external_shard(self) -> None:
         cases = (("safe32", "42.2"), ("balanced32", "46.4"), ("q5_64", "49.6"))
@@ -149,6 +150,24 @@ class DataContract(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("Model already present; skipping download", result.stdout)
             self.assertNotIn("hf download", result.stdout)
+
+    def test_install_nvidia_profile_dry_run(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            env = os.environ.copy()
+            env["HOME"] = tmp
+            result = subprocess.run(
+                [
+                    "bash", str(ROOT / "scripts" / "install.sh"),
+                    "--dry-run", "--profile", "nvidia", "--with-pi-rust",
+                    "--model-dir", str(Path(tmp) / "models"),
+                    "--no-config", "--skip-llama",
+                ],
+                capture_output=True, text=True, check=False, env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Download: 62.3 GB", result.stdout)
+            self.assertIn("Q8_K_XL", result.stdout)
+            self.assertIn("131072", result.stdout)
 
     @unittest.skipUnless(sys.platform.startswith("linux"), "AMD GTT check is Linux-only")
     def test_amd_uma_check_is_read_only(self) -> None:

@@ -111,6 +111,32 @@ The Engram on SSD does **not** count against the resident budget, but the page c
 | Mac MLX, max | oQ8e | 8-bit SSD offload | 39.0 GB | 62.1 GB | Highest Apple-only quality. |
 | **Framework AMD** | **UD‑Q6_K_XL** | Q8_0 bundled | 30.5 GB | 52.2 GB | Use Vulkan/GTT; fall back to GSQ if the driver refuses. |
 
+### NVIDIA multi-GPU workstation (CUDA, ample VRAM)
+
+| VRAM | Profile | Model | Resident | Download | Why |
+|---|---|---|---|---:|---:|
+| 48–64 GB total | `nvidia` | Unsloth `UD-Q8_K_XL` + Q8 Engram | 40.5 GB GPU + 21.8 GB host RAM | 62.3 GB | Fits with room for 128K context; llama.cpp keeps the Engram/PLE table on the host. |
+| 64 GB+ total (e.g. 24 GB + 48 GB) | **`nvidia`** | **Unsloth `UD-Q8_K_XL` + Q8 Engram in host RAM** | **40.5 GB GPU + 21.8 GB host RAM** | **62.3 GB** | Q8 backbone split across CUDA devices (auto memory-proportional split); lowest KLD (0.0171). |
+
+```bash
+# Detects CUDA devices, installs CUDA llama.cpp if needed, Q8_K_XL, pi + pi-rust
+./scripts/install.sh --profile nvidia --with-pi-rust --yes
+./scripts/runtime.sh status     # CUDA0, CUDA1, auto split (e.g. 1,2)
+./scripts/runtime.sh start
+./scripts/runtime.sh run              # pi
+./scripts/runtime.sh run --agent pi-rust
+```
+
+`--profile auto` selects `nvidia` when `nvidia-smi` reports at least 48 GB total
+VRAM. The Q8 backbone is split across all CUDA GPUs with a memory-proportional
+tensor split (for a 24 GB + 48 GB pair: `CUDA0,CUDA1` with split `1,2`). The
+Q8 Engram/PLE table stays on the host (llama.cpp's input layer is always CPU),
+with `--lazy-mode off` keeping it resident in host RAM/page cache for speed.
+Both `pi` and `pi-rust` read the same `~/.pi/agent/models.json` provider
+(`llamacpp`) and the shared context-paging 0.4.0 extension. To override the
+automatic split: `./scripts/runtime.sh select llamacpp --device CUDA0,CUDA1
+--tensor-split 1,2`.
+
 ### 96 GB Framework 13 AMD
 
 | Stack | Model | Resident | Download | Why |

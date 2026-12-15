@@ -7,7 +7,7 @@
 # Bash 3.2 compatible (macOS default). No associative arrays.
 set -euo pipefail
 
-VERSION="1.2.0"
+VERSION="1.3.0"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DATA_DIR="${HOME}/.local/share/free-pi-llm"
 BIN_DIR="${HOME}/.local/bin"
@@ -17,6 +17,7 @@ ENV_SCRIPT="${DATA_DIR}/env.sh"
 MODEL_ALIAS="qwen4-35b-a3b"
 PORT="8080"
 CONTEXT="32768"
+CONTEXT_GIVEN="0"
 AGENT="pi"
 PROFILE="auto"
 RUNTIME="llama.cpp"
@@ -50,6 +51,8 @@ M_RESIDENT=""
 M_DOWNLOAD=""
 M_ENGRAAM=""
 M_EXTERNAL_ENGRAM="0"
+M_ENGRAAM_CPU="1"
+M_LAZY_MODE="on"
 M_MTP="1"
 M_NOTES=""
 
@@ -91,14 +94,14 @@ Options:
                       opencode_rust, opencode
   --with-pi-rust      also install yannelli/pi-rust as 'pi-rust'
   --profile NAME      auto (default), safe32, balanced32, max32, amd32, gsq,
-                      safe64, max64, mac32, mac64
+                      safe64, max64, nvidia, mac32, mac64
   --runtime NAME      llama.cpp (default) or mlx (Apple Silicon, 64 GB+)
   --engram NAME       bundled (default), q8, q5, iq4, bf16
                       q8 is the highest useful precision; bf16 adds 19.2 GB
                       with no measured quality gain over q8
   --model-dir DIR     default: ~/.local/share/free-pi-llm/models
   --port N            default: 8080
-  --context N         default: 32768
+  --context N         default: 32768 (131072 for the nvidia profile)
   --cpu               force CPU-only (llama.cpp -ngl 0)
   --no-model          install tooling/agent only
   --no-config         do not write the agent models.json
@@ -120,6 +123,9 @@ Profiles:
   safe64      Unsloth UD-Q6_K_XL (30.5 GB resident, 52.2 GB download)
   q5_64       Unsloth UD-Q5_K_XL (27.8 GB resident, 43.2 GB download)
   max64       Unsloth UD-Q8_K_XL (40.5 GB resident, 62.3 GB download)
+  nvidia      Unsloth UD-Q8_K_XL on NVIDIA CUDA; Q8 backbone on all GPUs,
+              Engram table resident in host RAM/page cache (62.3 GB total
+              weights; needs >= 48 GB total VRAM, 64 GB+ preferred)
   mac32       same as safe32
   mac64       same as safe64
 
@@ -142,7 +148,7 @@ while [ "$#" -gt 0 ]; do
     --engram) ENGRAM="${2:-}"; shift 2 ;;
     --model-dir) MODEL_DIR="${2:-}"; shift 2 ;;
     --port) PORT="${2:-}"; shift 2 ;;
-    --context) CONTEXT="${2:-}"; shift 2 ;;
+    --context) CONTEXT="${2:-}"; CONTEXT_GIVEN="1"; shift 2 ;;
     --cpu) NGL="0"; shift ;;
     --no-model) NO_MODEL="1"; shift ;;
     --no-config) NO_CONFIG="1"; shift ;;
@@ -198,12 +204,42 @@ detect_platform() {
   PLATFORM="${OS}-${ARCH}"
   APPLE="0"
   AMD7040="0"
+  HAS_NVIDIA="0"
+  NVIDIA_VRAM_GB="0"
+  NVIDIA_DISPLAY="not detected"
   if [ "$OS" = "Darwin" ] && [ "$ARCH" = "arm64" ]; then
     APPLE="1"
   fi
   if [ "$OS" = "Linux" ]; then
     if have lscpu && lscpu 2>/dev/null | grep -qiE '7840U|7640U|7040|Radeon 780M'; then
       AMD7040="1"
+    fi
+  fi
+}
+
+detect_nvidia() {
+  HAS_NVIDIA="0"
+  NVIDIA_VRAM_GB="0"
+  NVIDIA_DISPLAY="not detected"
+  local names mibs mib sum=0 total_gb name
+  if have nvidia-smi; then
+    names=""
+    while IFS='|' read -r name mib; do
+      [ -n "$mib" ] || continue
+      case "$mib" in *[!0-9]*) continue ;; esac
+      sum=$((sum + mib))
+      names="${names:+$names + }${name}"
+    done < <(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounits 2>/dev/null | awk -F',' '{gsub(/^ +| +$/, "", $1); gsub(/^ +| +$/, "", $2); print $1 "|" $2}')
+    if [ "$sum" -gt 0 ]; then
+      HAS_NVIDIA="1"
+      NVIDIA_VRAM_GB=$(((sum + 1023) / 1024))
+      NVIDIA_DISPLAY="${names} (${NVIDIA_VRAM_GB} GB total VRAM)"
+    fi
+  fi
+  if [ "$HAS_NVIDIA" = "0" ] && [ "$(uname -s)" = "Linux" ] && have lspci; then
+    if lspci -Dnn 2>/dev/null | grep -qiE '10de:'; then
+      HAS_NVIDIA="1"
+      NVIDIA_DISPLAY="NVIDIA GPU detected (VRAM unknown)"
     fi
   fi
 }
@@ -259,7 +295,7 @@ disk_free_gb() {
 select_model() {
   M_REPO=""; M_SUBDIR=""; M_VARIANT=""; M_MAIN_REL=""; M_PLE_REL=""
   M_INC1=""; M_INC2=""; M_INC3=""; M_EXCLUDE=""; M_RESIDENT=""; M_DOWNLOAD=""
-  M_ENGRAAM=""; M_EXTERNAL_ENGRAM="0"; M_MTP="1"; M_NOTES=""
+  M_ENGRAAM=""; M_EXTERNAL_ENGRAM="0"; M_ENGRAAM_CPU="1"; M_LAZY_MODE="on"; M_MTP="1"; M_NOTES=""
 
   case "$PROFILE" in
     safe32|mac32)
@@ -302,6 +338,15 @@ select_model() {
       M_RESIDENT="40.5"; M_DOWNLOAD="62.3"; M_ENGRAAM="Q8_0 21.76 GB (bundled)"
       M_NOTES="Lowest KLD in the published GGUF table; 64 GB with the Engram on SSD."
       ;;
+    nvidia|nvidia_q8|nvidia_q8_k_xl)
+      M_REPO="unsloth/Qwen4-35B-A3B-GGUF"; M_SUBDIR="Qwen4-35B-A3B-GGUF"
+      M_VARIANT="UD-Q8_K_XL"
+      M_MAIN_REL="UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf"
+      M_INC1="UD-Q8_K_XL/*"; M_INC3="mmproj-BF16.gguf"
+      M_RESIDENT="62.3"; M_DOWNLOAD="62.3"; M_ENGRAAM="Q8_0 21.76 GB (bundled, host page cache)"
+      M_LAZY_MODE="off"
+      M_NOTES="NVIDIA CUDA profile: lowest KLD (0.0171), Q8_K_XL backbone on GPU across CUDA devices, Q8 Engram resident in host RAM."
+      ;;
     amd32|gsq)
       M_REPO="ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF"; M_SUBDIR="Qwen4-35B-A3B-GSQ-RCO-GGUF"
       M_VARIANT="IQ3_XXS"
@@ -313,6 +358,10 @@ select_model() {
       ;;
     *) die "unknown profile: $PROFILE" ;;
   esac
+
+  if [ "$PROFILE" = "nvidia" ] || [ "$PROFILE" = "nvidia_q8" ] || [ "$PROFILE" = "nvidia_q8_k_xl" ]; then
+    M_ENGRAAM_CPU="0"
+  fi
 
   M_DIR="${MODEL_DIR}/${M_SUBDIR}"
   M_MAIN="${M_DIR}/${M_MAIN_REL}"
@@ -364,7 +413,9 @@ choose_profile() {
   if [ "$PROFILE" != "auto" ]; then
     return
   fi
-  if [ "$RAM_GB" -ge 64 ]; then
+  if [ "$HAS_NVIDIA" = "1" ] && [ "$NVIDIA_VRAM_GB" -ge 48 ]; then
+    PROFILE="nvidia"
+  elif [ "$RAM_GB" -ge 64 ]; then
     if [ "$APPLE" = "1" ]; then PROFILE="safe64"; else PROFILE="safe64"; fi
   elif [ "$RAM_GB" -ge 32 ]; then
     if [ "$AMD7040" = "1" ]; then PROFILE="amd32"; else PROFILE="safe32"; fi
@@ -401,23 +452,41 @@ install_hf() {
 }
 
 llama_supports_qwen4() {
+  local bin="$1" f
+  [ -x "$bin" ] || return 1
+  for f in "$bin" $(ldd "$bin" 2>/dev/null | awk '/=> \// {print $3} /^\// {print $1}'); do
+    [ -r "$f" ] || continue
+    if grep -aqE '(^|[^[:alnum:]_])qwen4([^[:alnum:]_]|$)' "$f" 2>/dev/null; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+llama_has_cuda() {
   local bin="$1"
   [ -x "$bin" ] || return 1
-  if have strings; then
-    strings "$bin" 2>/dev/null | grep -qx 'qwen4'
-  else
-    tr '\0' '\n' < "$bin" 2>/dev/null | grep -qx 'qwen4'
-  fi
+  "$bin" --list-devices 2>/dev/null | grep -q 'CUDA[0-9]'
 }
 
 install_llama() {
   if have llama-server && [ "$FORCE" = "0" ]; then
     LLAMA_SERVER="$(command -v llama-server)"
     if llama_supports_qwen4 "$LLAMA_SERVER"; then
-      return
+      case "$PROFILE" in
+        nvidia|nvidia_q8|nvidia_q8_k_xl)
+          if llama_has_cuda "$LLAMA_SERVER"; then
+            return
+          fi
+          warn "existing llama-server lacks CUDA devices: $LLAMA_SERVER"
+          warn "building current llama.cpp with CUDA from source; this may take several minutes"
+          ;;
+        *) return ;;
+      esac
+    else
+      warn "existing llama-server lacks Qwen4 tokenizer support: $LLAMA_SERVER"
+      warn "building current llama.cpp from source; this may take several minutes"
     fi
-    warn "existing llama-server lacks Qwen4 tokenizer support: $LLAMA_SERVER"
-    warn "building current llama.cpp from source; this may take several minutes"
   fi
   [ "$SKIP_LLAMA" = "1" ] && { warn "--skip-llama set; assuming llama-server is on PATH"; LLAMA_SERVER="$(command -v llama-server || echo llama-server)"; return; }
 
@@ -438,8 +507,14 @@ install_llama() {
     run git -C "$SRC" pull --ff-only
   fi
 
+  CUDA="OFF"
   VULKAN="OFF"
-  if [ "$(uname -s)" = "Linux" ] && [ "$NGL" != "0" ]; then
+  if [ "$NGL" != "0" ] && [ "$HAS_NVIDIA" = "1" ] && [ "$(uname -s)" != "Darwin" ]; then
+    CUDA="ON"
+    if ! have nvcc; then
+      die "NVIDIA profile/build requires nvcc (CUDA toolkit); install cuda or use --cpu"
+    fi
+  elif [ "$(uname -s)" = "Linux" ] && [ "$NGL" != "0" ]; then
     VULKAN="ON"
     if ! have glslc; then
       warn "glslc not found; Vulkan build may fail. Install shaderc/glslang-tools or use --cpu."
@@ -451,7 +526,14 @@ install_llama() {
       die "SPIRV headers not found; install spirv-headers (Arch) or spirv-headers (Fedora/Debian) and retry"
     fi
   fi
-  run cmake -S "$SRC" -B "$SRC/build" -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN="$VULKAN" -DGGML_NATIVE=ON
+  CMAKE_EXTRA=()
+  if [ "$CUDA" = "ON" ]; then
+    CMAKE_EXTRA=(-DGGML_CUDA=ON -DCMAKE_CUDA_COMPILER="$(command -v nvcc)")
+    if cmake --help 2>/dev/null | grep -q 'CMAKE_CUDA_ARCHITECTURES'; then
+      CMAKE_EXTRA+=(-DCMAKE_CUDA_ARCHITECTURES=native)
+    fi
+  fi
+  run cmake -S "$SRC" -B "$SRC/build" -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN="$VULKAN" -DGGML_NATIVE=ON "${CMAKE_EXTRA[@]}"
   run cmake --build "$SRC/build" --config Release -j"$( (have nproc && nproc) || sysctl -n hw.ncpu 2>/dev/null || echo 4 )"
   run mkdir -p "$BIN_DIR"
   run install -m755 "$SRC/build/bin/llama-server" "$BIN_DIR/llama-server"
@@ -827,6 +909,8 @@ export FREE_PI_PROFILE="${PROFILE}"
 export SHIFTER_BASE_URL="http://127.0.0.1:${SHIFTER_PORT}/v1"
 export SHIFTER_MODEL_ID="${MODEL_ALIAS}-shifter"
 export SHIFTER_START_SCRIPT="${DATA_DIR}/start-shifter.sh"
+export FREE_PI_NVIDIA="${HAS_NVIDIA}"
+export FREE_PI_NVIDIA_VRAM_GB="${NVIDIA_VRAM_GB}"
 EOF
 }
 
@@ -908,6 +992,8 @@ ALIAS="${MODEL_ALIAS}"
 PORT="\${PORT:-${PORT}}"
 CTX="\${CTX:-${CONTEXT}}"
 NGL="\${NGL:-${NGL}}"
+ENGRAAM_CPU="\${LLAMA_ENGRAAM_CPU:-${M_ENGRAAM_CPU}}"
+LAZY_MODE="\${LLAMA_LAZY_MODE:-${M_LAZY_MODE}}"
 MTP="\${MTP:-${M_MTP}}"
 LLAMA_TENSOR_SPLIT="\${LLAMA_TENSOR_SPLIT:-}"
 LLAMA_SPLIT_MODE="\${LLAMA_SPLIT_MODE:-layer}"
@@ -917,10 +1003,10 @@ DEFAULT_LLAMA="${LLAMA_SERVER:-llama-server}"
 LLAMA="\${LLAMA_SERVER_BIN:-\$DEFAULT_LLAMA}"
 
 args=(-m "\$MODEL" --alias "\$ALIAS" --host 127.0.0.1 --port "\$PORT"
-  -c "\$CTX" -ngl "\$NGL" -fa on --jinja --parallel 1
-  -ot per_layer_token_embd=CPU)
+  -c "\$CTX" -ngl "\$NGL" -fa on --jinja --parallel 1)
+if [ "\$ENGRAAM_CPU" = "1" ]; then args+=(-ot per_layer_token_embd=CPU); fi
 if [ "${LLAMA_DEFER_PLE}" = "1" ]; then args+=(--defer-ple); fi
-if [ "${LLAMA_OLD_LOAD_MODE}" = "1" ]; then args+=(--load-mode mmap --lazy-mode on); fi
+if [ "${LLAMA_OLD_LOAD_MODE}" = "1" ]; then args+=(--load-mode mmap --lazy-mode "\$LAZY_MODE"); fi
 if [ -n "\$PLE" ]; then args+=("${LLAMA_SHARD_FLAG}" "\$PLE"); fi
 if [ -n "\$MMPROJ" ]; then args+=(--mmproj "\$MMPROJ"); fi
 if [ -n "\${LLAMA_DEVICE:-}" ] && [ "\$LLAMA_HAS_DEVICE" = "1" ]; then
@@ -959,12 +1045,14 @@ print_summary() {
 Installed: ${AGENT_LABEL} + ${RUNTIME}
 Profile:   ${PROFILE}
 Model:     ${M_MAIN}
-Resident:  ${M_RESIDENT} GB (Engram on SSD)
+Resident:  ${M_RESIDENT} GB ($(case "$PROFILE" in nvidia*) echo "backbone on GPU + Q8 Engram in host RAM" ;; *) echo "Engram on SSD" ;; esac))
 Download:  ${M_DOWNLOAD} GB
+Context:   ${CONTEXT}
 Engram:    ${M_ENGRAAM}
 Notes:     ${M_NOTES}
 Pi:        ${PI_SUMMARY}
 
+NVIDIA:    ${NVIDIA_DISPLAY:-not detected}
 Model files (persistent; NOT re-downloaded on restart):
   ${MODEL_DIR}
   llama.cpp: ${M_DIR}
@@ -1015,9 +1103,11 @@ EOF
 main() {
   detect_platform
   detect_ram
+  detect_nvidia
   say "free-pi-llm ${VERSION}"
   say "Platform: ${PLATFORM} · RAM: ${RAM_DISPLAY} · Agent: ${AGENT_LABEL} · Runtime: ${RUNTIME}"
   [ "$AMD7040" = "1" ] && say "Detected Framework 13 AMD 7040 / Radeon 780M"
+  [ "$HAS_NVIDIA" = "1" ] && say "Detected NVIDIA: ${NVIDIA_DISPLAY}"
 
   if [ "$WITH_SHIFTER" = "1" ]; then
     [ "$AMD7040" = "1" ] || die "--with-shifter needs an AMD 7040 / Radeon 780M"
@@ -1035,6 +1125,22 @@ main() {
     case "$PROFILE" in
       safe64|q5_64|max64)
         [ "$RAM_GB" -ge 64 ] || die "profile $PROFILE needs 64 GB; detected ${RAM_GB} GB (use safe32/amd32)" ;;
+      nvidia|nvidia_q8|nvidia_q8_k_xl)
+        if [ "$HAS_NVIDIA" != "1" ]; then
+          if [ "$DRY_RUN" = "1" ]; then
+            warn "nvidia profile requested but no NVIDIA GPU detected (dry-run continues)"
+          else
+            die "profile $PROFILE needs an NVIDIA GPU with CUDA; none detected (use safe64/max64)"
+          fi
+        elif [ "$NVIDIA_VRAM_GB" -gt 0 ] && [ "$NVIDIA_VRAM_GB" -lt 44 ]; then
+          if [ "$DRY_RUN" = "1" ]; then
+            warn "nvidia profile needs about 64 GB total VRAM; detected ${NVIDIA_VRAM_GB} GB (dry-run continues)"
+          else
+            die "profile $PROFILE needs about 64 GB total VRAM to keep the Q8 Engram on GPU; detected ${NVIDIA_VRAM_GB} GB (use safe64 or max64 with --engram q8)"
+          fi
+        fi
+        if [ "$CONTEXT_GIVEN" = "0" ]; then CONTEXT="131072"; fi
+        ;;
     esac
     select_model
   fi

@@ -15,6 +15,25 @@ Rust agent:        ~/.local/share/free-pi-llm/pi-rust/bin/pi (yannelli/pi-rust r
 Rust agent cmd:    ~/.local/bin/pi-rust -> ~/.local/share/free-pi-llm/pi-rust/bin/pi
 ```
 
+## NVIDIA CUDA multi-GPU setup
+
+```bash
+cd ~/python/free-pi-llm
+
+# Install/refresh for NVIDIA (UD-Q8_K_XL backbone on GPU, Q8 Engram in host RAM, pi + pi-rust)
+./scripts/install.sh --profile nvidia --with-pi-rust --yes
+
+# Inspect CUDA devices, selected split, and active provider
+./scripts/runtime.sh status
+llama-server --list-devices
+```
+
+The `nvidia` profile defaults to 128K context and auto-selects all CUDA GPUs
+(for example `LLAMA_DEVICE="CUDA0,CUDA1"` with tensor split `1,2`). Override
+explicitly with `./scripts/runtime.sh select llamacpp --device CUDA0,CUDA1
+--tensor-split 1,2`, or use one GPU: `--device CUDA1`. Both `pi` and `pi-rust`
+share `~/.pi/agent/models.json` (`llamacpp` provider) and context-paging 0.4.0.
+
 ## Start and stop the local Qwen4 server
 
 ```bash

@@ -1,6 +1,6 @@
 # free-pi-llm
 
-**A monthly-refreshed compatibility and quantization guide for running Qwen4‑35B‑A3B with free Pi/OpenCode‑compatible coding agents on 32–96 GB unified-memory laptops.**
+**A monthly-refreshed compatibility and quantization guide for running Qwen4‑35B‑A3B with free Pi/OpenCode‑compatible coding agents on 32–96 GB unified-memory laptops and multi-GPU NVIDIA workstations.**
 
 This repository answers three questions:
 
@@ -49,6 +49,7 @@ Qwen4‑35B‑A3B is **35B total / 3B active**, plus a **20.48B‑parameter n‑
 | **96 GB, Framework AMD** | **Unsloth `UD-Q6_K_XL`** + 64 GiB GTT | 30.5 GB | 52.2 GB | **Recommended default:** KLD 0.0247 with speed/headroom for 128K context. |
 | **96 GB, max quality** | **Unsloth `UD-Q8_K_XL`** | 40.5 GB | 62.3 GB | Lowest KLD 0.0171; use if you accept lower decode speed and less headroom. |
 | **96 GB, Framework AMD, speed** | **Shifter `SHI4` + Q8 Engram** | ~22.9 GB | ~44 GB | 780M-specific Vulkan kernels; custom format, keep llama.cpp as fallback. |
+| **NVIDIA CUDA, ample VRAM (≥48 GB total)** | **`--profile nvidia` Unsloth `UD-Q8_K_XL`** | 40.5 GB GPU + 21.8 GB host RAM | 62.3 GB | Q8 backbone split across all CUDA GPUs, Q8 Engram resident in host RAM/page cache; lowest KLD 0.0171. Auto-selected when ≥48 GB total NVIDIA VRAM is detected. |
 
 **Engram rule of thumb:** **Q8_0 (21.76 GB) is the highest useful precision.** BF16 (40.96 GB) showed no measurable KLD gain over Q8_0 in Unsloth’s tests. IQ4_NL (11.52 GB) costs about +6% mean KLD on a Q4 model. Upgrade the Engram only at Q4 or above; below Q4 the same bytes are better spent moving the backbone up a tier. GSQ‑RCO + Q8 is the validated sub‑4‑bit exception. Keep the Engram on SSD unless you have RAM to spare.
 
@@ -79,6 +80,13 @@ sudo apt install -y build-essential cmake git libvulkan-dev glslc \
 # Add --with-pi-rust to also install the Rust port as `pi-rust`.
 # Models are downloaded once into ~/.local/share/free-pi-llm/models/.
 ./scripts/install.sh --profile auto --with-pi-rust
+
+# NVIDIA multi-GPU workstation (CUDA, ample VRAM): UD-Q8_K_XL, Q8 backbone
+# across all GPUs, Q8 Engram in host RAM, 128K context, pi + pi-rust shared config.
+./scripts/install.sh --profile nvidia --with-pi-rust --yes
+./scripts/runtime.sh status
+./scripts/runtime.sh run              # reference pi
+./scripts/runtime.sh run --agent pi-rust
 
 # `pi` stays the reference harness. `pi-rust` is the Rust port.
 
@@ -118,6 +126,11 @@ sudo reboot
 ./scripts/runtime.sh select shifter
 ./scripts/runtime.sh select llamacpp
 
+# NVIDIA CUDA: all visible GPUs are auto-selected (e.g. CUDA0,CUDA1 with an
+# automatic memory-proportional split), or choose explicitly:
+./scripts/runtime.sh select llamacpp --device CUDA0,CUDA1
+./scripts/runtime.sh select llamacpp --device CUDA1            # largest GPU only
+
 # eGPU attached: use the 780M and the eGPU together with a layer split
 ./scripts/runtime.sh select llamacpp --device Vulkan0,Vulkan1 --tensor-split 6,1
 
@@ -148,13 +161,13 @@ sudo reboot
 
 The installer writes:
 
-- `~/.local/share/free-pi-llm/start-llm.sh` — starts `llama-server` with the right flags.
+- `~/.local/share/free-pi-llm/start-llm.sh` — starts `llama-server` with the right flags (CUDA for the nvidia profile, Vulkan otherwise; for nvidia the Q8 backbone is on GPU and the Engram is resident in host RAM, for laptop profiles the Engram stays on SSD).
 - `~/.local/share/free-pi-llm/env.sh` — `LLAMA_BASE_URL`, model id, context size.
 - `~/.local/share/free-pi-llm/start-shifter.sh` + `shifter-env.sh` — optional Shifter server on port 8081.
 - `~/.local/share/free-pi-llm/runtime.env` + `start-active.sh` — the switchable runtime selection.
 - `~/.pi/agent/models.json` (Pi track) or the matching agent config, without overwriting unrelated settings. With `--with-shifter`, it adds a `shifter` provider as well as `llamacpp`.
 - **Model files** under `~/.local/share/free-pi-llm/models/` by default:
-  - llama.cpp: `models/Qwen4-35B-A3B-GGUF/<variant>/`
+  - llama.cpp: `models/Qwen4-35B-A3B-GGUF/<variant>/` (`UD-Q8_K_XL/` for `nvidia`/`max64`)
   - Shifter: `models/qwen4-shifter/`
 
 The model store is persistent. Re-running the installer or restarting the

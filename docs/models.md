@@ -29,7 +29,7 @@ The model store is:
 │   └── mmproj-BF16.gguf
 ├── UD-IQ4_XS/                          # profile safe32 (32 GB)
 ├── UD-Q4_K_XL/                         # profile balanced32
-├── UD-Q8_K_XL/                         # profile max64
+├── UD-Q8_K_XL/                         # profiles max64 and nvidia
 ├── engram/                             # external Engram (only with --engram)
 │   └── Qwen4-35B-A3B-engram-Q8_0.gguf_file
 └── Qwen4-35B-A3B-GSQ-RCO-GGUF/         # profile amd32/gsq (32 GB 780M)
@@ -61,7 +61,8 @@ eGPU; Shifter is the 780M‑specific fast path.
 
 ## Recommended download size
 
-`--profile auto` chooses:
+`--profile auto` chooses `nvidia` when an NVIDIA GPU with at least 48 GB total
+VRAM is detected; otherwise:
 
 | RAM | Profile | File set | Resident | Download |
 |---|---|---|---:|---:|
@@ -69,6 +70,7 @@ eGPU; Shifter is the 780M‑specific fast path.
 | 32 GB other / Mac | `safe32` | Unsloth UD‑IQ4_XS | 20.5 GB | 32.0 GB |
 | 64 GB+ | `safe64` | Unsloth **UD‑Q6_K_XL** + Q8 Engram | 30.5 GB | 52.2 GB |
 | 64 GB+, optional max | `max64` | Unsloth UD‑Q8_K_XL | 40.5 GB | 62.3 GB |
+| NVIDIA CUDA, ≥48 GB total VRAM | `nvidia` | Unsloth **UD‑Q8_K_XL** (backbone on GPU, Q8 Engram in host RAM) | 62.3 GB total | 62.3 GB |
 | 96 GB Framework, Shifter | `--with-shifter` | SHI4 + Q8 Engram + mmproj | ≈22.9 GB | ≈44 GB |
 
 **Why Q6 and not Q8 by default on 96 GB?** Q6_K_XL is the quality/speed balance:

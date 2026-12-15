@@ -5,7 +5,7 @@ The repo installs **two servers** that expose the same OpenAI-compatible API:
 | Runtime | Hardware | Port | Provider id | Model id |
 |---|---|---:|---|---|
 | **Shifter‑780M** | Radeon 780M iGPU only | 8081 | `shifter` | `qwen4-35b-a3b-shifter` |
-| **llama.cpp Vulkan** | 780M iGPU, eGPU, or both | 8080 | `llamacpp` | `qwen4-35b-a3b` |
+| **llama.cpp Vulkan/CUDA** | 780M iGPU, eGPU, or NVIDIA CUDA GPUs | 8080 | `llamacpp` | `qwen4-35b-a3b` |
 
 `scripts/runtime.sh` chooses one, writes it to
 `~/.local/share/free-pi-llm/runtime.env`, and creates
@@ -26,6 +26,13 @@ The repo installs **two servers** that expose the same OpenAI-compatible API:
 
 # Force llama.cpp Vulkan (also works on the iGPU)
 ./scripts/runtime.sh select llamacpp
+
+# NVIDIA CUDA: auto-selects all visible GPUs, e.g. CUDA0,CUDA1
+./scripts/runtime.sh select auto
+
+# Force llama.cpp onto specific NVIDIA GPUs
+./scripts/runtime.sh select llamacpp --device CUDA0,CUDA1
+./scripts/runtime.sh select llamacpp --device CUDA1
 
 # Force llama.cpp onto a specific Vulkan device
 ./scripts/runtime.sh select llamacpp --device Vulkan0
@@ -61,10 +68,21 @@ after `--` go to the agent.
 `select auto` stores `auto` in `runtime` and resolves it whenever `start` or
 `run` is used:
 
-1. If `lspci` shows more than the 780M (a Thunderbolt/USB4 eGPU), select
+1. If the installed `llama-server --list-devices` enumerates NVIDIA `CUDA*`
+   devices, select `llamacpp` and pass all of them (for example
+   `LLAMA_DEVICE="CUDA0,CUDA1"`). The tensor split is derived from the memory
+   reported by `--list-devices`, so a 24 GB + 48 GB pair becomes `1,2`.
+2. Else if `lspci` shows more than the 780M (a Thunderbolt/USB4 eGPU), select
    `llamacpp`.
-2. Otherwise, if `start-shifter.sh` exists, select `shifter`.
-3. Otherwise select `llamacpp`.
+3. Otherwise, if `start-shifter.sh` exists, select `shifter`.
+4. Otherwise select `llamacpp`.
+
+An eGPU with enough VRAM can still be selected alone; similarly on NVIDIA:
+`./scripts/runtime.sh select llamacpp --device CUDA1`. The nvidia profile uses
+`--lazy-mode off` so the Q8 Engram table is resident in host RAM/page cache
+while the Q8 backbone is offloaded to the CUDA GPUs (llama.cpp keeps the
+input-layer/PLE tensor on the host); set `LLAMA_LAZY_MODE=on` to read Engram
+rows from disk on demand. The nvidia profile defaults to 128K context.
 
 Vulkan device indices are read from `vulkaninfo --summary`. When both the 780M
 and an eGPU are present, `select auto` writes both devices, for example:
