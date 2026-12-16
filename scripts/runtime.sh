@@ -458,7 +458,7 @@ for m in models:
     if m.get("id") == model:
         break
 else:
-    models.append({"id": model, "name": "Qwen4-35B-A3B (local)", "contextWindow": 131072, "maxTokens": 8192})
+    models.append({"id": model, "name": "Qwen4-35B-A3B (local)", "contextWindow": 262144, "maxTokens": 8192})
 with open(path, "w", encoding="utf-8") as fh:
     json.dump(data, fh, indent=2)
     fh.write("\n")
