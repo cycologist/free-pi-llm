@@ -101,7 +101,7 @@ Options:
                       with no measured quality gain over q8
   --model-dir DIR     default: ~/.local/share/free-pi-llm/models
   --port N            default: 8080
-  --context N         default: 32768 (262144 for 64 GB profiles, 131072 for nvidia)
+  --context N         default: 32768 (131072 for 64 GB and nvidia profiles)
   --cpu               force CPU-only (llama.cpp -ngl 0)
   --no-model          install tooling/agent only
   --no-config         do not write the agent models.json
@@ -1147,7 +1147,7 @@ main() {
 
   if [ "$CONTEXT_GIVEN" = "0" ]; then
     case "$PROFILE" in
-      q5_64|safe64|max64|mac64) CONTEXT="262144" ;;
+      q5_64|safe64|max64|mac64) CONTEXT="131072" ;;
     esac
   fi
 
