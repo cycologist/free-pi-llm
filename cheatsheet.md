@@ -215,8 +215,10 @@ pi-rust install "npm:@rochecompaan/pi-context-paging@0.4.0"
 pi-rust list                       # shows 0.4.0
 ```
 
-Budgets in `~/.pi/agent/settings.json`: 24000 for the local server's 32k window
-(8k output headroom), 120000 for cloud models so they are not over-trimmed.
+Budgets in `~/.pi/agent/settings.json`: 48000 for the local server (64 GB profiles
+run llama.cpp with 131072 context; 8k output headroom), 120000 for cloud models so
+they are not over-trimmed. The paging estimate runs ~2x under Qwen4's real token
+count on tool-heavy turns, which is why the 32K default ran out of room.
 
 Let the launcher start and stop the server:
 
@@ -299,7 +301,7 @@ The local entry is:
       {
         "id": "qwen4-35b-a3b",
         "name": "Qwen4-35B-A3B (local)",
-        "contextWindow": 32768,
+        "contextWindow": 131072,
         "maxTokens": 8192
       }
     ]
