@@ -161,24 +161,45 @@ HAS_NVIDIA="0"
 HAS_CUDA="0"
 CUDA_DEVICES=""
 CUDA_DEVICE_MIB=""
+CUDA_FREE_MIB=""
+CUDA_AUTO_DEVICES=""
 
 detect_cuda_devices() {
   [ "${FREE_PI_IGNORE_EGPU:-0}" = "1" ] && return 0
   [ "$(uname -s)" = "Linux" ] || return 0
   have nvidia-smi && HAS_NVIDIA="1"
-  local bin out dev mib
+  local bin out dev mib free_mib
   bin="${LLAMA_SERVER_BIN:-}"
   [ -n "$bin" ] || bin="$(command -v llama-server 2>/dev/null || true)"
   [ -n "$bin" ] && [ -x "$bin" ] || return 0
   out="$(run_with_timeout 8 "$bin" --list-devices 2>/dev/null || true)"
-  while read -r dev mib; do
+  while read -r dev mib free_mib; do
     [ -n "$dev" ] || continue
     case "$dev" in CUDA[0-9]*) ;; *) continue ;; esac
     CUDA_DEVICES="${CUDA_DEVICES:+$CUDA_DEVICES,}$dev"
     CUDA_DEVICE_MIB="${CUDA_DEVICE_MIB:+$CUDA_DEVICE_MIB,}$mib"
+    CUDA_FREE_MIB="${CUDA_FREE_MIB:+$CUDA_FREE_MIB,}${free_mib:-$mib}"
     HAS_CUDA="1"
-  done < <(printf '%s\n' "$out" | sed -nE 's/^[[:space:]]*(CUDA[0-9]+):.*\(([0-9]+) MiB,.*/\1 \2/p')
-  if [ "$HAS_CUDA" = "1" ]; then HAS_NVIDIA="1"; fi
+  done < <(printf '%s\n' "$out" | sed -nE 's/^[[:space:]]*(CUDA[0-9]+):.*\(([0-9]+) MiB, ([0-9]+) MiB free\).*/\1 \2 \3/p')
+  if [ "$HAS_CUDA" = "1" ]; then
+    HAS_NVIDIA="1"
+    # Auto mode should skip GPUs that are substantially busy with other jobs.
+    # Keep devices with at least half the free memory of the freest device.
+    CUDA_AUTO_DEVICES="$(printf '%s\n%s\n' "$CUDA_DEVICES" "$CUDA_FREE_MIB" | awk -F, '
+      NR==1 { for (i = 1; i <= NF; i++) dev[i] = $i }
+      NR==2 { for (i = 1; i <= NF; i++) { free[i] = $i + 0; if (free[i] > mx) mx = free[i] } }
+      END {
+        thr = mx / 2
+        out = ""
+        for (i = 1; i <= length(dev); i++) {
+          if (length(dev) == 1 || free[i] >= thr) {
+            out = out (out == "" ? "" : ",") dev[i]
+          }
+        }
+        print out
+      }')"
+    [ -n "$CUDA_AUTO_DEVICES" ] || CUDA_AUTO_DEVICES="$CUDA_DEVICES"
+  fi
 }
 
 detect_gpu() {
@@ -258,8 +279,8 @@ runtime_settings() {
 device_for_llama() {
   if [ -n "$FREE_PI_LLAMA_DEVICE" ]; then
     printf '%s' "$FREE_PI_LLAMA_DEVICE"
-  elif [ "$HAS_CUDA" = "1" ] && [ -n "$CUDA_DEVICES" ]; then
-    printf '%s' "$CUDA_DEVICES"
+  elif [ "$HAS_CUDA" = "1" ] && [ -n "$CUDA_AUTO_DEVICES" ]; then
+    printf '%s' "$CUDA_AUTO_DEVICES"
   elif [ -n "$IGPU_VULKAN" ] && [ -n "$EGPU_VULKAN" ]; then
     printf '%s,%s' "$IGPU_VULKAN" "$EGPU_VULKAN"
   elif [ -n "$EGPU_VULKAN" ]; then
@@ -281,7 +302,7 @@ auto_tensor_split() {
   for d in $device; do
     d="${d//[[:space:]]/}"
     [ -n "$d" ] || continue
-    mib="$(printf '%s\n' "$out" | sed -nE "s/^[[:space:]]*${d}:.*\(([0-9]+) MiB,.*/\1/p" | head -1)"
+    mib="$(printf '%s\n' "$out" | sed -nE "s/^[[:space:]]*${d}:.*\([0-9]+ MiB, ([0-9]+) MiB free\).*/\1/p" | head -1)"
     case "$mib" in ''|*[!0-9]*) IFS="$old_ifs"; return 0 ;; esac
     [ "$mib" -gt 0 ] || { IFS="$old_ifs"; return 0; }
     mibs="${mibs:+$mibs }$mib"

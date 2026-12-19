@@ -78,9 +78,11 @@ after `--` go to the agent.
 4. Otherwise select `llamacpp`.
 
 An eGPU with enough VRAM can still be selected alone; similarly on NVIDIA:
-`./scripts/runtime.sh select llamacpp --device CUDA1`. The nvidia profile uses
-`--lazy-mode off` so the Q8 Engram table is resident in host RAM/page cache
-while the Q8 backbone is offloaded to the CUDA GPUs (llama.cpp keeps the
+`./scripts/runtime.sh select llamacpp --device CUDA1`. Auto CUDA selection skips GPUs whose free memory is less than half that of
+the freest GPU, and sizes the tensor split from free (not total) VRAM, so
+other jobs on a shared workstation do not cause CUDA0 OOM. The nvidia profile
+uses `--lazy-mode off` so the Q8 Engram table is resident in host RAM/page
+cache while the Q8 backbone is offloaded to the CUDA GPUs (llama.cpp keeps the
 input-layer/PLE tensor on the host); set `LLAMA_LAZY_MODE=on` to read Engram
 rows from disk on demand. The nvidia profile defaults to 128K context.
 
