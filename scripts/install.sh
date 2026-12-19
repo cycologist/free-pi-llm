@@ -32,6 +32,9 @@ FORCE="0"
 VERIFY="0"
 WITH_SHIFTER="0"
 WITH_PI_RUST="0"
+SHARED_MODELS="0"
+NO_DISCOVER="0"
+SEARCH_DIRS=""
 TUNE_UMA="0"
 SHIFTER_PORT="8081"
 SHIFTER_CONTEXT="131072"
@@ -102,6 +105,11 @@ Options:
                       q8 is the highest useful precision; bf16 adds 19.2 GB
                       with no measured quality gain over q8
   --model-dir DIR     default: ~/.local/share/free-pi-llm/models
+  --shared-models     store/use models in ${FREE_PI_SHARED_MODEL_DIR:-/opt/free-pi-llm/models};
+                      readable by all users (created with sudo if needed)
+  --search-dir DIR    add a model store root to auto-discovery (repeatable or
+                      colon-separated; also FREE_PI_MODEL_SEARCH_DIRS)
+  --no-discover       do not scan standard/shared model directories
   --port N            default: 8080
   --context N         default: 32768 (131072 for 64 GB and nvidia profiles)
   --cpu               force CPU-only (llama.cpp -ngl 0)
@@ -153,6 +161,13 @@ while [ "$#" -gt 0 ]; do
     --runtime) RUNTIME="${2:-}"; shift 2 ;;
     --engram) ENGRAM="${2:-}"; shift 2 ;;
     --model-dir) MODEL_DIR="${2:-}"; shift 2 ;;
+    --shared-models)
+      SHARED_MODELS="1"
+      MODEL_DIR="${FREE_PI_SHARED_MODEL_DIR:-/opt/free-pi-llm/models}"
+      SEARCH_DIRS="${SEARCH_DIRS:+$SEARCH_DIRS:}$MODEL_DIR"
+      shift ;;
+    --search-dir) SEARCH_DIRS="${SEARCH_DIRS:+$SEARCH_DIRS:}${2:-}"; shift 2 ;;
+    --no-discover) NO_DISCOVER="1"; shift ;;
     --port) PORT="${2:-}"; shift 2 ;;
     --context) CONTEXT="${2:-}"; CONTEXT_GIVEN="1"; shift 2 ;;
     --cpu) NGL="0"; shift ;;
@@ -303,6 +318,60 @@ disk_free_gb() {
 
 # ---------------------------------------------------------------- profiles
 
+set_model_paths() {
+  local root="$1"
+  root="${root%/}"
+  M_DIR="${root}/${M_SUBDIR}"
+  M_MAIN="${M_DIR}/${M_MAIN_REL}"
+  M_PLE=""
+  if [ -n "$M_PLE_REL" ]; then M_PLE="${M_DIR}/${M_PLE_REL}"; fi
+  return 0
+}
+
+discover_existing_model() {
+  [ "$NO_DISCOVER" = "1" ] && return 0
+  [ "$RUNTIME" = "mlx" ] && return 0
+  local roots root old_root
+  old_root="$MODEL_DIR"
+  roots="$MODEL_DIR:${SEARCH_DIRS}:${FREE_PI_MODEL_SEARCH_DIRS:-}:${HOME}/.local/share/free-pi-llm/models:/opt/free-pi-llm/models:/usr/local/share/free-pi-llm/models:/var/cache/free-pi-llm/models:/srv/free-pi-llm/models"
+  local IFS=':'
+  for root in $roots; do
+    [ -n "$root" ] || continue
+    root="${root%/}"
+    [ -d "$root" ] || continue
+    set_model_paths "$root"
+    if model_complete; then
+      M_SOURCE_ROOT="$root"
+      if [ "$root" != "$old_root" ]; then
+        say "Found existing model: $M_MAIN"
+        say "Using model directory: $M_DIR"
+      fi
+      return 0
+    fi
+  done
+  unset IFS
+  set_model_paths "$old_root"
+  M_SOURCE_ROOT="$old_root"
+}
+
+prepare_model_dir() {
+  [ "$RUNTIME" = "mlx" ] && return
+  if [ "$SHARED_MODELS" = "1" ] && [ ! -d "$MODEL_DIR" ]; then
+    if [ "$DRY_RUN" = "1" ]; then
+      say "+ create shared model directory $MODEL_DIR (mode 2775)"
+    elif have sudo; then
+      say "Creating shared model directory: $MODEL_DIR"
+      sudo install -d -m 2775 -o "$(id -un)" -g "$(id -gn)" "$MODEL_DIR" \
+        || die "could not create shared model directory $MODEL_DIR"
+    else
+      die "shared model directory $MODEL_DIR does not exist and sudo is unavailable; create it manually: mkdir -p $MODEL_DIR"
+    fi
+  fi
+  if [ -d "$MODEL_DIR" ] && [ ! -r "$MODEL_DIR" ]; then
+    die "model directory is not readable: $MODEL_DIR"
+  fi
+}
+
 select_model() {
   M_REPO=""; M_SUBDIR=""; M_VARIANT=""; M_MAIN_REL=""; M_PLE_REL=""
   M_INC1=""; M_INC2=""; M_INC3=""; M_EXCLUDE=""; M_MMPROJ_REL=""
@@ -395,10 +464,7 @@ select_model() {
     M_ENGRAAM_CPU="0"
   fi
 
-  M_DIR="${MODEL_DIR}/${M_SUBDIR}"
-  M_MAIN="${M_DIR}/${M_MAIN_REL}"
-  M_PLE=""
-  [ -n "$M_PLE_REL" ] && M_PLE="${M_DIR}/${M_PLE_REL}"
+  set_model_paths "$MODEL_DIR"
 
   # Optional Engram replacement for Unsloth.
   if [ "$ENGRAM" != "bundled" ] && [ "$M_REPO" = "unsloth/Qwen4-35B-A3B-GGUF" ]; then
@@ -411,7 +477,7 @@ select_model() {
     M_EXTERNAL_ENGRAM="1"
     M_EXCLUDE="${M_VARIANT}/*-00002-of-00002.gguf"
     M_INC2="engram/*$(echo "$M_PLE_REL" | sed 's|.*engram-||; s|\.gguf_file||')*"
-    M_PLE="${M_DIR}/${M_PLE_REL}"
+    set_model_paths "$MODEL_DIR"
     case "$M_VARIANT" in
       UD-Q6*|UD-Q8*) BUNDLED_ENGRAM="21.76" ;;
       UD-Q5*) BUNDLED_ENGRAM="15.36" ;;
@@ -811,6 +877,9 @@ download_model() {
     say "Model directory: $M_DIR"
     return
   fi
+  if [ "$DRY_RUN" = "0" ] && [ ! -w "$MODEL_DIR" ]; then
+    die "model directory is not writable: $MODEL_DIR (model missing; ask an admin to add it or choose a writable --model-dir)"
+  fi
   install_hf
   CHECK_DIR="$MODEL_DIR"
   while [ ! -d "$CHECK_DIR" ] && [ "$CHECK_DIR" != "/" ]; do
@@ -843,6 +912,9 @@ download_model() {
   [ -n "$M_EXCLUDE" ] && set -- "$@" --exclude "$M_EXCLUDE"
   set -- "$@" --local-dir "$M_DIR"
   run "$@"
+  if [ "$SHARED_MODELS" = "1" ]; then
+    run chmod -R a+rX "$M_DIR" 2>/dev/null || true
+  fi
 }
 
 # ---------------------------------------------------------------- config
@@ -1194,6 +1266,7 @@ main() {
         ;;
     esac
     select_model
+    discover_existing_model
   fi
 
   if [ "$CONTEXT_GIVEN" = "0" ]; then
@@ -1213,6 +1286,7 @@ main() {
   say "Model:   ${M_REPO}"
   say "Resident:${M_RESIDENT} GB · Download: ${M_DOWNLOAD} GB · Engram: ${M_ENGRAAM}"
 
+  prepare_model_dir
   run mkdir -p "$DATA_DIR" "$MODEL_DIR" "$BIN_DIR"
 
   if [ "$RUNTIME" = "mlx" ]; then

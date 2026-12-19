@@ -179,6 +179,29 @@ The installer writes:
 The model store is persistent. Re-running the installer or restarting the
 server does **not** download it again; see [docs/models.md](docs/models.md).
 
+### Shared model store (multi-user hosts)
+
+Download the 51.8–62.3 GB model **once** into a neutral world-readable store,
+then let each user's installer discover it without downloading again:
+
+```bash
+# First user / admin: create /opt/free-pi-llm/models (sudo if needed, mode 2775)
+./scripts/install.sh --profile hauhau_q6 --shared-models --with-pi-rust --yes
+
+# Any other user on the same machine: no model download
+./scripts/install.sh --profile hauhau_q6 --with-pi-rust --yes
+# -> "Found existing model: /opt/free-pi-llm/models/..."
+```
+
+`--shared-models` defaults to `/opt/free-pi-llm/models`; override it with
+`FREE_PI_SHARED_MODEL_DIR=/srv/free-pi-llm/models` or `--model-dir DIR`.
+Auto-discovery also scans `/usr/local/share/free-pi-llm/models`,
+`/var/cache/free-pi-llm/models`, `/srv/free-pi-llm/models`, the user store,
+`FREE_PI_MODEL_SEARCH_DIRS`, and any `--search-dir DIR` roots. Use
+`--no-discover` to disable scanning. Each user still gets their own
+`~/.pi/agent/models.json`, `env.sh`, and start scripts pointing at the shared
+GGUF. See [docs/models.md](docs/models.md#shared-model-store-multi-user-hosts).
+
 Runtime switching and eGPU routing: [docs/runtime.md](docs/runtime.md).
 If the KDE desktop stays dark when the eGPU is powered on during boot:
 [docs/egpu-boot.md](docs/egpu-boot.md) (includes the `KWIN_DRM_DEVICES`

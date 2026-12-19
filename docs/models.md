@@ -38,6 +38,79 @@ The model store is:
     └── mmproj-Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced-f16.gguf
 ```
 
+## Shared model store (multi-user hosts)
+
+The installer can place the model in a neutral directory readable by every
+user, so a 51.8–62.3 GB download is only done once per machine.
+
+```bash
+# Recommended shared location; created with sudo (mode 2775) if missing
+./scripts/install.sh --profile hauhau_q6 --shared-models --with-pi-rust --yes
+
+# Or choose another store
+FREE_PI_SHARED_MODEL_DIR=/srv/free-pi-llm/models \
+  ./scripts/install.sh --profile hauhau_q6 --shared-models --with-pi-rust --yes
+```
+
+`--shared-models` defaults to `/opt/free-pi-llm/models`. The directory is
+created as `2775` owned by the invoking user, and downloaded files are made
+world-readable (`a+rX`), so other users can run the model without write
+access. For multiple users who each need to download new models, use a shared
+group:
+
+```bash
+sudo groupadd -f free-pi-llm
+sudo usermod -aG free-pi-llm "$USER"          # log out/in or use newgrp
+sudo install -d -m 2775 -o "$USER" -g free-pi-llm /opt/free-pi-llm/models
+sudo chgrp -R free-pi-llm /opt/free-pi-llm/models
+sudo chmod -R g+w /opt/free-pi-llm/models
+```
+
+Other users only need to run the installer normally:
+
+```bash
+cd ~/free-pi-llm
+./scripts/install.sh --profile hauhau_q6 --with-pi-rust --yes
+```
+
+The installer scans existing model stores **before downloading** and, if it
+finds a complete matching model, skips the Hugging Face download entirely. It
+still writes that user's own `env.sh`, start script, runtime config, and Pi
+`models.json`, all pointing at the shared GGUF. Expected output:
+
+```text
+Found existing model: /opt/free-pi-llm/models/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced/...
+Using model directory: ...
+Model already present; skipping download: ...
+```
+
+Discovery order:
+
+1. `--model-dir DIR` (default `~/.local/share/free-pi-llm/models`)
+2. `--search-dir DIR` roots (repeatable or colon-separated)
+3. `FREE_PI_MODEL_SEARCH_DIRS` (colon-separated roots)
+4. `~/.local/share/free-pi-llm/models`
+5. `/opt/free-pi-llm/models`, `/usr/local/share/free-pi-llm/models`,
+   `/var/cache/free-pi-llm/models`, `/srv/free-pi-llm/models`
+
+Use `--no-discover` to only look in `--model-dir`. Each root uses the same
+layout as the default store (`<root>/<model-subdir>/...gguf`).
+
+To move an already downloaded personal model into the shared store without
+downloading it again:
+
+```bash
+sudo mkdir -p /opt/free-pi-llm/models
+sudo cp -a ~/.local/share/free-pi-llm/models/. /opt/free-pi-llm/models/
+sudo chmod -R a+rX /opt/free-pi-llm/models
+./scripts/install.sh --profile hauhau_q6 --shared-models --no-discover \
+  --with-pi-rust --yes
+```
+
+This shares the model files. If you also want to avoid each user rebuilding
+llama.cpp, install a CUDA/Qwen4-capable `llama-server` on PATH
+(`/usr/local/bin/llama-server`) once; the installer reuses it automatically.
+
 When you use `--engram q8` (or `q5`, `iq4`, `bf16`), the Engram is a separate
 file under `engram/`, and the bundled `*-00002-of-00002.gguf` shard is not
 downloaded. `FREE_PI_MODEL` points at the main shard; `FREE_PI_PLE` points at

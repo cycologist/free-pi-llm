@@ -118,7 +118,7 @@ class DataContract(unittest.TestCase):
                         "bash", str(ROOT / "scripts" / "install.sh"),
                         "--dry-run", "--profile", profile, "--engram", "q8",
                         "--model-dir", str(Path(tmp) / "models"),
-                        "--no-config", "--skip-llama",
+                        "--no-discover", "--no-config", "--skip-llama",
                     ],
                     capture_output=True, text=True, check=False, env=env,
                 )
@@ -143,7 +143,7 @@ class DataContract(unittest.TestCase):
                     "bash", str(ROOT / "scripts" / "install.sh"),
                     "--dry-run", "--profile", "safe32", "--engram", "q8",
                     "--model-dir", str(Path(tmp) / "models"),
-                    "--no-config", "--skip-llama",
+                    "--no-discover", "--no-config", "--skip-llama",
                 ],
                 capture_output=True, text=True, check=False, env=env,
             )
@@ -160,7 +160,7 @@ class DataContract(unittest.TestCase):
                     "bash", str(ROOT / "scripts" / "install.sh"),
                     "--dry-run", "--profile", "nvidia", "--with-pi-rust",
                     "--model-dir", str(Path(tmp) / "models"),
-                    "--no-config", "--skip-llama",
+                    "--no-discover", "--no-config", "--skip-llama",
                 ],
                 capture_output=True, text=True, check=False, env=env,
             )
@@ -178,7 +178,7 @@ class DataContract(unittest.TestCase):
                     "bash", str(ROOT / "scripts" / "install.sh"),
                     "--dry-run", "--profile", "hauhau_q6", "--with-pi-rust",
                     "--model-dir", str(Path(tmp) / "models"),
-                    "--no-config", "--skip-llama",
+                    "--no-discover", "--no-config", "--skip-llama",
                 ],
                 capture_output=True, text=True, check=False, env=env,
             )
@@ -189,6 +189,53 @@ class DataContract(unittest.TestCase):
             self.assertIn("Q8_0 21.76 GB (bundled", result.stdout)
             self.assertIn("--include", result.stdout)
             self.assertIn("131072", result.stdout)
+
+    def test_install_discovers_existing_shared_model(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            shared = Path(tmp) / "shared-models"
+            model_dir = shared / "Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced"
+            model_dir.mkdir(parents=True)
+            main = model_dir / "Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced-Q6_K_P.gguf"
+            mmproj = model_dir / "mmproj-Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced-f16.gguf"
+            main.touch()
+            mmproj.touch()
+            env = os.environ.copy()
+            env["HOME"] = tmp
+            result = subprocess.run(
+                [
+                    "bash", str(ROOT / "scripts" / "install.sh"),
+                    "--dry-run", "--profile", "hauhau_q6", "--with-pi-rust",
+                    "--model-dir", str(Path(tmp) / "user-models"),
+                    "--search-dir", str(shared),
+                    "--no-config", "--skip-llama",
+                ],
+                capture_output=True, text=True, check=False, env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Found existing model:", result.stdout)
+            self.assertIn(str(main), result.stdout)
+            self.assertIn("Model already present; skipping download", result.stdout)
+            self.assertNotIn("hf download", result.stdout)
+
+    def test_shared_models_option_uses_shared_dir_and_exposes_readable_mode(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            shared = Path(tmp) / "shared-models"
+            env = os.environ.copy()
+            env["HOME"] = tmp
+            env["FREE_PI_SHARED_MODEL_DIR"] = str(shared)
+            result = subprocess.run(
+                [
+                    "bash", str(ROOT / "scripts" / "install.sh"),
+                    "--dry-run", "--profile", "hauhau_q6", "--shared-models",
+                    "--with-pi-rust", "--no-config", "--skip-llama",
+                ],
+                capture_output=True, text=True, check=False, env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(f"create shared model directory {shared}", result.stdout)
+            self.assertIn("mode 2775", result.stdout)
+            self.assertIn("hf download", result.stdout)
+            self.assertIn(str(shared), result.stdout)
 
     @unittest.skipUnless(sys.platform.startswith("linux"), "AMD GTT check is Linux-only")
     def test_amd_uma_check_is_read_only(self) -> None:
