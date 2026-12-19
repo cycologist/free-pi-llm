@@ -167,7 +167,7 @@ class DataContract(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("Download: 62.3 GB", result.stdout)
             self.assertIn("Q8_K_XL", result.stdout)
-            self.assertIn("131072", result.stdout)
+            self.assertIn("262144", result.stdout)
 
     def test_install_hauhau_q6_profile_dry_run(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -188,7 +188,7 @@ class DataContract(unittest.TestCase):
             self.assertIn("Download: 51.8 GB", result.stdout)
             self.assertIn("Q8_0 21.76 GB (bundled", result.stdout)
             self.assertIn("--include", result.stdout)
-            self.assertIn("131072", result.stdout)
+            self.assertIn("262144", result.stdout)
 
     def test_install_discovers_existing_shared_model(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

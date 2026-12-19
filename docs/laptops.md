@@ -115,7 +115,7 @@ The Engram on SSD does **not** count against the resident budget, but the page c
 
 | VRAM | Profile | Model | Resident | Download | Why |
 |---|---|---|---|---:|---:|
-| 48–64 GB total | `nvidia` | Unsloth `UD-Q8_K_XL` + Q8 Engram | 40.5 GB GPU + 21.8 GB host RAM | 62.3 GB | Fits with room for 128K context; llama.cpp keeps the Engram/PLE table on the host. |
+| 48–64 GB total | `nvidia` | Unsloth `UD-Q8_K_XL` + Q8 Engram | 40.5 GB GPU + 21.8 GB host RAM | 62.3 GB | Fits with room for 256K context; llama.cpp keeps the Engram/PLE table on the host. |
 | 64 GB+ total (e.g. 24 GB + 48 GB) | **`nvidia`** | **Unsloth `UD-Q8_K_XL` + Q8 Engram in host RAM** | **40.5 GB GPU + 21.8 GB host RAM** | **62.3 GB** | Q8 backbone split across CUDA devices (auto memory-proportional split); lowest KLD (0.0171). |
 | NVIDIA ≥36 GB VRAM or 64 GB RAM | `hauhau_q6` | HauhauCS **Balanced uncensored Q6_K_P** + full Q8_0 Engram | 30.0 GB GPU/RAM + 21.8 GB host RAM/SSD | 51.8 GB | Uncensored fine-tune; single GGUF with Q8 Engram + MTP. |
 
@@ -145,7 +145,7 @@ automatic split: `./scripts/runtime.sh select llamacpp --device CUDA0,CUDA1
 
 | Stack | Model | Resident | Download | Why |
 |---|---|---:|---:|---|
-| **llama.cpp Vulkan, default** | **Unsloth UD‑Q6_K_XL** | 30.5 GB | 52.2 GB | **Recommended:** KLD 0.0247 with headroom for 128K context, page cache and desktop apps. |
+| **llama.cpp Vulkan, default** | **Unsloth UD‑Q6_K_XL** | 30.5 GB | 52.2 GB | **Recommended:** KLD 0.0247 with headroom for 256K context, page cache and desktop apps. |
 | llama.cpp Vulkan, max quality | Unsloth UD‑Q8_K_XL | 40.5 GB | 62.3 GB | Lowest published KLD (0.0171); slower and leaves less headroom. |
 | **Shifter-780M, specialized** | **SHI4 + Q8 Engram** | ~22.9 GB | ~44 GB | 780M-specific Vulkan kernels; fast prefill/decode with MTP. Custom format, single-maintainer project; keep llama.cpp as fallback. |
 
@@ -338,7 +338,7 @@ The installer's `--runtime mlx` path installs `mlx-lm` and the Unsloth MLX 4-bit
 
 1. Add the oQ model directory.
 2. Enable **SSD N-gram Offload**.
-3. Set context to 32K for 32 GB machines, 128K for 64 GB.
+3. Set context to 32K for 32 GB machines, 256K for 64 GB.
 4. Enable MTP if the build exposes it.
 
 If you only have `mlx_lm`, use Unsloth’s **dynamic** MLX 4-bit, not a naive `mlx_lm.convert -q` 4-bit. The naive conversion has mean KLD 0.3356 and top‑1 79.44%, versus 0.0432 / 92.80% for Unsloth’s dynamic MLX 4-bit.

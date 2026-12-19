@@ -84,7 +84,7 @@ other jobs on a shared workstation do not cause CUDA0 OOM. The nvidia profile
 uses `--lazy-mode off` so the Q8 Engram table is resident in host RAM/page
 cache while the Q8 backbone is offloaded to the CUDA GPUs (llama.cpp keeps the
 input-layer/PLE tensor on the host); set `LLAMA_LAZY_MODE=on` to read Engram
-rows from disk on demand. The nvidia profile defaults to 128K context.
+rows from disk on demand. The nvidia profile defaults to 256K context.
 
 Vulkan device indices are read from `vulkaninfo --summary`. When both the 780M
 and an eGPU are present, `select auto` writes both devices, for example:

@@ -152,7 +152,7 @@ VRAM is detected; otherwise:
 
 **Why Q6 and not Q8 by default on 96 GB?** Q6_K_XL is the quality/speed balance:
 KLD 0.0247 versus 0.0171 for Q8, but roughly 10 GB less resident weight and much
-more headroom for 128K context, page cache, and desktop apps. On a 780M the
+more headroom for 256K context, page cache, and desktop apps. On a 780M the
 decode rate is memory-bandwidth-bound, so Q6 is the practical default. Use
 `--profile max64` if you want the lowest published KLD and accept the extra
 memory and download.

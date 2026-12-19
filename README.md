@@ -46,7 +46,7 @@ Qwen4‑35B‑A3B is **35B total / 3B active**, plus a **20.48B‑parameter n‑
 | **64 GB, headroom** | **Unsloth `UD-Q4_K_XL` + Q8** | 24.7 GB | 46.4 GB | KLD 0.0352; 5.8 GB less resident/download than Q6 if context/headroom matters. |
 | **64 GB, max quality** | **Unsloth `UD-Q8_K_XL`** | 40.5 GB | 62.3 GB | KLD 0.0171; best GGUF quality in the published table. |
 | **64 GB, Apple MLX** | **oQ6e** or **oQ8e** | 30.8 / 39.0 GB with SSD Engram offload | 48.7 / 62.1 GB | oQ is Apple-only; mixed precision with a separate Engram policy. |
-| **96 GB, Framework AMD** | **Unsloth `UD-Q6_K_XL`** + 64 GiB GTT | 30.5 GB | 52.2 GB | **Recommended default:** KLD 0.0247 with speed/headroom for 128K context. |
+| **96 GB, Framework AMD** | **Unsloth `UD-Q6_K_XL`** + 64 GiB GTT | 30.5 GB | 52.2 GB | **Recommended default:** KLD 0.0247 with speed/headroom for 256K context. |
 | **96 GB, max quality** | **Unsloth `UD-Q8_K_XL`** | 40.5 GB | 62.3 GB | Lowest KLD 0.0171; use if you accept lower decode speed and less headroom. |
 | **96 GB, Framework AMD, speed** | **Shifter `SHI4` + Q8 Engram** | ~22.9 GB | ~44 GB | 780M-specific Vulkan kernels; custom format, keep llama.cpp as fallback. |
 | **NVIDIA CUDA, ample VRAM (≥48 GB total)** | **`--profile nvidia` Unsloth `UD-Q8_K_XL`** | 40.5 GB GPU + 21.8 GB host RAM | 62.3 GB | Q8 backbone split across all CUDA GPUs, Q8 Engram resident in host RAM/page cache; lowest KLD 0.0171. Auto-selected when ≥48 GB total NVIDIA VRAM is detected. |
@@ -83,7 +83,7 @@ sudo apt install -y build-essential cmake git libvulkan-dev glslc \
 ./scripts/install.sh --profile auto --with-pi-rust
 
 # NVIDIA multi-GPU workstation (CUDA, ample VRAM): UD-Q8_K_XL, Q8 backbone
-# across all GPUs, Q8 Engram in host RAM, 128K context, pi + pi-rust shared config.
+# across all GPUs, Q8 Engram in host RAM, 256K context, pi + pi-rust shared config.
 ./scripts/install.sh --profile nvidia --with-pi-rust --yes
 ./scripts/runtime.sh status
 

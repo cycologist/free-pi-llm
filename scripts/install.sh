@@ -111,7 +111,7 @@ Options:
                       colon-separated; also FREE_PI_MODEL_SEARCH_DIRS)
   --no-discover       do not scan standard/shared model directories
   --port N            default: 8080
-  --context N         default: 32768 (131072 for 64 GB and nvidia profiles)
+  --context N         default: 32768 (262144 for 64 GB and nvidia profiles)
   --cpu               force CPU-only (llama.cpp -ngl 0)
   --no-model          install tooling/agent only
   --no-config         do not write the agent models.json
@@ -1248,7 +1248,7 @@ main() {
             die "profile $PROFILE needs about 64 GB total VRAM to keep the Q8 Engram on GPU; detected ${NVIDIA_VRAM_GB} GB (use safe64 or max64 with --engram q8)"
           fi
         fi
-        if [ "$CONTEXT_GIVEN" = "0" ]; then CONTEXT="131072"; fi
+        if [ "$CONTEXT_GIVEN" = "0" ]; then CONTEXT="262144"; fi
         ;;
       hauhau_q6)
         if [ "$HAS_NVIDIA" = "1" ] && [ "$NVIDIA_VRAM_GB" -ge 36 ]; then
@@ -1262,7 +1262,7 @@ main() {
             die "profile $PROFILE needs an NVIDIA GPU with >=36 GB total VRAM or >=64 GB RAM; detected ${NVIDIA_VRAM_GB} GB VRAM / ${RAM_GB} GB RAM"
           fi
         fi
-        if [ "$CONTEXT_GIVEN" = "0" ]; then CONTEXT="131072"; fi
+        if [ "$CONTEXT_GIVEN" = "0" ]; then CONTEXT="262144"; fi
         ;;
     esac
     select_model
@@ -1271,7 +1271,7 @@ main() {
 
   if [ "$CONTEXT_GIVEN" = "0" ]; then
     case "$PROFILE" in
-      q5_64|safe64|max64|mac64) CONTEXT="131072" ;;
+      q5_64|safe64|max64|mac64) CONTEXT="262144" ;;
     esac
   fi
 
