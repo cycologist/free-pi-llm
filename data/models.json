@@ -17,7 +17,7 @@
     "vision_params_b": 0.8,
     "context_tokens": 1000000,
     "license": "Apache-2.0",
-    "notes": "The Engram is a 20.48B-parameter n-gram embedding table, not a dense matrix. It is read per token and can be memory-mapped from SSD. The MTP head enables speculative decoding."
+    "notes": "The Engram (also called the n-gram embedding table) is a 20.48B-parameter lookup table, not a dense matrix. It is read per token and can be memory-mapped from SSD. The MTP head enables speculative decoding."
   },
   "encodings": [
     {
@@ -448,6 +448,52 @@
       "caveats": [
         "Sizes are approximate and exclude the 20.48B Engram."
       ]
+    },
+    {
+      "id": "hauhau-balanced-q6k",
+      "name": "HauhauCS Balanced uncensored (Q6_K_P)",
+      "publisher": "HauhauCS",
+      "base_model": "HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced",
+      "format": "GGUF",
+      "engines": [
+        "llama.cpp",
+        "llama-server",
+        "LM Studio",
+        "KoboldCpp",
+        "Jan"
+      ],
+      "platforms": [
+        "Apple Metal",
+        "Linux/Windows Vulkan",
+        "NVIDIA CUDA",
+        "AMD ROCm",
+        "CPU"
+      ],
+      "method": "Model-specific K_P ('Perfect') quantization of the HauhauCS Balanced uncensored Qwen4-35B-A3B fine-tune. Single GGUF with embedded native MTP and the full Q8_0 n-gram/Engram table; separate F16 vision projector.",
+      "backbone_bpw": "6.69",
+      "engram": "Q8_0 (21.76 GB) bundled in the single 51.77 GB GGUF (full quality; no separate shard)",
+      "variants": [
+        {
+          "id": "Q6_K_P",
+          "backbone_gb": 30.01,
+          "engram_gb": 21.76,
+          "resident_gb": 30.0,
+          "download_gb": 51.8,
+          "bpw": 6.69
+        }
+      ],
+      "quality_summary": "Publisher reports 0/465 refusals on the Balanced uncensored profile and retains Qwen4 text/reasoning/agentic/vision capabilities. K_P is a custom tailored quant intended to preserve quality where it matters; no third-party KLD/top-1 table was published at snapshot.",
+      "laptop_fit": "30.0 GB backbone fits 64 GB machines with the 21.76 GB Q8 Engram on SSD/page cache; on NVIDIA with >=36 GB VRAM the backbone fits on GPU and Engram is resident in host RAM.",
+      "speed_anchors": [],
+      "sources": [
+        "https://huggingface.co/HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced"
+      ],
+      "caveats": [
+        "Uncensored fine-tune: refusal behavior differs from the Qwen4 base model; evaluate on your own agentic/coding workloads.",
+        "Q6_K_P is HauhauCS's custom K_P quant name, not a standard llama.cpp Q6_K file; llama.cpp loads it by GGUF tensor types.",
+        "Single-file GGUF bundles the Q8_0 n-gram/Engram table (21.76 GB) and MTP head. Vision needs the separate 899 MB F16 projector.",
+        "Native model context is 1,048,576 tokens, but llama.cpp memory cost scales with context; the installer defaults to 128K on NVIDIA/64 GB+."
+      ]
     }
   ],
   "engram_table": [
@@ -563,6 +609,13 @@
         "resident_gb": 30.5,
         "download_gb": 52.2,
         "why": "Use Vulkan/GTT offload; if the iGPU driver refuses, fall back to GSQ-RCO IQ3_XXS or CPU."
+      },
+      "hauhau_q6": {
+        "encoding": "hauhau-balanced-q6k",
+        "variant": "Q6_K_P",
+        "resident_gb": 30.0,
+        "download_gb": 51.8,
+        "why": "HauhauCS Balanced uncensored with full Q8_0 Engram; 30 GB backbone on GPU/RAM and 21.8 GB Engram on SSD/page cache."
       }
     },
     "nvidia_gpu": {
@@ -573,6 +626,14 @@
         "download_gb": 62.3,
         "ngl": 99,
         "why": "Ample-VRAM NVIDIA CUDA profile: Q8_K_XL backbone split across all visible CUDA GPUs (~40.5 GB VRAM) and the Q8 Engram table resident in host RAM/page cache (~21.8 GB); lowest published KLD (0.0171). Needs >=48 GB total VRAM for comfortable 128K context."
+      },
+      "nvidia_hauhau_q6": {
+        "encoding": "hauhau-balanced-q6k",
+        "variant": "Q6_K_P",
+        "resident_gb": 51.8,
+        "download_gb": 51.8,
+        "ngl": 99,
+        "why": "HauhauCS Balanced uncensored Q6_K_P with full Q8_0 Engram: ~30 GB backbone split across CUDA GPUs and 21.8 GB Engram resident in host RAM; single GGUF with embedded MTP."
       }
     }
   },

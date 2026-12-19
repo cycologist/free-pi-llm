@@ -50,6 +50,7 @@ Qwen4‑35B‑A3B is **35B total / 3B active**, plus a **20.48B‑parameter n‑
 | **96 GB, max quality** | **Unsloth `UD-Q8_K_XL`** | 40.5 GB | 62.3 GB | Lowest KLD 0.0171; use if you accept lower decode speed and less headroom. |
 | **96 GB, Framework AMD, speed** | **Shifter `SHI4` + Q8 Engram** | ~22.9 GB | ~44 GB | 780M-specific Vulkan kernels; custom format, keep llama.cpp as fallback. |
 | **NVIDIA CUDA, ample VRAM (≥48 GB total)** | **`--profile nvidia` Unsloth `UD-Q8_K_XL`** | 40.5 GB GPU + 21.8 GB host RAM | 62.3 GB | Q8 backbone split across all CUDA GPUs, Q8 Engram resident in host RAM/page cache; lowest KLD 0.0171. Auto-selected when ≥48 GB total NVIDIA VRAM is detected. |
+| **NVIDIA CUDA, uncensored Q6** | **`--profile hauhau_q6` HauhauCS `Q6_K_P` Balanced** | 30.0 GB GPU + 21.8 GB host RAM | 51.8 GB | HauhauCS Balanced uncensored fine-tune; single GGUF with full Q8_0 Engram + MTP, lowest-size uncensored Q6 option. Needs ≥36 GB NVIDIA VRAM or 64 GB RAM. |
 
 **Engram rule of thumb:** **Q8_0 (21.76 GB) is the highest useful precision.** BF16 (40.96 GB) showed no measurable KLD gain over Q8_0 in Unsloth’s tests. IQ4_NL (11.52 GB) costs about +6% mean KLD on a Q4 model. Upgrade the Engram only at Q4 or above; below Q4 the same bytes are better spent moving the backbone up a tier. GSQ‑RCO + Q8 is the validated sub‑4‑bit exception. Keep the Engram on SSD unless you have RAM to spare.
 
@@ -85,6 +86,11 @@ sudo apt install -y build-essential cmake git libvulkan-dev glslc \
 # across all GPUs, Q8 Engram in host RAM, 128K context, pi + pi-rust shared config.
 ./scripts/install.sh --profile nvidia --with-pi-rust --yes
 ./scripts/runtime.sh status
+
+# Optional uncensored alternative: HauhauCS Balanced Q6_K_P (single GGUF with
+# full Q8_0 Engram + MTP, 51.8 GB total / 30 GB backbone). Files are kept
+# separately, so switching back with --profile nvidia --no-model is instant.
+./scripts/install.sh --profile hauhau_q6 --with-pi-rust --yes
 ./scripts/runtime.sh run              # reference pi
 ./scripts/runtime.sh run --agent pi-rust
 
@@ -167,7 +173,7 @@ The installer writes:
 - `~/.local/share/free-pi-llm/runtime.env` + `start-active.sh` — the switchable runtime selection.
 - `~/.pi/agent/models.json` (Pi track) or the matching agent config, without overwriting unrelated settings. With `--with-shifter`, it adds a `shifter` provider as well as `llamacpp`.
 - **Model files** under `~/.local/share/free-pi-llm/models/` by default:
-  - llama.cpp: `models/Qwen4-35B-A3B-GGUF/<variant>/` (`UD-Q8_K_XL/` for `nvidia`/`max64`)
+  - llama.cpp: `models/Qwen4-35B-A3B-GGUF/<variant>/` (`UD-Q8_K_XL/` for `nvidia`/`max64`); HauhauCS Balanced lives in `models/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced/`
   - Shifter: `models/qwen4-shifter/`
 
 The model store is persistent. Re-running the installer or restarting the

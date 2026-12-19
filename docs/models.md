@@ -32,7 +32,10 @@ The model store is:
 ├── UD-Q8_K_XL/                         # profiles max64 and nvidia
 ├── engram/                             # external Engram (only with --engram)
 │   └── Qwen4-35B-A3B-engram-Q8_0.gguf_file
-└── Qwen4-35B-A3B-GSQ-RCO-GGUF/         # profile amd32/gsq (32 GB 780M)
+├── Qwen4-35B-A3B-GSQ-RCO-GGUF/         # profile amd32/gsq (32 GB 780M)
+└── Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced/   # profile hauhau_q6
+    ├── Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced-Q6_K_P.gguf  # 51.77 GB, includes Q8_0 Engram + MTP
+    └── mmproj-Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced-f16.gguf
 ```
 
 When you use `--engram q8` (or `q5`, `iq4`, `bf16`), the Engram is a separate
@@ -71,6 +74,7 @@ VRAM is detected; otherwise:
 | 64 GB+ | `safe64` | Unsloth **UD‑Q6_K_XL** + Q8 Engram | 30.5 GB | 52.2 GB |
 | 64 GB+, optional max | `max64` | Unsloth UD‑Q8_K_XL | 40.5 GB | 62.3 GB |
 | NVIDIA CUDA, ≥48 GB total VRAM | `nvidia` | Unsloth **UD‑Q8_K_XL** (backbone on GPU, Q8 Engram in host RAM) | 62.3 GB total | 62.3 GB |
+| NVIDIA ≥36 GB VRAM / 64 GB RAM, uncensored | `hauhau_q6` | HauhauCS **Balanced Q6_K_P** (single GGUF, full Q8_0 Engram) | 30.0 GB backbone + 21.8 GB Engram | 51.8 GB |
 | 96 GB Framework, Shifter | `--with-shifter` | SHI4 + Q8 Engram + mmproj | ≈22.9 GB | ≈44 GB |
 
 **Why Q6 and not Q8 by default on 96 GB?** Q6_K_XL is the quality/speed balance:
@@ -118,6 +122,31 @@ available for a middle ground. On a 32 GB machine, upgrading the Engram only
 pays at Q4 or above; below Q4, spend the bytes on the backbone. See
 [quantizations.md](quantizations.md#41-lower-bit-layers--a-higher-accuracy-engram-does-it-pay)
 for the full combination table.
+
+## HauhauCS Balanced uncensored (Q6_K_P)
+
+`--profile hauhau_q6` selects
+[HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced](https://huggingface.co/HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced),
+the Balanced uncensored fine-tune with HauhauCS's `K_P` ("Perfect")
+quantization. Upstream publishes `Q6_K_P` (6.69 BPW, 51.77 GB), not a plain
+`Q6_K`. The single GGUF contains the native MTP head and the **full Q8_0
+n-gram/Engram table (21.76 GB)**; the vision projector is a separate 899 MB F16
+file. Aliases: `hauhau`, `hauhau_balanced`, `hauhau_q6_k_p`, `uncensored`.
+
+```bash
+./scripts/install.sh --profile hauhau_q6 --with-pi-rust --yes
+```
+
+On NVIDIA with >=36 GB total VRAM, the ~30 GB backbone is offloaded to CUDA
+GPUs and the Q8 Engram stays resident in host RAM (`--lazy-mode off`). On a
+64 GB machine without NVIDIA, the backbone loads resident and the Engram is
+mapped on demand from SSD. Unsloth and HauhauCS files live in separate model
+directories, so switching between them never re-downloads the GGUF:
+
+```bash
+./scripts/install.sh --profile hauhau_q6 --with-pi-rust --yes   # switch to HauhauCS
+./scripts/install.sh --profile nvidia --with-pi-rust --no-model --yes  # back to Unsloth
+```
 
 ## Verify what is on disk
 

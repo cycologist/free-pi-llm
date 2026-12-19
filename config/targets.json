@@ -212,6 +212,18 @@
         "Q8_0"
       ],
       "curated_id": "bf16-q8"
+    },
+    {
+      "id": "hauhau-qwen4-balanced",
+      "repo": "HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced",
+      "role": "gguf",
+      "watch": [
+        "Q6_K_P",
+        "Q8_0",
+        "Engram",
+        "MTP"
+      ],
+      "curated_id": "hauhau-balanced-q6k"
     }
   ],
   "compatibility_keywords": [

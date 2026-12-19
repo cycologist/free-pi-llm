@@ -117,11 +117,15 @@ The Engram on SSD does **not** count against the resident budget, but the page c
 |---|---|---|---|---:|---:|
 | 48–64 GB total | `nvidia` | Unsloth `UD-Q8_K_XL` + Q8 Engram | 40.5 GB GPU + 21.8 GB host RAM | 62.3 GB | Fits with room for 128K context; llama.cpp keeps the Engram/PLE table on the host. |
 | 64 GB+ total (e.g. 24 GB + 48 GB) | **`nvidia`** | **Unsloth `UD-Q8_K_XL` + Q8 Engram in host RAM** | **40.5 GB GPU + 21.8 GB host RAM** | **62.3 GB** | Q8 backbone split across CUDA devices (auto memory-proportional split); lowest KLD (0.0171). |
+| NVIDIA ≥36 GB VRAM or 64 GB RAM | `hauhau_q6` | HauhauCS **Balanced uncensored Q6_K_P** + full Q8_0 Engram | 30.0 GB GPU/RAM + 21.8 GB host RAM/SSD | 51.8 GB | Uncensored fine-tune; single GGUF with Q8 Engram + MTP. |
 
 ```bash
 # Detects CUDA devices, installs CUDA llama.cpp if needed, Q8_K_XL, pi + pi-rust
 ./scripts/install.sh --profile nvidia --with-pi-rust --yes
 ./scripts/runtime.sh status     # CUDA0, CUDA1, auto split (e.g. 1,2)
+
+# Optional uncensored alternative, installed separately:
+./scripts/install.sh --profile hauhau_q6 --with-pi-rust --yes
 ./scripts/runtime.sh start
 ./scripts/runtime.sh run              # pi
 ./scripts/runtime.sh run --agent pi-rust

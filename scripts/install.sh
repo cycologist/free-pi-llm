@@ -47,6 +47,7 @@ M_INC1=""
 M_INC2=""
 M_INC3=""
 M_EXCLUDE=""
+M_MMPROJ_REL=""
 M_RESIDENT=""
 M_DOWNLOAD=""
 M_ENGRAAM=""
@@ -55,6 +56,7 @@ M_ENGRAAM_CPU="1"
 M_LAZY_MODE="on"
 M_MTP="1"
 M_NOTES=""
+M_RESIDENT_NOTE="Engram on SSD"
 
 say()  { printf '%s\n' "$*"; }
 warn() { printf 'warning: %s\n' "$*" >&2; }
@@ -94,7 +96,7 @@ Options:
                       opencode_rust, opencode
   --with-pi-rust      also install yannelli/pi-rust as 'pi-rust'
   --profile NAME      auto (default), safe32, balanced32, max32, amd32, gsq,
-                      safe64, max64, nvidia, mac32, mac64
+                      safe64, max64, nvidia, hauhau_q6, mac32, mac64
   --runtime NAME      llama.cpp (default) or mlx (Apple Silicon, 64 GB+)
   --engram NAME       bundled (default), q8, q5, iq4, bf16
                       q8 is the highest useful precision; bf16 adds 19.2 GB
@@ -126,6 +128,10 @@ Profiles:
   nvidia      Unsloth UD-Q8_K_XL on NVIDIA CUDA; Q8 backbone on all GPUs,
               Engram table resident in host RAM/page cache (62.3 GB total
               weights; needs >= 48 GB total VRAM, 64 GB+ preferred)
+  hauhau_q6   HauhauCS Balanced uncensored Q6_K_P single GGUF with full Q8_0
+              Engram + MTP (30 GB backbone, 51.8 GB total; aliases: hauhau,
+              uncensored, hauhau_balanced, hauhau_q6_k_p). Needs NVIDIA
+              >=36 GB total VRAM or >=64 GB RAM.
   mac32       same as safe32
   mac64       same as safe64
 
@@ -194,6 +200,11 @@ case "$SHIFTER_PORT" in *[!0-9]*|"") die "--shifter-port must be an integer" ;; 
 case "$ENGRAM" in
   bundled|q8|q5|iq4|bf16) ;;
   *) die "unsupported engram: $ENGRAM (bundled|q8|q5|iq4|bf16)" ;;
+esac
+
+case "$PROFILE" in
+  hauhau|hauhau_q6|hauhau_q6_k_p|hauhau_balanced|uncensored|nvidia_hauhau)
+    PROFILE="hauhau_q6" ;;
 esac
 
 # ---------------------------------------------------------------- detection
@@ -294,8 +305,10 @@ disk_free_gb() {
 
 select_model() {
   M_REPO=""; M_SUBDIR=""; M_VARIANT=""; M_MAIN_REL=""; M_PLE_REL=""
-  M_INC1=""; M_INC2=""; M_INC3=""; M_EXCLUDE=""; M_RESIDENT=""; M_DOWNLOAD=""
+  M_INC1=""; M_INC2=""; M_INC3=""; M_EXCLUDE=""; M_MMPROJ_REL=""
+  M_RESIDENT=""; M_DOWNLOAD=""
   M_ENGRAAM=""; M_EXTERNAL_ENGRAM="0"; M_ENGRAAM_CPU="1"; M_LAZY_MODE="on"; M_MTP="1"; M_NOTES=""
+  M_RESIDENT_NOTE="Engram on SSD"
 
   case "$PROFILE" in
     safe32|mac32)
@@ -345,7 +358,26 @@ select_model() {
       M_INC1="UD-Q8_K_XL/*"; M_INC3="mmproj-BF16.gguf"
       M_RESIDENT="62.3"; M_DOWNLOAD="62.3"; M_ENGRAAM="Q8_0 21.76 GB (bundled, host page cache)"
       M_LAZY_MODE="off"
+      M_RESIDENT_NOTE="backbone on GPU + Q8 Engram in host RAM"
       M_NOTES="NVIDIA CUDA profile: lowest KLD (0.0171), Q8_K_XL backbone on GPU across CUDA devices, Q8 Engram resident in host RAM."
+      ;;
+    hauhau_q6)
+      M_REPO="HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced"
+      M_SUBDIR="Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced"
+      M_VARIANT="Q6_K_P"
+      M_MAIN_REL="Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced-Q6_K_P.gguf"
+      M_INC1="$M_MAIN_REL"
+      M_MMPROJ_REL="mmproj-Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced-f16.gguf"
+      M_INC3="$M_MMPROJ_REL"
+      M_RESIDENT="51.8"; M_DOWNLOAD="51.8"
+      M_ENGRAAM="Q8_0 21.76 GB (bundled, full quality)"
+      M_ENGRAAM_CPU="0"; M_LAZY_MODE="on"; M_MTP="1"
+      if [ "$HAS_NVIDIA" = "1" ] && [ "$NVIDIA_VRAM_GB" -ge 36 ]; then
+        M_LAZY_MODE="off"
+        M_ENGRAAM="Q8_0 21.76 GB (bundled, host page cache)"
+        M_RESIDENT_NOTE="backbone on GPU + Q8 Engram in host RAM"
+      fi
+      M_NOTES="HauhauCS Balanced uncensored Q6_K_P (6.69 BPW): single GGUF with full Q8_0 Engram + MTP; backbone 30.0 GB, total 51.8 GB."
       ;;
     amd32|gsq)
       M_REPO="ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF"; M_SUBDIR="Qwen4-35B-A3B-GSQ-RCO-GGUF"
@@ -757,6 +789,9 @@ install_mlx_runtime() {
 
 model_complete() {
   [ -f "$M_MAIN" ] || return 1
+  if [ -n "${M_MMPROJ_REL:-}" ] && [ ! -f "$M_DIR/$M_MMPROJ_REL" ]; then
+    return 1
+  fi
   if [ "$M_EXTERNAL_ENGRAM" != "1" ]; then
     case "$M_MAIN" in
       *-00001-of-00002.gguf)
@@ -961,7 +996,9 @@ exec python3 -m mlx_lm.server --model "\$MODEL" --host 127.0.0.1 --port "\$PORT"
 EOF
   else
     MMPROJ_FOR_SCRIPT=""
-    if [ -f "$M_DIR/mmproj-BF16.gguf" ]; then
+    if [ -n "$M_MMPROJ_REL" ] && [ -f "$M_DIR/$M_MMPROJ_REL" ]; then
+      MMPROJ_FOR_SCRIPT="$M_DIR/$M_MMPROJ_REL"
+    elif [ -f "$M_DIR/mmproj-BF16.gguf" ]; then
       MMPROJ_FOR_SCRIPT="$M_DIR/mmproj-BF16.gguf"
     elif [ -f "$M_DIR/mmproj-Qwen4-35B-A3B-BF16.gguf" ]; then
       MMPROJ_FOR_SCRIPT="$M_DIR/mmproj-Qwen4-35B-A3B-BF16.gguf"
@@ -1045,7 +1082,7 @@ print_summary() {
 Installed: ${AGENT_LABEL} + ${RUNTIME}
 Profile:   ${PROFILE}
 Model:     ${M_MAIN}
-Resident:  ${M_RESIDENT} GB ($(case "$PROFILE" in nvidia*) echo "backbone on GPU + Q8 Engram in host RAM" ;; *) echo "Engram on SSD" ;; esac))
+Resident:  ${M_RESIDENT} GB (${M_RESIDENT_NOTE})
 Download:  ${M_DOWNLOAD} GB
 Context:   ${CONTEXT}
 Engram:    ${M_ENGRAAM}
@@ -1137,6 +1174,20 @@ main() {
             warn "nvidia profile needs about 64 GB total VRAM; detected ${NVIDIA_VRAM_GB} GB (dry-run continues)"
           else
             die "profile $PROFILE needs about 64 GB total VRAM to keep the Q8 Engram on GPU; detected ${NVIDIA_VRAM_GB} GB (use safe64 or max64 with --engram q8)"
+          fi
+        fi
+        if [ "$CONTEXT_GIVEN" = "0" ]; then CONTEXT="131072"; fi
+        ;;
+      hauhau_q6)
+        if [ "$HAS_NVIDIA" = "1" ] && [ "$NVIDIA_VRAM_GB" -ge 36 ]; then
+          :
+        elif [ "$RAM_GB" -ge 64 ]; then
+          :
+        else
+          if [ "$DRY_RUN" = "1" ]; then
+            warn "hauhau_q6 needs NVIDIA with >=36 GB total VRAM or >=64 GB RAM (dry-run continues)"
+          else
+            die "profile $PROFILE needs an NVIDIA GPU with >=36 GB total VRAM or >=64 GB RAM; detected ${NVIDIA_VRAM_GB} GB VRAM / ${RAM_GB} GB RAM"
           fi
         fi
         if [ "$CONTEXT_GIVEN" = "0" ]; then CONTEXT="131072"; fi

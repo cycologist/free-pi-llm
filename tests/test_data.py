@@ -169,6 +169,27 @@ class DataContract(unittest.TestCase):
             self.assertIn("Q8_K_XL", result.stdout)
             self.assertIn("131072", result.stdout)
 
+    def test_install_hauhau_q6_profile_dry_run(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            env = os.environ.copy()
+            env["HOME"] = tmp
+            result = subprocess.run(
+                [
+                    "bash", str(ROOT / "scripts" / "install.sh"),
+                    "--dry-run", "--profile", "hauhau_q6", "--with-pi-rust",
+                    "--model-dir", str(Path(tmp) / "models"),
+                    "--no-config", "--skip-llama",
+                ],
+                capture_output=True, text=True, check=False, env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced", result.stdout)
+            self.assertIn("Q6_K_P", result.stdout)
+            self.assertIn("Download: 51.8 GB", result.stdout)
+            self.assertIn("Q8_0 21.76 GB (bundled", result.stdout)
+            self.assertIn("--include", result.stdout)
+            self.assertIn("131072", result.stdout)
+
     @unittest.skipUnless(sys.platform.startswith("linux"), "AMD GTT check is Linux-only")
     def test_amd_uma_check_is_read_only(self) -> None:
         result = subprocess.run(

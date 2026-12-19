@@ -23,6 +23,9 @@ cd ~/python/free-pi-llm
 # Install/refresh for NVIDIA (UD-Q8_K_XL backbone on GPU, Q8 Engram in host RAM, pi + pi-rust)
 ./scripts/install.sh --profile nvidia --with-pi-rust --yes
 
+# Uncensored alternative: HauhauCS Balanced Q6_K_P (full Q8_0 Engram + MTP, 51.8 GB)
+./scripts/install.sh --profile hauhau_q6 --with-pi-rust --yes
+
 # Inspect CUDA devices, selected split, and active provider
 ./scripts/runtime.sh status
 llama-server --list-devices
