@@ -3,9 +3,11 @@
 #
 #   ./scripts/mypi.sh
 #
-# It asks whether to start the local model server, then which agent to launch:
-# the reference pi, or pi-rust (yannelli/pi-rust). Both use the shared
-# ~/.pi/agent setup and context-paging 0.4.0.
+# It reports whether the local model server is running, then asks whether to
+# use it, replace it, or stop it and exit. Otherwise it starts a fresh server,
+# then asks which agent to launch: the reference pi, or pi-rust
+# (yannelli/pi-rust). Both use the shared ~/.pi/agent setup and
+# context-paging 0.4.0.
 set -euo pipefail
 
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
@@ -149,15 +151,16 @@ load_runtime_env
 
 printf 'free-pi-llm launcher\n'
 printf '  server: %s\n' "$HEALTH_URL"
-printf '  model:  %s / %s\n\n' "$PROVIDER" "$MODEL"
+printf '  model:  %s / %s\n' "$PROVIDER" "$MODEL"
+if healthy; then
+	printf '  status: running\n\n'
+else
+	printf '  status: not running\n\n'
+fi
 
 STARTED=0
-if healthy; then
-	printf 'The local model server is already running.\n'
-	if ! ask_yes "Use the running server?" y; then
-		exit 0
-	fi
-else
+
+start_server() {
 	# Detection is intentionally deferred until the server is known to be down.
 	detect_cuda_devices
 	if [ -n "$CUDA_LIVE" ]; then
@@ -188,6 +191,35 @@ else
 	"$RUNTIME" start
 	STARTED=1
 	load_runtime_env
+}
+
+if healthy; then
+	cat >&2 <<'RUNNING_MENU'
+The local model server is already running. What should the launcher do?
+  1) Use the running server
+  2) Stop the running server and start a fresh one
+  3) Stop the running server and exit
+RUNNING_MENU
+	while true; do
+		printf 'Choice [1/2/3]: ' >&2
+		IFS= read -r choice || exit 0
+		case "$choice" in
+			1) break ;;
+			2)
+				"$RUNTIME" stop
+				start_server
+				break
+				;;
+			3)
+				"$RUNTIME" stop
+				printf 'Server stopped.\n' >&2
+				exit 0
+				;;
+			*) printf 'Please choose 1, 2 or 3.\n' >&2 ;;
+		esac
+	done
+else
+	start_server
 fi
 
 cat >&2 <<'MENU'

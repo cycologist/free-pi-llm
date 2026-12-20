@@ -835,6 +835,22 @@ PY
   fi
 }
 
+install_launcher() {
+  # Install the interactive launcher as `mypi` in ~/.local/bin.
+  local src="${ROOT}/scripts/mypi.sh" dest="${BIN_DIR}/mypi"
+  if [ "$DRY_RUN" = "1" ]; then
+    say "+ ln -sfn ${src} ${dest}"
+    return
+  fi
+  if [ ! -f "$src" ]; then
+    warn "launcher script not found at ${src}; skipping"
+    return
+  fi
+  mkdir -p "$BIN_DIR"
+  ln -sfn "$src" "$dest"
+  say "Installed ${dest} -> ${src}"
+}
+
 install_mlx_runtime() {
   say "Installing MLX runtime (experimental)..."
   have python3 || die "python3 is required for MLX"
@@ -1254,6 +1270,7 @@ main() {
   merge_models_json
   write_env
   write_start_script
+  install_launcher
 
   if [ "$RUNTIME" != "mlx" ]; then
     say "Selecting runtime..."

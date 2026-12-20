@@ -244,7 +244,8 @@ hooks ([#370](https://github.com/yannelli/pi-rust/issues/370)). Details:
 
 ## Interactive launcher: `mypi`
 
-Install once:
+`install.sh` installs the launcher as `mypi` (symlink) into `~/.local/bin`.
+To install it manually:
 
 ```bash
 cd ~/python/free_pi_llm
@@ -257,15 +258,20 @@ Run:
 mypi
 ```
 
-It asks:
+The launcher first reports whether the local model server is running.
 
-1. Whether to start the local model server.
-2. Which agent: `pi` (reference) or `pi-rust` (Rust port).
-3. Whether to stop the server when the agent exits.
+- If the server is already running, it asks whether to
+  1. use the running server,
+  2. stop it and start a fresh one, or
+  3. stop it and exit without launching an agent.
+- Otherwise it starts a fresh server.
 
-If the server is already healthy, `mypi` uses it and does not start a second one.
-It also skips Vulkan device probing in that case, because llama.cpp's
-`--list-devices` can block while a server already owns the GPU.
+Then it asks which agent to launch: `pi` (reference) or `pi-rust` (Rust port),
+and whether to stop the server when the agent exits.
+
+When using an already-healthy server, `mypi` skips Vulkan device probing,
+because llama.cpp's `--list-devices` can block while a server already owns
+the GPU.
 
 ## Context paging commands
 
