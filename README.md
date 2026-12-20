@@ -1,12 +1,14 @@
 # free-pi-llm
 
-**A monthly-refreshed compatibility and quantization guide for running Qwen4‑35B‑A3B with free Pi/OpenCode‑compatible coding agents on 32–96 GB unified-memory laptops and multi-GPU NVIDIA workstations.**
+**A one-command installer for a fully local Qwen4‑35B‑A3B coding setup:** it downloads the model, installs llama.cpp (Vulkan/CUDA) or MLX, and packages the `pi` / `pi-rust` agents with context paging — with configurations for 32–96 GB unified-memory laptops, Framework 13 AMD, Apple Silicon, and multi-GPU NVIDIA workstations. Monthly-refreshed compatibility and quantization data backs the defaults.
 
-This repository answers three questions:
+What the installer does:
 
-1. **Which free coding-agent clone can actually run original Pi extensions or original OpenCode plugins?**
-2. **Which Qwen4‑35B‑A3B encoding gives the best quality at 32 GB and 64 GB of unified memory?**
-3. **What is the one-command install for a Framework 13 AMD 7040 or an Apple Silicon Mac?**
+1. **Installs model + runtime** — downloads Qwen4‑35B‑A3B once into a persistent, shareable store and configures `llama-server` (Vulkan iGPU/eGPU, CUDA multi-GPU) or the Apple MLX runtime for the detected hardware.
+2. **Packages the agents** — installs `pi` (reference) and/or `pi-rust` (yannelli's Rust port) sharing one `~/.pi/agent` setup with the context-paging extension, plus the interactive `mypi` launcher in `~/.local/bin`.
+3. **Runs different configurations** — per-hardware profiles (32/64/96 GB AMD, Mac MLX, NVIDIA CUDA, uncensored HauhauCS Q6), explicit device/tensor-split selection, a shared multi-user model store, and instant switching via `runtime.sh select`.
+
+The monthly scraper keeps the evidence behind those defaults current: which agent clones run original Pi extensions or OpenCode plugins, and which Qwen4‑35B‑A3B encoding gives the best quality at each memory class.
 
 > **Live results:** <https://cycologist.github.io/free-pi-llm/>  
 > Snapshot date: **2026‑12‑12**. Published results are refreshed by `.github/workflows/monthly.yml`.  
