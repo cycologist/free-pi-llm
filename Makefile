@@ -14,6 +14,7 @@ check:
 	bash -n scripts/runtime.sh
 	bash -n scripts/models.sh
 	bash -n scripts/mypi.sh
+	bash -n scripts/install-shifter.sh
 	bash -n scripts/egpu-deferred.sh
 
 scrape:

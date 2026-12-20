@@ -240,3 +240,12 @@ Then the generated `env.sh` points at that directory and `models.sh` follows it.
 - Do not point `FREE_PI_MODEL` at a temporary directory.
 - The Hugging Face cache (`~/.cache/huggingface`) is only an intermediate copy;
   the runnable files are the ones in the model store above.
+
+
+## Shifter SHI4 store
+
+`scripts/install-shifter.sh` downloads both Qwen4-35B-A3B SHI4 checkpoints into
+`models/qwen4-shifter/{chris,swift}/` (see [shifter.md](shifter.md)). The
+engine and launchers live in `src/shifter-780m/` and
+`~/.local/share/free-pi-llm/start-shifter*.sh`. Select a variant with
+`runtime.sh select shifter --shifter-model chris|swift`.

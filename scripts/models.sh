@@ -5,6 +5,7 @@
 #   ${FREE_PI_DATA:-$HOME/.local/share/free-pi-llm}/models
 #
 # llama.cpp:  models/Qwen4-35B-A3B-GGUF/<variant>/
+# Shifter:    models/qwen4-shifter/{chris,swift}/
 set -euo pipefail
 
 DATA_DIR="${FREE_PI_DATA:-$HOME/.local/share/free-pi-llm}"
@@ -27,6 +28,7 @@ Usage:
 
 Model locations:
   ~/.local/share/free-pi-llm/models/Qwen4-35B-A3B-GGUF/  llama.cpp GGUF
+  ~/.local/share/free-pi-llm/models/qwen4-shifter/       Shifter SHI4 (chris + swift)
 USAGE
 }
 
@@ -52,6 +54,7 @@ DATA_DIR="${FREE_PI_DATA:-$DATA_DIR}"
 MODEL_ROOT="${FREE_PI_DATA:-$DATA_DIR}/models"
 MAIN="${FREE_PI_MODEL:-}"
 LLAMA_DIR="${FREE_PI_MODEL_DIR:-}"
+SHIFTER_DIR="${FREE_PI_SHIFTER_MODEL_DIR:-$MODEL_ROOT/qwen4-shifter}"
 
 human() {
   if [ -e "$1" ]; then
@@ -76,6 +79,7 @@ case "$ACTION" in
     say "data:          $DATA_DIR"
     say "model root:    $MODEL_ROOT"
     say "llama.cpp dir: ${LLAMA_DIR:-<not configured>}"
+    say "shifter dir:   $SHIFTER_DIR"
     ;;
 
   status)
@@ -96,6 +100,19 @@ case "$ACTION" in
       [ -n "${FREE_PI_PLE:-}" ] && print_file "engram" "$FREE_PI_PLE"
     else
       say "  not configured (run scripts/install.sh --profile safe64)"
+    fi
+    say ""
+    say "shifter (SHI4 checkpoints; start with runtime.sh select shifter --shifter-model NAME):"
+    if [ -d "$SHIFTER_DIR" ]; then
+      say "  dir: $SHIFTER_DIR"
+      print_file "chris model " "$SHIFTER_DIR/chris/Qwen4-35B-A3B-SHI4.gguf"
+      print_file "chris engram" "$SHIFTER_DIR/chris/engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file"
+      print_file "chris mmproj" "$SHIFTER_DIR/chris/mmproj-F16.gguf"
+      print_file "swift model " "$SHIFTER_DIR/swift/Swift-Qwen4-35B-A3B-SHI4.gguf"
+      print_file "swift engram" "$SHIFTER_DIR/swift/engram/Swift-Qwen4-35B-A3B-engram-Q8_0.gguf_file"
+      print_file "swift mmproj" "$SHIFTER_DIR/swift/mmproj-BF16.gguf"
+    else
+      say "  not installed ($SHIFTER_DIR)"
     fi
     say ""
     if have df; then
@@ -121,6 +138,14 @@ case "$ACTION" in
       esac
     fi
     if [ -n "${FREE_PI_PLE:-}" ]; then check "llama.cpp engram" "$FREE_PI_PLE"; fi
+    if [ -x "$DATA_DIR/start-shifter.sh" ]; then
+      check "shifter chris model" "$SHIFTER_DIR/chris/Qwen4-35B-A3B-SHI4.gguf"
+      check "shifter chris engram" "$SHIFTER_DIR/chris/engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file"
+      check "shifter chris mmproj" "$SHIFTER_DIR/chris/mmproj-F16.gguf"
+      check "shifter swift model" "$SHIFTER_DIR/swift/Swift-Qwen4-35B-A3B-SHI4.gguf"
+      check "shifter swift engram" "$SHIFTER_DIR/swift/engram/Swift-Qwen4-35B-A3B-engram-Q8_0.gguf_file"
+      check "shifter swift mmproj" "$SHIFTER_DIR/swift/mmproj-BF16.gguf"
+    fi
     exit "$fail"
     ;;
 esac

@@ -186,3 +186,12 @@ pi-rust --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"  # Rust port
   `llama-server` that is too old for Qwen4:
   `unknown pre-tokenizer type: 'qwen4'`. The installer now detects this and
   builds current llama.cpp from source; on Arch install `vulkan-headers` first.
+
+
+## Shifter runtime
+
+`runtime.sh select shifter --shifter-model chris|swift` selects the
+shifter-780m Vulkan engine on port 8081 (provider `shifter`, model
+`qwen4-35b-a3b-shi4-chris` or `qwen4-35b-a3b-shi4-swift`). Install it with
+`scripts/install-shifter.sh`; switch back with `runtime.sh select llamacpp`.
+See [shifter.md](shifter.md).

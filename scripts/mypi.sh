@@ -160,8 +160,25 @@ fi
 
 STARTED=0
 
-start_server() {
-	# Detection is intentionally deferred until the server is known to be down.
+# Load Shifter companion paths when installed, so the launcher can list
+# checkpoints that actually exist on disk.
+if [ -f "$DATA_DIR/shifter-env.sh" ]; then
+	# shellcheck disable=SC1090
+	. "$DATA_DIR/shifter-env.sh"
+fi
+SHIFTER_START="$DATA_DIR/start-shifter.sh"
+SHIFTER_CHRIS_MODEL="${SHIFTER_CHRIS_MODEL:-$DATA_DIR/models/qwen4-shifter/chris/Qwen4-35B-A3B-SHI4.gguf}"
+SHIFTER_SWIFT_MODEL="${SHIFTER_SWIFT_MODEL:-$DATA_DIR/models/qwen4-shifter/swift/Swift-Qwen4-35B-A3B-SHI4.gguf}"
+
+has_chris() {
+	[ -x "$SHIFTER_START" ] && [ -f "$SHIFTER_CHRIS_MODEL" ]
+}
+has_swift() {
+	[ -x "$SHIFTER_START" ] && [ -f "$SHIFTER_SWIFT_MODEL" ]
+}
+
+select_llama() {
+	# Detection is intentionally deferred until a llama.cpp server is needed.
 	detect_cuda_devices
 	if [ -n "$CUDA_LIVE" ]; then
 		printf 'Detected NVIDIA CUDA devices: %s.\n' "$CUDA_LIVE"
@@ -187,6 +204,47 @@ start_server() {
 	else
 		"$RUNTIME" select llamacpp --quiet
 	fi
+}
+
+# Pick which local model/runtime to start, then start it via runtime.sh.
+choose_and_start() {
+	local options=("llamacpp") labels=("llama.cpp (current start-llm.sh model)") choice i
+	if has_chris; then
+		options+=("shifter-chris")
+		labels+=("Shifter SHI4 — chrisjaustin (SHI4 + SQ6 head)")
+	fi
+	if has_swift; then
+		options+=("shifter-swift")
+		labels+=("Shifter SHI4 — Swift (luispabon community checkpoint)")
+	fi
+
+	if [ "${#options[@]}" -eq 1 ]; then
+		select_llama
+	else
+		printf '\nWhich model should run?\n' >&2
+		for i in "${!options[@]}"; do
+			printf '  %d) %s\n' "$((i + 1))" "${labels[$i]}" >&2
+		done
+		while true; do
+			printf 'Choice [1-%d]: ' "${#options[@]}" >&2
+			IFS= read -r choice || exit 1
+			case "$choice" in
+				''|*[!0-9]*) printf 'Please choose a number.\n' >&2 ;;
+				*)
+					if [ "$choice" -ge 1 ] && [ "$choice" -le "${#options[@]}" ]; then
+						choice="${options[$((choice - 1))]}"
+						break
+					fi
+					printf 'Please choose 1-%d.\n' "${#options[@]}" >&2
+					;;
+			esac
+		done
+		case "$choice" in
+			llamacpp) select_llama ;;
+			shifter-chris) "$RUNTIME" select shifter --shifter-model chris --quiet ;;
+			shifter-swift) "$RUNTIME" select shifter --shifter-model swift --quiet ;;
+		esac
+	fi
 
 	"$RUNTIME" start
 	STARTED=1
@@ -207,7 +265,7 @@ RUNNING_MENU
 			1) break ;;
 			2)
 				"$RUNTIME" stop
-				start_server
+				choose_and_start
 				break
 				;;
 			3)
@@ -219,7 +277,7 @@ RUNNING_MENU
 		esac
 	done
 else
-	start_server
+	choose_and_start
 fi
 
 cat >&2 <<'MENU'

@@ -17,6 +17,7 @@ the installer's defaults.
 - [AMD unified memory](amd-uma.md) — TTM/GTT settings, the `amdttm.*` trap, 32/64/96 GB sizing.
 - [Runtime and devices](runtime.md) — llama.cpp Vulkan/CUDA selection, eGPU routing, start/stop/run.
 - [eGPU at boot](egpu-boot.md) — black KDE desktop with the dock attached, link/BAR evidence, fixes, and the automatic eGPU recovery service (`scripts/egpu-deferred.sh`).
+- [Shifter 780M](shifter.md) — busterwood/shifter-780m Vulkan engine, both Qwen4 SHI4 checkpoints (chris + swift), switching via runtime.sh.
 - [Model files](models.md) — exact paths, persistent downloads, profiles and verification.
 - [Methodology](methodology.md) — how evidence and scores are produced.
 - Repository `README.md` — installer and quickstart (the canonical source is the repository root).

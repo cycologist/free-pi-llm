@@ -106,7 +106,14 @@ sudo apt install -y build-essential cmake git libvulkan-dev glslc \
 # Run the Rust port instead
 ./scripts/runtime.sh run --agent pi-rust
 
-# Interactive launcher: reports server status, offers use/replace/stop, then which agent
+# Optional second runtime: shifter-780m (AMD 7040 / Radeon 780M, 64 GB+).
+# Downloads BOTH Qwen4 SHI4 checkpoints (chrisjaustin SHI4+SQ6 and Swift SHI4).
+./scripts/install.sh --profile safe64 --with-shifter --with-pi-rust --yes
+./scripts/runtime.sh select shifter --shifter-model chris   # or: swift
+./scripts/runtime.sh start
+./scripts/runtime.sh select llamacpp                        # switch back
+
+# Interactive launcher: reports server status, lists installed models, then which agent
 ./scripts/mypi.sh   # or just `mypi` once install.sh has linked it into ~/.local/bin
 ```
 
@@ -199,6 +206,7 @@ If the KDE desktop stays dark when the eGPU is powered on during boot:
 [docs/egpu-boot.md](docs/egpu-boot.md) (includes the `KWIN_DRM_DEVICES`
 colon trap that blacks out *every* boot, dock or no dock).
 Model locations and no-redownload behaviour: [docs/models.md](docs/models.md).
+Shifter SHI4 engine and both Qwen4 checkpoints: [docs/shifter.md](docs/shifter.md).
 
 Framework-specific setup:
 

@@ -266,8 +266,11 @@ The launcher first reports whether the local model server is running.
   3. stop it and exit without launching an agent.
 - Otherwise it starts a fresh server.
 
-Then it asks which agent to launch: `pi` (reference) or `pi-rust` (Rust port),
-and whether to stop the server when the agent exits.
+When starting a fresh server it lists the installed models: llama.cpp (current
+`start-llm.sh` model), plus Shifter SHI4 checkpoints if installed
+(`shifter-chris` = chrisjaustin SHI4+SQ6 head, `shifter-swift` = luispabon
+Swift). Then it asks which agent to launch: `pi` (reference) or `pi-rust`
+(Rust port), and whether to stop the server when the agent exits.
 
 When using an already-healthy server, `mypi` skips Vulkan device probing,
 because llama.cpp's `--list-devices` can block while a server already owns

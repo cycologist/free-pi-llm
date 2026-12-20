@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Switch Qwen4 between supported llama.cpp runtime modes without editing configs by hand:
+# Switch Qwen4 between supported runtime modes without editing configs by hand:
 #
 #   llamacpp  -> llama.cpp Vulkan, integrated GPU or Thunderbolt/USB4 eGPU
+#   shifter   -> shifter-780m Vulkan engine (SHI4), variant chris or swift
 #   auto      -> eGPU/CUDA present: llama.cpp; integrated only: llama.cpp
 #
 # The selection is written to runtime.env and start-active.sh.
@@ -22,6 +23,9 @@ QUIET="0"
 FORCE="0"
 NO_CONFIG="0"
 LLAMA_PORT="${FREE_PI_LLAMA_PORT:-8080}"
+SHIFTER_PORT="${FREE_PI_SHIFTER_PORT:-8081}"
+SHIFTER_VARIANT="${FREE_PI_SHIFTER_VARIANT:-chris}"
+SHIFTER_VARIANT_GIVEN="0"
 START_TIMEOUT="${FREE_PI_START_TIMEOUT:-420}"
 FREE_PI_LLAMA_DEVICE="${FREE_PI_LLAMA_DEVICE:-}"
 FREE_PI_LLAMA_TENSOR_SPLIT="${FREE_PI_LLAMA_TENSOR_SPLIT:-}"
@@ -41,19 +45,23 @@ run_with_timeout() {
 
 usage() {
   cat <<'USAGE'
-runtime.sh — switch Qwen4 between llama.cpp runtime modes
+runtime.sh — switch Qwen4 between supported runtime modes
 
 Usage:
   ./scripts/runtime.sh status
-  ./scripts/runtime.sh select auto|llamacpp [--dry-run]
+  ./scripts/runtime.sh select auto|llamacpp|shifter [--dry-run]
+  ./scripts/runtime.sh select shifter --shifter-model chris|swift
   ./scripts/runtime.sh start [--foreground]
   ./scripts/runtime.sh stop [--force]
-  ./scripts/runtime.sh run [--runtime auto|llamacpp] [--agent NAME]
+  ./scripts/runtime.sh run [--runtime auto|llamacpp|shifter] [--agent NAME]
                            [--no-start] [--keep] [--] [agent args...]
 
 Options:
   --data-dir DIR       runtime data directory (default: ~/.local/share/free-pi-llm)
   --llama-port N       llama.cpp port (default: 8080)
+  --shifter-port N     Shifter port (default: 8081)
+  --shifter-model NAME Shifter checkpoint: chris (default) or swift
+  --shifter-variant    alias for --shifter-model
   --device LIST        llama.cpp devices, e.g. CUDA0,CUDA1 or Vulkan0,Vulkan1
   --tensor-split LIST  layer proportions for multiple devices, e.g. 1,2 or 6,1
   --split-mode MODE    layer (default), row, tensor, or none
@@ -75,7 +83,9 @@ Auto rule:
   * eGPU / second discrete GPU detected -> llama.cpp Vulkan
   * with iGPU + eGPU, both are used with an automatic layer split
   * integrated 780M only -> llama.cpp
-  * override at any time with: runtime.sh select llamacpp
+  * select shifter explicitly for the 780M SHI4 engine:
+      runtime.sh select shifter --shifter-model chris|swift
+  * override at any time with: runtime.sh select llamacpp|shifter
 
 Models are never downloaded by this script. It only starts a server against
 the files already in ~/.local/share/free-pi-llm/models/.
@@ -89,6 +99,8 @@ Examples:
   ./scripts/runtime.sh select llamacpp --device CUDA0,CUDA1
   ./scripts/runtime.sh select llamacpp --device Vulkan0
   ./scripts/runtime.sh select llamacpp --device Vulkan0,Vulkan1 --tensor-split 6,1
+  ./scripts/runtime.sh select shifter --shifter-model chris
+  ./scripts/runtime.sh select shifter --shifter-model swift
   ./scripts/runtime.sh stop
 USAGE
 }
@@ -102,6 +114,8 @@ while [ "$#" -gt 0 ]; do
     run) ACTION="run"; shift ;;
     --data-dir) DATA_DIR="${2:-}"; shift 2 ;;
     --llama-port) LLAMA_PORT="${2:-}"; PORT_GIVEN="1"; shift 2 ;;
+    --shifter-port) SHIFTER_PORT="${2:-}"; shift 2 ;;
+    --shifter-model|--shifter-variant) SHIFTER_VARIANT="${2:-}"; SHIFTER_VARIANT_GIVEN="1"; shift 2 ;;
     --device) FREE_PI_LLAMA_DEVICE="${2:-}"; shift 2 ;;
     --tensor-split) FREE_PI_LLAMA_TENSOR_SPLIT="${2:-}"; shift 2 ;;
     --split-mode) FREE_PI_LLAMA_SPLIT_MODE="${2:-}"; shift 2 ;;
@@ -126,6 +140,7 @@ AGENT_ARGS=("$@")
 ENV_FILE="$DATA_DIR/runtime.env"
 ACTIVE_START="$DATA_DIR/start-active.sh"
 LLAMA_START="$DATA_DIR/start-llm.sh"
+SHIFTER_START="$DATA_DIR/start-shifter.sh"
 RUNTIME_FILE="$DATA_DIR/runtime"
 LOG_FILE="$DATA_DIR/server-active.log"
 PID_FILE="$DATA_DIR/server-active.pid"
@@ -133,14 +148,23 @@ PID_FILE="$DATA_DIR/server-active.pid"
 # Keep the port recorded in runtime.env unless --llama-port overrides it;
 # write_env runs on start/refresh and must not silently move the server.
 if [ "$PORT_GIVEN" = "0" ] && [ -f "$ENV_FILE" ]; then
-  RECORDED_PORT="$(. "$ENV_FILE" >/dev/null 2>&1; printf '%s' "${FREE_PI_PORT:-}")"
-  case "$RECORDED_PORT" in
-    ''|*[!0-9]*) ;;
-    *) LLAMA_PORT="$RECORDED_PORT" ;;
-  esac
+  RECORDED_RUNTIME="$(. "$ENV_FILE" >/dev/null 2>&1; printf '%s' "${FREE_PI_RUNTIME:-}")"
+  if [ "$RECORDED_RUNTIME" = "llamacpp" ]; then
+    RECORDED_PORT="$(. "$ENV_FILE" >/dev/null 2>&1; printf '%s' "${FREE_PI_LLAMA_PORT:-${FREE_PI_PORT:-}}")"
+    case "$RECORDED_PORT" in
+      ''|*[!0-9]*) ;;
+      *) LLAMA_PORT="$RECORDED_PORT" ;;
+    esac
+  fi
 fi
 
 case "$LLAMA_PORT" in *[!0-9]*|"") die "--llama-port must be an integer" ;; esac
+case "$SHIFTER_PORT" in *[!0-9]*|"") die "--shifter-port must be an integer" ;; esac
+case "$SHIFTER_VARIANT" in chris|swift) ;; *) die "--shifter-model must be chris or swift" ;; esac
+if [ "$SHIFTER_VARIANT_GIVEN" = "0" ] && [ -f "$ENV_FILE" ]; then
+  RECORDED_SV="$(. "$ENV_FILE" >/dev/null 2>&1; printf '%s' "${FREE_PI_SHIFTER_VARIANT:-}")"
+  case "$RECORDED_SV" in chris|swift) SHIFTER_VARIANT="$RECORDED_SV" ;; esac
+fi
 
 # ---------------------------------------------------------------- detection
 
@@ -239,11 +263,20 @@ detect_gpu
 detect_vulkan_devices
 detect_cuda_devices
 
+normalize_runtime_arg() {
+  case "${1:-}" in
+    shifter-chris) SHIFTER_VARIANT="chris"; SHIFTER_VARIANT_GIVEN="1"; set -- shifter ;;
+    shifter-swift) SHIFTER_VARIANT="swift"; SHIFTER_VARIANT_GIVEN="1"; set -- shifter ;;
+  esac
+  printf '%s' "${1:-}"
+}
+
 effective_runtime() {
   case "${1:-auto}" in
     auto) printf 'llamacpp' ;;
     llama.cpp|llamacpp|llama|vulkan) printf 'llamacpp' ;;
-    *) die "unknown runtime: $1 (auto|llamacpp)" ;;
+    shifter|shifter-780m|shifter-chris|shifter-swift) printf 'shifter' ;;
+    *) die "unknown runtime: $1 (auto|llamacpp|shifter)" ;;
   esac
 }
 
@@ -256,7 +289,13 @@ selected_runtime() {
 }
 
 runtime_settings() {
-  printf 'llamacpp|llamacpp|qwen4-35b-a3b|%s|%s\n' "$LLAMA_PORT" "$LLAMA_START"
+  case "${1:-llamacpp}" in
+    shifter)
+      printf 'shifter|shifter|qwen4-35b-a3b-shi4-%s|%s|%s\n' \
+        "$SHIFTER_VARIANT" "$SHIFTER_PORT" "$SHIFTER_START" ;;
+    *)
+      printf 'llamacpp|llamacpp|qwen4-35b-a3b|%s|%s\n' "$LLAMA_PORT" "$LLAMA_START" ;;
+  esac
 }
 
 device_for_llama() {
@@ -370,14 +409,15 @@ tensor_split_for_llama() {
 write_env() {
   local requested="$1" resolved="$2" forced_explicit="${3:-}" provider model port start device split mode main explicit
   IFS='|' read -r _ provider model port start <<< "$(runtime_settings "$resolved")"
-  device="$(device_for_llama)"
+  device=""
   explicit="$([ -n "$FREE_PI_LLAMA_DEVICE" ] && printf 1 || printf 0)"
   [ -n "$forced_explicit" ] && explicit="$forced_explicit"
-  [ -z "$device" ] || device="$(prune_llama_devices "$device")"
   split=""
   mode=""
   main=""
   if [ "$resolved" = "llamacpp" ]; then
+    device="$(device_for_llama)"
+    [ -z "$device" ] || device="$(prune_llama_devices "$device")"
     split="$(tensor_split_for_llama "$device")"
     mode="${FREE_PI_LLAMA_SPLIT_MODE:-layer}"
     main="${FREE_PI_LLAMA_MAIN_GPU:-}"
@@ -409,6 +449,10 @@ write_env() {
     printf 'export PORT="%s"\n' "$port"
     printf 'export FREE_PI_BASE_URL="http://127.0.0.1:%s/v1"\n' "$port"
     printf 'export FREE_PI_START_SCRIPT="%s"\n' "$start"
+    printf 'export FREE_PI_LLAMA_PORT="%s"\n' "$LLAMA_PORT"
+    printf 'export FREE_PI_SHIFTER_PORT="%s"\n' "$SHIFTER_PORT"
+    printf 'export FREE_PI_SHIFTER_VARIANT="%s"\n' "$SHIFTER_VARIANT"
+    printf 'export SHIFTER_VARIANT="%s"\n' "$SHIFTER_VARIANT"
     printf 'export FREE_PI_EGPU="%s"\n' "$HAS_EGPU"
     printf 'export FREE_PI_IGPU="%s"\n' "$HAS_IGPU"
     printf 'export FREE_PI_NVIDIA="%s"\n' "$HAS_NVIDIA"
@@ -615,6 +659,7 @@ case "$ACTION" in
     [ -n "$IGPU_VULKAN" ] && say "iGPU Vulkan:$IGPU_VULKAN"
     [ -n "$EGPU_VULKAN" ] && say "eGPU Vulkan:$EGPU_VULKAN"
     say "llama.cpp:  $([ -x "$LLAMA_START" ] && echo yes || echo no) ($LLAMA_START)"
+    say "shifter:    $([ -x "$SHIFTER_START" ] && echo yes || echo no) ($SHIFTER_START, variant ${SHIFTER_VARIANT})"
     PI_RUST_SHOWN="$(command -v pi-rust 2>/dev/null || true)"
     if [ -z "$PI_RUST_SHOWN" ] && [ -x "${DATA_DIR}/pi-rust/bin/pi" ]; then
       PI_RUST_SHOWN="${DATA_DIR}/pi-rust/bin/pi"
@@ -659,10 +704,14 @@ case "$ACTION" in
     ;;
 
   select)
-    [ -n "$RUNTIME_ARG" ] || die "select needs auto|llamacpp"
+    [ -n "$RUNTIME_ARG" ] || die "select needs auto|llamacpp|shifter"
+    RUNTIME_ARG="$(normalize_runtime_arg "$RUNTIME_ARG")"
     RESOLVED="$(effective_runtime "$RUNTIME_ARG")"
     if [ "$RESOLVED" = "llamacpp" ] && [ ! -x "$LLAMA_START" ]; then
       die "llama.cpp start script is missing: $LLAMA_START"
+    fi
+    if [ "$RESOLVED" = "shifter" ] && [ ! -x "$SHIFTER_START" ]; then
+      die "Shifter start script is missing: $SHIFTER_START (run scripts/install-shifter.sh)"
     fi
     write_env "$RUNTIME_ARG" "$RESOLVED"
     if [ "$DRY_RUN" = "0" ]; then
@@ -689,6 +738,7 @@ case "$ACTION" in
 
   run)
     if [ -n "$RUNTIME_ARG" ]; then
+      RUNTIME_ARG="$(normalize_runtime_arg "$RUNTIME_ARG")"
       RESOLVED="$(effective_runtime "$RUNTIME_ARG")"
       write_env "$RUNTIME_ARG" "$RESOLVED"
     elif [ ! -f "$ENV_FILE" ]; then

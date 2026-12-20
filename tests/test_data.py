@@ -77,6 +77,8 @@ class DataContract(unittest.TestCase):
             "scripts/amd-uma.sh",
             "scripts/runtime.sh",
             "scripts/models.sh",
+            "scripts/install-shifter.sh",
+            "scripts/mypi.sh",
         ):
             result = subprocess.run(
                 ["bash", "-n", str(ROOT / script)],
@@ -87,7 +89,7 @@ class DataContract(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_new_docs_exist(self) -> None:
-        for name in ("amd-uma.md", "runtime.md", "models.md"):
+        for name in ("amd-uma.md", "runtime.md", "models.md", "shifter.md"):
             self.assertTrue((ROOT / "docs" / name).is_file(), name)
 
     def test_install_help_mentions_framework_stack(self) -> None:

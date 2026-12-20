@@ -31,6 +31,10 @@ ASSUME_YES="0"
 FORCE="0"
 VERIFY="0"
 WITH_PI_RUST="0"
+WITH_SHIFTER="0"
+SHIFTER_VARIANT="all"
+SHIFTER_PORT="8081"
+SHIFTER_CONTEXT="131072"
 SHARED_MODELS="0"
 NO_DISCOVER="0"
 SEARCH_DIRS=""
@@ -95,6 +99,10 @@ Options:
   --agent NAME        pi (reference, default), pi-rust, omp,
                       opencode_rust, opencode
   --with-pi-rust      also install yannelli/pi-rust as 'pi-rust'
+  --with-shifter      also build/install shifter-780m + both Qwen4 SHI4 checkpoints
+                      (AMD 7040/Radeon 780M, 64 GB+; ~86 GB download)
+  --shifter-variant V Shifter checkpoint(s): all (default), chris, swift
+  --shifter-port N    Shifter server port (default: 8081)
   --profile NAME      auto (default), safe32, balanced32, max32, amd32, gsq,
                       safe64, max64, nvidia, hauhau_q6, mac32, mac64
   --runtime NAME      llama.cpp (default) or mlx (Apple Silicon, 64 GB+)
@@ -171,6 +179,9 @@ while [ "$#" -gt 0 ]; do
     --skip-llama) SKIP_LLAMA="1"; shift ;;
     --verify) VERIFY="1"; shift ;;
     --with-pi-rust) WITH_PI_RUST="1"; shift ;;
+    --with-shifter) WITH_SHIFTER="1"; shift ;;
+    --shifter-variant) SHIFTER_VARIANT="${2:-}"; shift 2 ;;
+    --shifter-port) SHIFTER_PORT="${2:-}"; shift 2 ;;
     --tune-uma) TUNE_UMA="1"; shift ;;
     --dry-run) DRY_RUN="1"; shift ;;
     --yes) ASSUME_YES="1"; shift ;;
@@ -199,6 +210,12 @@ case "$RUNTIME" in
   mlx) RUNTIME="mlx" ;;
   *) die "unsupported runtime: $RUNTIME" ;;
 esac
+
+if [ "$WITH_SHIFTER" = "1" ]; then
+  [ "$RUNTIME" = "llama.cpp" ] || die "--with-shifter requires --runtime llama.cpp"
+  case "$SHIFTER_VARIANT" in all|chris|swift) ;; *) die "--shifter-variant must be all, chris or swift" ;; esac
+fi
+case "$SHIFTER_PORT" in *[!0-9]*|"") die "--shifter-port must be an integer" ;; esac
 
 case "$ENGRAM" in
   bundled|q8|q5|iq4|bf16) ;;
@@ -943,9 +960,9 @@ merge_models_json() {
   if [ -f "$TARGET_CFG" ]; then
     cp "$TARGET_CFG" "${TARGET_CFG}.bak.$(date +%Y%m%d%H%M%S)"
   fi
-  python3 - "$TARGET_CFG" "$PORT" "$MODEL_ALIAS" "$CONTEXT" <<'PY'
+  python3 - "$TARGET_CFG" "$PORT" "$MODEL_ALIAS" "$CONTEXT" "$WITH_SHIFTER" "$SHIFTER_PORT" "$SHIFTER_CONTEXT" <<'PY'
 import json, os, sys
-path, port, alias, context = sys.argv[1:5]
+path, port, alias, context, with_shifter, shifter_port, shifter_context = sys.argv[1:8]
 data = {}
 if os.path.exists(path):
     try:
@@ -972,6 +989,29 @@ else:
         "contextWindow": int(context),
         "maxTokens": 8192,
     })
+if with_shifter == "1":
+    sp = providers.setdefault("shifter", {})
+    sp.setdefault("api", "openai-completions")
+    sp.setdefault("apiKey", "local")
+    sp["baseUrl"] = f"http://127.0.0.1:{shifter_port}/v1"
+    smodels = sp.setdefault("models", [])
+    for variant, name in (
+        ("chris", "Qwen4-35B-A3B SHI4 (chrisjaustin, SHI4 + SQ6 head)"),
+        ("swift", "Swift-Qwen4-35B-A3B SHI4 (luispabon)"),
+    ):
+        sid = f"{alias}-shi4-{variant}"
+        for model in smodels:
+            if model.get("id") == sid:
+                model["contextWindow"] = int(shifter_context)
+                model["maxTokens"] = 8192
+                break
+        else:
+            smodels.append({
+                "id": sid,
+                "name": name,
+                "contextWindow": int(shifter_context),
+                "maxTokens": 8192,
+            })
 with open(path, "w", encoding="utf-8") as fh:
     json.dump(data, fh, indent=2)
     fh.write("\n")
@@ -999,6 +1039,10 @@ export FREE_PI_MODEL_ID="${MODEL_ALIAS}"
 export FREE_PI_PROFILE="${PROFILE}"
 export FREE_PI_NVIDIA="${HAS_NVIDIA}"
 export FREE_PI_NVIDIA_VRAM_GB="${NVIDIA_VRAM_GB}"
+export FREE_PI_SHIFTER_PORT="${SHIFTER_PORT}"
+export FREE_PI_SHIFTER_MODEL_DIR="${MODEL_DIR}/qwen4-shifter"
+export SHIFTER_BASE_URL="http://127.0.0.1:${SHIFTER_PORT}/v1"
+export SHIFTER_START_SCRIPT="${DATA_DIR}/start-shifter.sh"
 EOF
 }
 
@@ -1146,10 +1190,12 @@ NVIDIA:    ${NVIDIA_DISPLAY:-not detected}
 Model files (persistent; NOT re-downloaded on restart):
   ${MODEL_DIR}
   llama.cpp: ${M_DIR}
+  Shifter:   ${MODEL_DIR}/qwen4-shifter ({chris,swift}) [installed: ${WITH_SHIFTER}]
 
 Runtime:
   ./scripts/runtime.sh status
   ./scripts/runtime.sh select auto
+  ./scripts/runtime.sh select shifter --shifter-model chris|swift
   ./scripts/runtime.sh run
   ./scripts/runtime.sh run --agent pi-rust
 
@@ -1191,6 +1237,10 @@ main() {
 
   if [ "$TUNE_UMA" = "1" ]; then
     [ "$AMD7040" = "1" ] || die "--tune-uma needs an AMD 7040 / Radeon 780M"
+  fi
+  if [ "$WITH_SHIFTER" = "1" ]; then
+    [ "$AMD7040" = "1" ] || die "--with-shifter needs an AMD 7040 / Radeon 780M"
+    [ "$RAM_GB" -ge 64 ] || die "--with-shifter needs at least 64 GB RAM; detected ${RAM_GB} GB"
   fi
 
   if [ "$RUNTIME" = "mlx" ]; then
@@ -1271,6 +1321,16 @@ main() {
   write_env
   write_start_script
   install_launcher
+
+  if [ "$WITH_SHIFTER" = "1" ]; then
+    say "Installing shifter-780m alongside llama.cpp..."
+    SHIFTER_ARGS=(--model-dir "${MODEL_DIR}/qwen4-shifter" --port "$SHIFTER_PORT" --variant "$SHIFTER_VARIANT")
+    [ "$NO_MODEL" = "1" ] && SHIFTER_ARGS+=(--no-model)
+    [ "$DRY_RUN" = "1" ] && SHIFTER_ARGS+=(--dry-run)
+    [ "$ASSUME_YES" = "1" ] && SHIFTER_ARGS+=(--yes)
+    [ "$FORCE" = "1" ] && SHIFTER_ARGS+=(--force)
+    run "$ROOT/scripts/install-shifter.sh" "${SHIFTER_ARGS[@]}"
+  fi
 
   if [ "$RUNTIME" != "mlx" ]; then
     say "Selecting runtime..."
