@@ -73,7 +73,7 @@ The installer pins `busterwood/shifter-780m` at
 - `~/.local/share/free-pi-llm/start-shifter-swift.sh`
 - `~/.local/share/free-pi-llm/shifter-env.sh`
 
-The server listens on port `8081` by default (`--port` / `--shifter-port`).
+The server listens on port `8081` by default (`--port` / `--shifter-port`) and uses **262144 tokens** of virtual context capacity (sparse paged KV), matching the llama.cpp Qwen4 profiles here.
 
 ---
 

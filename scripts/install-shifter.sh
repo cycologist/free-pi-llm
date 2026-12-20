@@ -29,8 +29,7 @@ DRY_RUN="0"
 ASSUME_YES="0"
 MODE="install"
 RAM_GIB="$(awk '/MemTotal/ {print int($2/1024/1024)}' /proc/meminfo 2>/dev/null || echo 0)"
-CAPACITY="204800"
-[ "$RAM_GIB" -ge 80 ] || CAPACITY="131072"
+CAPACITY="262144"
 
 say()  { printf '%s\n' "$*"; }
 warn() { printf 'warning: %s\n' "$*" >&2; }
