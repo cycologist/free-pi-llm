@@ -165,31 +165,29 @@ else
 	else
 		detect_vulkan_pair
 	fi
-	if ask_yes "Start the local model server?" y; then
-		if [ -n "$CUDA_LIVE" ]; then
-			# runtime.sh auto-selects all CUDA devices with a memory-proportional split.
-			"$RUNTIME" select auto --quiet
-		elif [ -n "$IGPU_DEV" ] && [ -n "$EGPU_DEV" ]; then
-			printf 'Detected iGPU %s%s and eGPU %s%s.\n' \
-				"$IGPU_DEV" "${IGPU_NAME:+ ($IGPU_NAME)}" \
-				"$EGPU_DEV" "${EGPU_NAME:+ ($EGPU_NAME)}"
-			if ask_yes "Use the eGPU together with the iGPU?" y; then
-				if [ -n "$EGPU_SPLIT" ]; then
-					"$RUNTIME" select llamacpp --device "$IGPU_DEV,$EGPU_DEV" --tensor-split "$EGPU_SPLIT" --quiet
-				else
-					"$RUNTIME" select llamacpp --device "$IGPU_DEV,$EGPU_DEV" --quiet
-				fi
+	if [ -n "$CUDA_LIVE" ]; then
+		# runtime.sh auto-selects all CUDA devices with a memory-proportional split.
+		"$RUNTIME" select llamacpp --quiet
+	elif [ -n "$IGPU_DEV" ] && [ -n "$EGPU_DEV" ]; then
+		printf 'Detected iGPU %s%s and eGPU %s%s.\n' \
+			"$IGPU_DEV" "${IGPU_NAME:+ ($IGPU_NAME)}" \
+			"$EGPU_DEV" "${EGPU_NAME:+ ($EGPU_NAME)}"
+		if ask_yes "Use the eGPU together with the iGPU?" y; then
+			if [ -n "$EGPU_SPLIT" ]; then
+				"$RUNTIME" select llamacpp --device "$IGPU_DEV,$EGPU_DEV" --tensor-split "$EGPU_SPLIT" --quiet
 			else
-				"$RUNTIME" select llamacpp --device "$IGPU_DEV" --quiet
+				"$RUNTIME" select llamacpp --device "$IGPU_DEV,$EGPU_DEV" --quiet
 			fi
+		else
+			"$RUNTIME" select llamacpp --device "$IGPU_DEV" --quiet
 		fi
-		"$RUNTIME" start
-		STARTED=1
-		load_runtime_env
 	else
-		printf 'No server started. Exiting.\n'
-		exit 0
+		"$RUNTIME" select llamacpp --quiet
 	fi
+
+	"$RUNTIME" start
+	STARTED=1
+	load_runtime_env
 fi
 
 cat >&2 <<'MENU'

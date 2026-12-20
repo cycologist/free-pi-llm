@@ -10,7 +10,7 @@ This repository answers three questions:
 
 > **Live results:** <https://cycologist.github.io/free-pi-llm/>  
 > Snapshot date: **2026‑12‑12**. Published results are refreshed by `.github/workflows/monthly.yml`.  
-> Framework addendum: [AMD unified memory](docs/amd-uma.md) and [Shifter‑780M](docs/shifter.md).  
+> Framework addendum: [AMD unified memory](docs/amd-uma.md).  
 > **Daily-use commands:** [cheatsheet.md](cheatsheet.md) · interactive launcher: `./scripts/mypi.sh`
 > Compatibility is evidence-based, not a guarantee. Test your own extension/plugin set.
 
@@ -48,7 +48,6 @@ Qwen4‑35B‑A3B is **35B total / 3B active**, plus a **20.48B‑parameter n‑
 | **64 GB, Apple MLX** | **oQ6e** or **oQ8e** | 30.8 / 39.0 GB with SSD Engram offload | 48.7 / 62.1 GB | oQ is Apple-only; mixed precision with a separate Engram policy. |
 | **96 GB, Framework AMD** | **Unsloth `UD-Q6_K_XL`** + 64 GiB GTT | 30.5 GB | 52.2 GB | **Recommended default:** KLD 0.0247 with speed/headroom for 256K context. |
 | **96 GB, max quality** | **Unsloth `UD-Q8_K_XL`** | 40.5 GB | 62.3 GB | Lowest KLD 0.0171; use if you accept lower decode speed and less headroom. |
-| **96 GB, Framework AMD, speed** | **Shifter `SHI4` + Q8 Engram** | ~22.9 GB | ~44 GB | 780M-specific Vulkan kernels; custom format, keep llama.cpp as fallback. |
 | **NVIDIA CUDA, ample VRAM (≥48 GB total)** | **`--profile nvidia` Unsloth `UD-Q8_K_XL`** | 40.5 GB GPU + 21.8 GB host RAM | 62.3 GB | Q8 backbone split across all CUDA GPUs, Q8 Engram resident in host RAM/page cache; lowest KLD 0.0171. Auto-selected when ≥48 GB total NVIDIA VRAM is detected. |
 | **NVIDIA CUDA, uncensored Q6** | **`--profile hauhau_q6` HauhauCS `Q6_K_P` Balanced** | 30.0 GB GPU + 21.8 GB host RAM | 51.8 GB | HauhauCS Balanced uncensored fine-tune; single GGUF with full Q8_0 Engram + MTP, lowest-size uncensored Q6 option. Needs ≥36 GB NVIDIA VRAM or 64 GB RAM. |
 
@@ -96,7 +95,7 @@ sudo apt install -y build-essential cmake git libvulkan-dev glslc \
 
 # `pi` stays the reference harness. `pi-rust` is the Rust port.
 
-# Check which runtime is active (auto: eGPU -> llama.cpp, iGPU -> Shifter)
+# Check which runtime is active
 ./scripts/runtime.sh status
 
 # Start the selected server and run regular Pi (starts/stops it for you)
@@ -121,16 +120,12 @@ pi-rust --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"   # Rust port
 Useful variants:
 
 ```bash
-# Framework 13 AMD 7040, 96 GB: Q6 default + Shifter + 64 GiB GTT
-./scripts/install.sh --profile safe64 --with-shifter --tune-uma --yes
+# Framework 13 AMD 7040, 96 GB: Q6 default + 64 GiB GTT
+./scripts/install.sh --profile safe64 --tune-uma --yes
 sudo reboot
 ./scripts/amd-uma.sh --check
 ./scripts/runtime.sh select auto
 ./scripts/runtime.sh run
-
-# Switch to the 780M Shifter path, or back to llama.cpp/Vulkan
-./scripts/runtime.sh select shifter
-./scripts/runtime.sh select llamacpp
 
 # NVIDIA CUDA: all visible GPUs are auto-selected (e.g. CUDA0,CUDA1 with an
 # automatic memory-proportional split), or choose explicitly:
@@ -139,9 +134,6 @@ sudo reboot
 
 # eGPU attached: use the 780M and the eGPU together with a layer split
 ./scripts/runtime.sh select llamacpp --device Vulkan0,Vulkan1 --tensor-split 6,1
-
-# Already have llama.cpp? Add only the second runtime
-./scripts/install-shifter.sh
 
 # Mature Pi fork instead of regular pi
 ./scripts/install.sh --agent omp
@@ -169,12 +161,10 @@ The installer writes:
 
 - `~/.local/share/free-pi-llm/start-llm.sh` — starts `llama-server` with the right flags (CUDA for the nvidia profile, Vulkan otherwise; for nvidia the Q8 backbone is on GPU and the Engram is resident in host RAM, for laptop profiles the Engram stays on SSD).
 - `~/.local/share/free-pi-llm/env.sh` — `LLAMA_BASE_URL`, model id, context size.
-- `~/.local/share/free-pi-llm/start-shifter.sh` + `shifter-env.sh` — optional Shifter server on port 8081.
-- `~/.local/share/free-pi-llm/runtime.env` + `start-active.sh` — the switchable runtime selection.
-- `~/.pi/agent/models.json` (Pi track) or the matching agent config, without overwriting unrelated settings. With `--with-shifter`, it adds a `shifter` provider as well as `llamacpp`.
+- `~/.local/share/free-pi-llm/runtime.env` + `start-active.sh` — the runtime selection.
+- `~/.pi/agent/models.json` (Pi track) or the matching agent config, without overwriting unrelated settings.
 - **Model files** under `~/.local/share/free-pi-llm/models/` by default:
   - llama.cpp: `models/Qwen4-35B-A3B-GGUF/<variant>/` (`UD-Q8_K_XL/` for `nvidia`/`max64`); HauhauCS Balanced lives in `models/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced/`
-  - Shifter: `models/qwen4-shifter/`
 
 The model store is persistent. Re-running the installer or restarting the
 server does **not** download it again; see [docs/models.md](docs/models.md).
@@ -318,8 +308,7 @@ Laptop-specific recommendations and estimated speeds: **[docs/laptops.md](docs/l
 │   ├── quantizations.md          # full encoding comparison
 │   ├── laptops.md                # 32/64/96 GB hardware guide
 │   ├── amd-uma.md                # TTM/GTT unified-memory guide for the 780M
-│   ├── shifter.md                # specialized 780M Vulkan runtime, vetting + risks
-│   ├── runtime.md                # switch Shifter/llama.cpp, eGPU routing
+│   ├── runtime.md                # llama.cpp device selection, eGPU routing
 │   ├── egpu-boot.md              # eGPU at boot: black screen, link/BAR analysis
 │   ├── models.md                 # exact model paths and no-redownload rules
 │   ├── methodology.md            # scoring, sources, limitations
@@ -329,8 +318,7 @@ Laptop-specific recommendations and estimated speeds: **[docs/laptops.md](docs/l
 │   ├── scrape.py                 # stdlib-only monthly scraper
 │   ├── render.py                 # Markdown renderer
 │   ├── install.sh                # user installer
-│   ├── install-shifter.sh        # optional shifter-780m build/model/launcher
-│   ├── runtime.sh                # switch Shifter <-> llama.cpp, start/stop/run
+│   ├── runtime.sh                # llama.cpp device selection, start/stop/run
 │   ├── models.sh                 # show/verify persistent model files
 │   ├── amd-uma.sh                # GTT diagnostic and boot tuner
 │   └── verify.sh                 # post-install health check
@@ -343,8 +331,7 @@ Laptop-specific recommendations and estimated speeds: **[docs/laptops.md](docs/l
 
 - **“Runs original extensions” is a spectrum.** ABI-compatible modules can still fail on UI primitives, native npm dependencies, or private internals. The scores reflect published evidence and code inspection, not a run of your private extension set.
 - **Quantization quality numbers come from different publishers and different suites.** They are useful for ranking within a family, not as a universal benchmark. GSQ‑RCO reports five agentic/reasoning benchmarks; Unsloth reports KLD and its own accuracy suite; Strata reports next-token agreement; Basalt reports top-1/KLD on a 417-conversation suite.
-- **Laptop speeds are estimates unless marked measured.** The measured anchors are an M5 Max 128 GB, an RTX 5090, and an RTX Spark. Framework 13 AMD numbers are bandwidth-based estimates; run `llama-bench` on your own machine. Shifter’s full-model numbers are publisher claims; its Vulkan kernels were independently built and benchmarked on a 780M for this repo.
-- **Shifter is optional and experimental.** It is single-maintainer, has no releases, and uses a custom SHI4 format. Pin the commit, keep llama.cpp as fallback, and read [docs/shifter.md](docs/shifter.md).
+- **Laptop speeds are estimates unless marked measured.** The measured anchors are an M5 Max 128 GB, an RTX 5090, and an RTX Spark. Framework 13 AMD numbers are bandwidth-based estimates; run `llama-bench` on your own machine.
 - **Model licenses:** Qwen4‑35B‑A3B is Apache‑2.0. Quantized derivatives inherit Apache‑2.0. The harnesses are MIT (check each repo).
 - **Not affiliated** with Qwen, Alibaba, earendil-works, anomalyco, Unsloth, or any listed project.
 

@@ -75,7 +75,6 @@ class DataContract(unittest.TestCase):
             "scripts/install.sh",
             "scripts/verify.sh",
             "scripts/amd-uma.sh",
-            "scripts/install-shifter.sh",
             "scripts/runtime.sh",
             "scripts/models.sh",
         ):
@@ -88,7 +87,7 @@ class DataContract(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_new_docs_exist(self) -> None:
-        for name in ("amd-uma.md", "shifter.md", "runtime.md", "models.md"):
+        for name in ("amd-uma.md", "runtime.md", "models.md"):
             self.assertTrue((ROOT / "docs" / name).is_file(), name)
 
     def test_install_help_mentions_framework_stack(self) -> None:
@@ -99,7 +98,6 @@ class DataContract(unittest.TestCase):
             check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("--with-shifter", result.stdout)
         self.assertIn("--tune-uma", result.stdout)
         self.assertIn("--with-pi-rust", result.stdout)
         self.assertIn("pi-rust", result.stdout)
@@ -248,16 +246,6 @@ class DataContract(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("ttm.pages_limit", result.stdout)
 
-    def test_shifter_help(self) -> None:
-        result = subprocess.run(
-            ["bash", str(ROOT / "scripts" / "install-shifter.sh"), "--help"],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("--no-model", result.stdout)
-
     def test_runtime_help(self) -> None:
         result = subprocess.run(
             ["bash", str(ROOT / "scripts" / "runtime.sh"), "--help"],
@@ -266,7 +254,7 @@ class DataContract(unittest.TestCase):
             check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("select auto|shifter|llamacpp", result.stdout)
+        self.assertIn("select auto|llamacpp", result.stdout)
         self.assertIn("--device", result.stdout)
         self.assertIn("pi-rust", result.stdout)
         self.assertNotIn("rust-pi", result.stdout)
@@ -295,7 +283,7 @@ class DataContract(unittest.TestCase):
                     encoding="utf-8",
                 )
                 script.chmod(0o755)
-            for name in ("start-llm.sh", "start-shifter.sh"):
+            for name in ("start-llm.sh",):
                 script = datadir / name
                 script.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
                 script.chmod(0o755)
@@ -340,13 +328,14 @@ class DataContract(unittest.TestCase):
     def test_runtime_switch_writes_env_without_downloading(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmpdir = Path(tmp)
-            for name in ("start-llm.sh", "start-shifter.sh"):
+            for name in ("start-llm.sh",):
                 script = tmpdir / name
                 script.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
                 script.chmod(0o755)
             env = os.environ.copy()
             env["HOME"] = str(tmpdir)
             env["FREE_PI_IGNORE_EGPU"] = "1"
+            env["LLAMA_SERVER_BIN"] = str(tmpdir / "missing-llama-server")
             result = subprocess.run(
                 ["bash", str(ROOT / "scripts" / "runtime.sh"), "--data-dir", str(tmpdir),
                  "--no-config", "select", "auto"],
@@ -355,7 +344,7 @@ class DataContract(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual((tmpdir / "runtime").read_text(encoding="utf-8").strip(), "auto")
             runtime_env = (tmpdir / "runtime.env").read_text(encoding="utf-8")
-            self.assertIn('FREE_PI_RUNTIME="shifter"', runtime_env)
+            self.assertIn('FREE_PI_RUNTIME="llamacpp"', runtime_env)
             self.assertIn("export PORT=", runtime_env)
             result = subprocess.run(
                 ["bash", str(ROOT / "scripts" / "runtime.sh"), "--data-dir", str(tmpdir),

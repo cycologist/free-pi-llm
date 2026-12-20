@@ -77,7 +77,7 @@ RAM to GTT.
 
 Why 64 GiB on 96 GB: a 35B model is ~20–40 GiB resident; KV/state and runtime
 buffers add a few GiB; the OS and page cache need the rest. 64 GiB is enough
-for UD‑Q8_K_XL or Shifter SHI4 plus a 128K–200K context, with ~22 GiB left for
+for UD‑Q8_K_XL plus a 128K–200K context, with ~22 GiB left for
 Linux.
 
 ### `page_pool_size`: equal or 60%?
@@ -194,7 +194,6 @@ weights (20–40 GiB)
 |---|---:|---:|---:|
 | Unsloth UD‑Q8_K_XL, llama.cpp | 40.5 GiB | 128K | 64 GiB |
 | Unsloth UD‑Q6_K_XL, llama.cpp | 30.5 GiB | 128K–200K | 64 GiB |
-| Shifter SHI4 + Q8 Engram | ~22.9 GiB resident | 128K–200K | 64 GiB |
 
 If allocation still fails, lower context or `-ngl` first, then reduce the
 model. Do not raise GTT to 90 GiB on a 96 GB machine; the host needs RAM.

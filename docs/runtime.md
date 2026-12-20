@@ -1,16 +1,14 @@
-# Switching runtimes: Shifter (iGPU) vs llama.cpp Vulkan (iGPU/eGPU)
+# Runtime and device selection: llama.cpp Vulkan/CUDA
 
-The repo installs **two servers** that expose the same OpenAI-compatible API:
+The repo installs **llama.cpp** as the local OpenAI-compatible server:
 
 | Runtime | Hardware | Port | Provider id | Model id |
 |---|---|---:|---|---|
-| **Shifter‑780M** | Radeon 780M iGPU only | 8081 | `shifter` | `qwen4-35b-a3b-shifter` |
 | **llama.cpp Vulkan/CUDA** | 780M iGPU, eGPU, or NVIDIA CUDA GPUs | 8080 | `llamacpp` | `qwen4-35b-a3b` |
 
-`scripts/runtime.sh` chooses one, writes it to
-`~/.local/share/free-pi-llm/runtime.env`, and creates
-`~/.local/share/free-pi-llm/start-active.sh`. Both providers remain in
-`models.json`; switching does not remove the other one.
+`scripts/runtime.sh` records the device selection in
+`~/.local/share/free-pi-llm/runtime.env` and creates
+`~/.local/share/free-pi-llm/start-active.sh`.
 
 ## Commands
 
@@ -18,13 +16,10 @@ The repo installs **two servers** that expose the same OpenAI-compatible API:
 # What is installed, selected, and healthy?
 ./scripts/runtime.sh status
 
-# Auto: eGPU -> llama.cpp; integrated only -> Shifter when installed
+# Auto-select CUDA/Vulkan devices from what is currently available
 ./scripts/runtime.sh select auto
 
-# Force the 780M Shifter path
-./scripts/runtime.sh select shifter
-
-# Force llama.cpp Vulkan (also works on the iGPU)
+# Select llama.cpp explicitly
 ./scripts/runtime.sh select llamacpp
 
 # NVIDIA CUDA: auto-selects all visible GPUs, e.g. CUDA0,CUDA1
@@ -69,22 +64,21 @@ after `--` go to the agent.
 `run` is used:
 
 1. If the installed `llama-server --list-devices` enumerates NVIDIA `CUDA*`
-   devices, select `llamacpp` and pass all of them (for example
-   `LLAMA_DEVICE="CUDA0,CUDA1"`). The tensor split is derived from the memory
-   reported by `--list-devices`, so a 24 GB + 48 GB pair becomes `1,2`.
-2. Else if `lspci` shows more than the 780M (a Thunderbolt/USB4 eGPU), select
-   `llamacpp`.
-3. Otherwise, if `start-shifter.sh` exists, select `shifter`.
-4. Otherwise select `llamacpp`.
+   devices, pass all of them (for example `LLAMA_DEVICE="CUDA0,CUDA1"`). The
+   tensor split is derived from the memory reported by `--list-devices`, so a
+   24 GB + 48 GB pair becomes `1,2`.
+2. Otherwise, pass all detected Vulkan devices, using the iGPU and eGPU
+   together with an automatic memory-proportional layer split.
 
 An eGPU with enough VRAM can still be selected alone; similarly on NVIDIA:
-`./scripts/runtime.sh select llamacpp --device CUDA1`. Auto CUDA selection skips GPUs whose free memory is less than half that of
-the freest GPU, and sizes the tensor split from free (not total) VRAM, so
-other jobs on a shared workstation do not cause CUDA0 OOM. The nvidia profile
-uses `--lazy-mode off` so the Q8 Engram table is resident in host RAM/page
-cache while the Q8 backbone is offloaded to the CUDA GPUs (llama.cpp keeps the
-input-layer/PLE tensor on the host); set `LLAMA_LAZY_MODE=on` to read Engram
-rows from disk on demand. The nvidia profile defaults to 256K context.
+`./scripts/runtime.sh select llamacpp --device CUDA1`. Auto CUDA selection skips
+GPUs whose free memory is less than half that of the freest GPU, and sizes the
+tensor split from free (not total) VRAM, so other jobs on a shared workstation
+do not cause CUDA0 OOM. The nvidia profile uses `--lazy-mode off` so the Q8
+Engram table is resident in host RAM/page cache while the Q8 backbone is
+offloaded to the CUDA GPUs (llama.cpp keeps the input-layer/PLE tensor on the
+host); set `LLAMA_LAZY_MODE=on` to read Engram rows from disk on demand. The
+nvidia profile defaults to 256K context.
 
 Vulkan device indices are read from `vulkaninfo --summary`. When both the 780M
 and an eGPU are present, `select auto` writes both devices, for example:
@@ -179,15 +173,12 @@ pi      --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"  # reference
 pi-rust --provider "$FREE_PI_PROVIDER" --model "$FREE_PI_MODEL_ID"  # Rust port
 ```
 
-`start-shifter.sh`, `start-llm.sh`, and `start-active.sh` only load files that
-are already in `~/.local/share/free-pi-llm/models/`. They never download.
+`start-llm.sh` and `start-active.sh` only load files that are already in
+`~/.local/share/free-pi-llm/models/`. They never download.
 
 ## Failure behaviour
 
-- `select shifter` fails if Shifter is not installed.
 - `select llamacpp` fails if `start-llm.sh` is missing.
-- If Shifter cannot allocate the 780M or the driver fails, fall back:
-  `./scripts/runtime.sh select llamacpp`.
 - `stop` refuses to kill an unrecognized process on the port unless `--force`
   is given.
 - If `127.0.0.1:8080` refuses connections, the server exited. Check

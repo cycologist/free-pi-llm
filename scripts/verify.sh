@@ -81,12 +81,6 @@ else
   bad "selected start script missing or not executable: $START_SCRIPT"
 fi
 
-SHIFTER_START="${DATA_DIR}/start-shifter.sh"
-if [ -x "$SHIFTER_START" ]; then
-  ok "Shifter start script: $SHIFTER_START"
-else
-  note "Shifter not installed (optional; see docs/shifter.md)"
-fi
 if [ -r /sys/module/ttm/parameters/pages_limit ]; then
   PAGES="$(cat /sys/module/ttm/parameters/pages_limit)"
   GIB="$((PAGES * 4096 / 1073741824))"

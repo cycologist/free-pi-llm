@@ -146,10 +146,9 @@ automatic split: `./scripts/runtime.sh select llamacpp --device CUDA0,CUDA1
 | Stack | Model | Resident | Download | Why |
 |---|---|---:|---:|---|
 | **llama.cpp Vulkan, default** | **Unsloth UD‑Q6_K_XL** | 30.5 GB | 52.2 GB | **Recommended:** KLD 0.0247 with headroom for 256K context, page cache and desktop apps. |
-| llama.cpp Vulkan, max quality | Unsloth UD‑Q8_K_XL | 40.5 GB | 62.3 GB | Lowest published KLD (0.0171); slower and leaves less headroom. |
-| **Shifter-780M, specialized** | **SHI4 + Q8 Engram** | ~22.9 GB | ~44 GB | 780M-specific Vulkan kernels; fast prefill/decode with MTP. Custom format, single-maintainer project; keep llama.cpp as fallback. |
+| **llama.cpp Vulkan, max quality** | **Unsloth UD‑Q8_K_XL** | 40.5 GB | 62.3 GB | Lowest published KLD (0.0171); slower and leaves less headroom. |
 
-Recommendation for a 96 GB Framework: install **both**. Use llama.cpp/UD‑Q6_K_XL as the default quality/speed path (Q8 if you specifically want minimum KLD), and Shifter/SHI4 when prefill or MTP decode speed matters. Set GTT to 64 GiB, not 96 GiB: the OS and page cache still need RAM.
+Recommendation for a 96 GB Framework: use llama.cpp/UD‑Q6_K_XL as the default quality/speed path (Q8 if you specifically want minimum KLD). Set GTT to 64 GiB, not 96 GiB: the OS and page cache still need RAM.
 
 ### 32 GB with a hard disk budget
 
@@ -277,34 +276,6 @@ sudo ./scripts/amd-uma.sh --apply --gtt-gib 64   # 96 GB Framework; reboot after
 
 The script supports rEFInd, GRUB, and systemd-boot, writes a timestamped backup, removes stale `amdttm.*`/`amdgpu.gttsize`, and sets `ttm.pages_limit` + `ttm.page_pool_size`. Full details and the 32/64/96 GB tables are in [amd-uma.md](amd-uma.md).
 
-### 4.6 Shifter-780M (optional second runtime)
-
-`shifter-780m` is a specialized Vulkan engine for `gfx1103`. It is **not** a llama.cpp drop-in: it uses a custom SHI4 GGUF and has its own server. It uses the same Mesa RADV Vulkan driver and can be installed alongside llama.cpp:
-
-```bash
-./scripts/install.sh --profile safe64 --with-shifter
-# or, if llama.cpp is already installed:
-./scripts/install-shifter.sh
-```
-
-Shifter listens on port 8081 by default and exposes an OpenAI-compatible endpoint
-at `http://127.0.0.1:8081/v1` with model `qwen4-35b-a3b-shifter`. llama.cpp stays
-on 8080. Switch with:
-
-```bash
-./scripts/runtime.sh status
-./scripts/runtime.sh select auto     # eGPU -> llama.cpp, iGPU -> Shifter
-./scripts/runtime.sh select shifter  # force 780M Shifter
-./scripts/runtime.sh select llamacpp # force Vulkan (iGPU or eGPU)
-./scripts/runtime.sh run
-```
-
-With an eGPU attached, auto selects llama.cpp and pins the Vulkan device; with
-only the 780M it selects Shifter. Model files are never re-downloaded. Vetting
-notes, measured microbenchmarks, and the pinned commit are in
-[shifter.md](shifter.md); switching details are in [runtime.md](runtime.md) and
-paths are in [models.md](models.md).
-
 ---
 
 ## 5. Mac setup
@@ -415,7 +386,7 @@ If you use a non-default port, add a `models.json` entry:
     "llamacpp": {
       "api": "openai-completions",
       "apiKey": "local",
-      "baseUrl": "http://127.0.0.1:8081/v1",
+      "baseUrl": "http://127.0.0.1:8080/v1",
       "models": [{ "id": "qwen4-35b-a3b" }]
     }
   }

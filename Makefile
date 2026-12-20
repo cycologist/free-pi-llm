@@ -11,7 +11,6 @@ check:
 	bash -n scripts/install.sh
 	bash -n scripts/verify.sh
 	bash -n scripts/amd-uma.sh
-	bash -n scripts/install-shifter.sh
 	bash -n scripts/runtime.sh
 	bash -n scripts/models.sh
 	bash -n scripts/mypi.sh

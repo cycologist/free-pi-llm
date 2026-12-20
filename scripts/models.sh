@@ -5,7 +5,6 @@
 #   ${FREE_PI_DATA:-$HOME/.local/share/free-pi-llm}/models
 #
 # llama.cpp:  models/Qwen4-35B-A3B-GGUF/<variant>/
-# Shifter:    models/qwen4-shifter/
 set -euo pipefail
 
 DATA_DIR="${FREE_PI_DATA:-$HOME/.local/share/free-pi-llm}"
@@ -28,7 +27,6 @@ Usage:
 
 Model locations:
   ~/.local/share/free-pi-llm/models/Qwen4-35B-A3B-GGUF/  llama.cpp GGUF
-  ~/.local/share/free-pi-llm/models/qwen4-shifter/        Shifter SHI4
 USAGE
 }
 
@@ -54,7 +52,6 @@ DATA_DIR="${FREE_PI_DATA:-$DATA_DIR}"
 MODEL_ROOT="${FREE_PI_DATA:-$DATA_DIR}/models"
 MAIN="${FREE_PI_MODEL:-}"
 LLAMA_DIR="${FREE_PI_MODEL_DIR:-}"
-SHIFTER_DIR="${FREE_PI_SHIFTER_MODEL_DIR:-$MODEL_ROOT/qwen4-shifter}"
 
 human() {
   if [ -e "$1" ]; then
@@ -79,7 +76,6 @@ case "$ACTION" in
     say "data:          $DATA_DIR"
     say "model root:    $MODEL_ROOT"
     say "llama.cpp dir: ${LLAMA_DIR:-<not configured>}"
-    say "shifter dir:   $SHIFTER_DIR"
     ;;
 
   status)
@@ -101,12 +97,6 @@ case "$ACTION" in
     else
       say "  not configured (run scripts/install.sh --profile safe64)"
     fi
-    say ""
-    say "shifter:"
-    say "  dir: $SHIFTER_DIR"
-    print_file "SHI4  " "$SHIFTER_DIR/Qwen4-35B-A3B-SHI4.gguf"
-    print_file "engram" "$SHIFTER_DIR/engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file"
-    print_file "mmproj" "$SHIFTER_DIR/mmproj-F16.gguf"
     say ""
     if have df; then
       say "disk: $(df -h "$MODEL_ROOT" 2>/dev/null | awk 'NR==2 {print $4 " free on " $6}' || true)"
@@ -131,9 +121,6 @@ case "$ACTION" in
       esac
     fi
     if [ -n "${FREE_PI_PLE:-}" ]; then check "llama.cpp engram" "$FREE_PI_PLE"; fi
-    check "shifter SHI4" "$SHIFTER_DIR/Qwen4-35B-A3B-SHI4.gguf"
-    check "shifter engram" "$SHIFTER_DIR/engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file"
-    check "shifter mmproj" "$SHIFTER_DIR/mmproj-F16.gguf"
     exit "$fail"
     ;;
 esac

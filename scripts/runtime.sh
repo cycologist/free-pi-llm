@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# Switch between the two Qwen4 runtimes without editing configs by hand:
+# Switch Qwen4 between supported llama.cpp runtime modes without editing configs by hand:
 #
-#   shifter   -> 780M-integrated GPU, custom SHI4 + Shifter Vulkan engine
 #   llamacpp  -> llama.cpp Vulkan, integrated GPU or Thunderbolt/USB4 eGPU
-#   auto      -> eGPU present: llama.cpp; integrated only: shifter if installed
+#   auto      -> eGPU/CUDA present: llama.cpp; integrated only: llama.cpp
 #
-# The selection is written to runtime.env and start-active.sh. Both agent
-# providers stay in models.json, so switching does not destroy the other path.
+# The selection is written to runtime.env and start-active.sh.
 set -euo pipefail
 
 VERSION="1.2.0"
@@ -24,7 +22,6 @@ QUIET="0"
 FORCE="0"
 NO_CONFIG="0"
 LLAMA_PORT="${FREE_PI_LLAMA_PORT:-8080}"
-SHIFTER_PORT="${FREE_PI_SHIFTER_PORT:-8081}"
 START_TIMEOUT="${FREE_PI_START_TIMEOUT:-420}"
 FREE_PI_LLAMA_DEVICE="${FREE_PI_LLAMA_DEVICE:-}"
 FREE_PI_LLAMA_TENSOR_SPLIT="${FREE_PI_LLAMA_TENSOR_SPLIT:-}"
@@ -44,20 +41,19 @@ run_with_timeout() {
 
 usage() {
   cat <<'USAGE'
-runtime.sh — switch Qwen4 between Shifter (iGPU) and llama.cpp Vulkan (iGPU/eGPU)
+runtime.sh — switch Qwen4 between llama.cpp runtime modes
 
 Usage:
   ./scripts/runtime.sh status
-  ./scripts/runtime.sh select auto|shifter|llamacpp [--dry-run]
+  ./scripts/runtime.sh select auto|llamacpp [--dry-run]
   ./scripts/runtime.sh start [--foreground]
   ./scripts/runtime.sh stop [--force]
-  ./scripts/runtime.sh run [--runtime auto|shifter|llamacpp] [--agent NAME]
+  ./scripts/runtime.sh run [--runtime auto|llamacpp] [--agent NAME]
                            [--no-start] [--keep] [--] [agent args...]
 
 Options:
   --data-dir DIR       runtime data directory (default: ~/.local/share/free-pi-llm)
   --llama-port N       llama.cpp port (default: 8080)
-  --shifter-port N     Shifter port (default: 8081)
   --device LIST        llama.cpp devices, e.g. CUDA0,CUDA1 or Vulkan0,Vulkan1
   --tensor-split LIST  layer proportions for multiple devices, e.g. 1,2 or 6,1
   --split-mode MODE    layer (default), row, tensor, or none
@@ -78,8 +74,8 @@ Auto rule:
   * NVIDIA CUDA devices detected -> llama.cpp CUDA, all GPUs with auto split
   * eGPU / second discrete GPU detected -> llama.cpp Vulkan
   * with iGPU + eGPU, both are used with an automatic layer split
-  * integrated 780M only -> Shifter when installed, otherwise llama.cpp
-  * override at any time with: runtime.sh select shifter|llamacpp
+  * integrated 780M only -> llama.cpp
+  * override at any time with: runtime.sh select llamacpp
 
 Models are never downloaded by this script. It only starts a server against
 the files already in ~/.local/share/free-pi-llm/models/.
@@ -106,7 +102,6 @@ while [ "$#" -gt 0 ]; do
     run) ACTION="run"; shift ;;
     --data-dir) DATA_DIR="${2:-}"; shift 2 ;;
     --llama-port) LLAMA_PORT="${2:-}"; PORT_GIVEN="1"; shift 2 ;;
-    --shifter-port) SHIFTER_PORT="${2:-}"; shift 2 ;;
     --device) FREE_PI_LLAMA_DEVICE="${2:-}"; shift 2 ;;
     --tensor-split) FREE_PI_LLAMA_TENSOR_SPLIT="${2:-}"; shift 2 ;;
     --split-mode) FREE_PI_LLAMA_SPLIT_MODE="${2:-}"; shift 2 ;;
@@ -131,7 +126,6 @@ AGENT_ARGS=("$@")
 ENV_FILE="$DATA_DIR/runtime.env"
 ACTIVE_START="$DATA_DIR/start-active.sh"
 LLAMA_START="$DATA_DIR/start-llm.sh"
-SHIFTER_START="$DATA_DIR/start-shifter.sh"
 RUNTIME_FILE="$DATA_DIR/runtime"
 LOG_FILE="$DATA_DIR/server-active.log"
 PID_FILE="$DATA_DIR/server-active.pid"
@@ -147,7 +141,6 @@ if [ "$PORT_GIVEN" = "0" ] && [ -f "$ENV_FILE" ]; then
 fi
 
 case "$LLAMA_PORT" in *[!0-9]*|"") die "--llama-port must be an integer" ;; esac
-case "$SHIFTER_PORT" in *[!0-9]*|"") die "--shifter-port must be an integer" ;; esac
 
 # ---------------------------------------------------------------- detection
 
@@ -248,15 +241,9 @@ detect_cuda_devices
 
 effective_runtime() {
   case "${1:-auto}" in
-    auto)
-      if [ "$HAS_CUDA" = "1" ] || [ "$HAS_EGPU" = "1" ]; then printf 'llamacpp'
-      elif [ -x "$SHIFTER_START" ]; then printf 'shifter'
-      else printf 'llamacpp'
-      fi
-      ;;
-    shifter|shifter-780m) printf 'shifter' ;;
+    auto) printf 'llamacpp' ;;
     llama.cpp|llamacpp|llama|vulkan) printf 'llamacpp' ;;
-    *) die "unknown runtime: $1 (auto|shifter|llamacpp)" ;;
+    *) die "unknown runtime: $1 (auto|llamacpp)" ;;
   esac
 }
 
@@ -269,11 +256,7 @@ selected_runtime() {
 }
 
 runtime_settings() {
-  if [ "$1" = "shifter" ]; then
-    printf 'shifter|shifter|qwen4-35b-a3b-shifter|%s|%s\n' "$SHIFTER_PORT" "$SHIFTER_START"
-  else
-    printf 'llamacpp|llamacpp|qwen4-35b-a3b|%s|%s\n' "$LLAMA_PORT" "$LLAMA_START"
-  fi
+  printf 'llamacpp|llamacpp|qwen4-35b-a3b|%s|%s\n' "$LLAMA_PORT" "$LLAMA_START"
 }
 
 device_for_llama() {
@@ -528,7 +511,7 @@ stop_active() {
       cmd="$(ps -p "$pid" -o command= 2>/dev/null || true)"
     fi
     case "$cmd" in
-      *llama*|*shifter*|*serve.py*|*mlx_lm*) ;;
+      *llama*|*serve.py*|*mlx_lm*) ;;
       *)
         [ "$FORCE" = "1" ] || die "port $port is held by an unrecognized process (pid $pid); use --force to stop it"
         ;;
@@ -632,7 +615,6 @@ case "$ACTION" in
     [ -n "$IGPU_VULKAN" ] && say "iGPU Vulkan:$IGPU_VULKAN"
     [ -n "$EGPU_VULKAN" ] && say "eGPU Vulkan:$EGPU_VULKAN"
     say "llama.cpp:  $([ -x "$LLAMA_START" ] && echo yes || echo no) ($LLAMA_START)"
-    say "shifter:    $([ -x "$SHIFTER_START" ] && echo yes || echo no) ($SHIFTER_START)"
     PI_RUST_SHOWN="$(command -v pi-rust 2>/dev/null || true)"
     if [ -z "$PI_RUST_SHOWN" ] && [ -x "${DATA_DIR}/pi-rust/bin/pi" ]; then
       PI_RUST_SHOWN="${DATA_DIR}/pi-rust/bin/pi"
@@ -677,11 +659,8 @@ case "$ACTION" in
     ;;
 
   select)
-    [ -n "$RUNTIME_ARG" ] || die "select needs auto|shifter|llamacpp"
+    [ -n "$RUNTIME_ARG" ] || die "select needs auto|llamacpp"
     RESOLVED="$(effective_runtime "$RUNTIME_ARG")"
-    if [ "$RESOLVED" = "shifter" ] && [ ! -x "$SHIFTER_START" ]; then
-      die "Shifter is not installed: $SHIFTER_START"
-    fi
     if [ "$RESOLVED" = "llamacpp" ] && [ ! -x "$LLAMA_START" ]; then
       die "llama.cpp start script is missing: $LLAMA_START"
     fi

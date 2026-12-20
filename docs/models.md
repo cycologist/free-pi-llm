@@ -1,7 +1,7 @@
 # Model files: where they live and why they are not re-downloaded
 
 The installer downloads Qwen4‑35B‑A3B **once** into a persistent local
-directory. Starting llama.cpp, Shifter, Pi, OMP, or OpenCode never downloads a
+directory. Starting llama.cpp, Pi, OMP, or OpenCode never downloads a
 model. Restarting the machine, the agent, or the server only opens the existing
 files.
 
@@ -120,21 +120,6 @@ later runs, so it does not re-download.
 The exact main file is exported as `FREE_PI_MODEL` in
 `~/.local/share/free-pi-llm/env.sh`.
 
-### Shifter‑780M / SHI4
-
-```text
-~/.local/share/free-pi-llm/models/qwen4-shifter/
-├── Qwen4-35B-A3B-SHI4.gguf
-├── engram/
-│   └── Qwen4-35B-A3B-engram-Q8_0.gguf_file
-└── mmproj-F16.gguf
-```
-
-Shifter uses a custom SHI4 file. `llama-server` cannot load it, and the Shifter
-engine cannot load the Unsloth GGUF. Keeping both paths therefore means keeping
-two model sets on disk. The llama.cpp set is the fallback and works on iGPU or
-eGPU; Shifter is the 780M‑specific fast path.
-
 ## Recommended download size
 
 `--profile auto` chooses `nvidia` when an NVIDIA GPU with at least 48 GB total
@@ -148,7 +133,6 @@ VRAM is detected; otherwise:
 | 64 GB+, optional max | `max64` | Unsloth UD‑Q8_K_XL | 40.5 GB | 62.3 GB |
 | NVIDIA CUDA, ≥48 GB total VRAM | `nvidia` | Unsloth **UD‑Q8_K_XL** (backbone on GPU, Q8 Engram in host RAM) | 62.3 GB total | 62.3 GB |
 | NVIDIA ≥36 GB VRAM / 64 GB RAM, uncensored | `hauhau_q6` | HauhauCS **Balanced Q6_K_P** (single GGUF, full Q8_0 Engram) | 30.0 GB backbone + 21.8 GB Engram | 51.8 GB |
-| 96 GB Framework, Shifter | `--with-shifter` | SHI4 + Q8 Engram + mmproj | ≈22.9 GB | ≈44 GB |
 
 **Why Q6 and not Q8 by default on 96 GB?** Q6_K_XL is the quality/speed balance:
 KLD 0.0247 versus 0.0171 for Q8, but roughly 10 GB less resident weight and much
@@ -156,10 +140,6 @@ more headroom for 256K context, page cache, and desktop apps. On a 780M the
 decode rate is memory-bandwidth-bound, so Q6 is the practical default. Use
 `--profile max64` if you want the lowest published KLD and accept the extra
 memory and download.
-
-Shifter is selected for the integrated 780M. Attach an eGPU and the auto rule
-switches to llama.cpp Vulkan, which uses the same GGUF files listed above.
-Nothing needs to be downloaded again.
 
 ### Higher-accuracy Engram combinations
 
@@ -238,7 +218,6 @@ Both installers check for a complete model first:
 
 ```bash
 ./scripts/install.sh --profile safe64
-./scripts/install-shifter.sh
 ```
 
 If the main file (and split shard, where applicable) already exists, the
