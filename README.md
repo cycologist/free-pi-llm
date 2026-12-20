@@ -107,11 +107,16 @@ sudo apt install -y build-essential cmake git libvulkan-dev glslc \
 ./scripts/runtime.sh run --agent pi-rust
 
 # Optional second runtime: shifter-780m (AMD 7040 / Radeon 780M, 64 GB+).
-# Downloads BOTH Qwen4 SHI4 checkpoints (chrisjaustin SHI4+SQ6 and Swift SHI4).
+# The installer refuses --with-shifter unless a Radeon 780M is detected, so it
+# will not be tried on an NVIDIA workstation. --with-shifter downloads BOTH
+# Qwen4 SHI4 checkpoints (chrisjaustin SHI4+SQ6 and Swift SHI4, ~86 GB) into
+# models/qwen4-shifter/{chris,swift}/; pass --no-model to install only the engine.
 ./scripts/install.sh --profile safe64 --with-shifter --with-pi-rust --yes
+./scripts/install-shifter.sh --variant chris    # engine + one checkpoint only
 ./scripts/runtime.sh select shifter --shifter-model chris   # or: swift
 ./scripts/runtime.sh start
-./scripts/runtime.sh select llamacpp                        # switch back
+./scripts/runtime.sh run --agent pi-rust        # agent against the SHI4 server
+./scripts/runtime.sh select llamacpp            # switch back
 
 # Interactive launcher: reports server status, lists installed models, then which agent
 ./scripts/mypi.sh   # or just `mypi` once install.sh has linked it into ~/.local/bin
